@@ -1,0 +1,380 @@
+'use strict';
+// =====================================================================
+// 🌐 ONLINE VERSUS: 2-4 spelers in dezelfde arena, robots tegen robots!
+//
+// Hoe werkt het? Alle spelers praten via Firebase (dezelfde database als Kingdom Defense):
+//   ra/CODE/meta            = { host, state ('lobby' / 'play' / 'end'), winner }
+//   ra/CODE/players/ID      = waar jij bent, je leven en je kills (10 keer per seconde)
+//   ra/CODE/events/...      = dingen die gebeuren: een schot, een raak, een ontploffing...
+// Iedereen bepaalt zelf of HIJ geraakt wordt, en telt zelf zijn eigen kills.
+// Geen namen, geen chat: alleen P1, P2, P3 en P4.
+// =====================================================================
+// de Firebase-instellingen (niet geheim: de beveiligingsregels in Firebase beschermen alles)
+const FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyASQ-Xcd-Rvr9t3hx65AHGedX5l3tHf-OM',
+    authDomain: 'kingdom-devense.firebaseapp.com',
+    databaseURL: 'https://kingdom-devense-default-rtdb.europe-west1.firebasedatabase.app',
+    projectId: 'kingdom-devense',
+    storageBucket: 'kingdom-devense.firebasestorage.app',
+    messagingSenderId: '1015479466658',
+    appId: '1:1015479466658:web:458271fb753c5b1d4375fb'
+};
+const VERSUS_KILLS = 10;          // wie eerst zoveel kills heeft, wint
+const VERSUS_RESPAWN = 3;         // seconden voordat je terugkomt
+const VERSUS_SCHADE = { laser: 10, raket: 35, granaat: 40, schok: 25, mega: 40 };   // schade tegen spelers
+const SPELER_KLEUREN = { 1: '#3b82f6', 2: '#ef4444', 3: '#eab308', 4: '#22c55e' };
+const SPAWNPLEKKEN = [[-11, 11], [11, -11], [11, 11], [-11, -11]];
+const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+
+let fb = null, db = null, mijnId = '', kamerCode = '', kamerRef = null, isHost = false, mijnNummer = 0;
+const spelers = {};   // de andere spelers: id -> { n, model, hitbox, doel, hp, k, d }
+let mijnKills = 0, mijnDoden = 0, laatsteAanvaller = '', bevrorenTot = 0, verstuurTimer = 0, aanmeldTijd = 0;
+
+// ---------------------------------------------------------------------
+// 🔌 verbinden met Firebase (anoniem: je krijgt een willekeurig ID, zonder naam)
+// ---------------------------------------------------------------------
+async function verbind() {
+    if (db) return;
+    const basis = 'https://www.gstatic.com/firebasejs/10.12.2/';
+    for (const bestand of ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-database-compat.js']) {
+        await new Promise((ok, fout) => {
+            const s = document.createElement('script');
+            s.src = basis + bestand; s.onload = ok; s.onerror = () => fout(new Error('Could not load Firebase'));
+            document.head.appendChild(s);
+        });
+    }
+    fb = window.firebase;
+    if (!fb.apps.length) fb.initializeApp(FIREBASE_CONFIG);
+    if (!fb.auth().currentUser) await fb.auth().signInAnonymously();
+    mijnId = fb.auth().currentUser.uid;
+    db = fb.database();
+}
+
+function lobbyStatus(tekst) { document.getElementById('lobbyStatus').textContent = tekst; }
+
+// ---------------------------------------------------------------------
+// 🏠 kamer maken / meedoen
+// ---------------------------------------------------------------------
+async function maakKamer() {
+    try {
+        lobbyStatus('Connecting...');
+        await verbind();
+        let code = '';
+        for (let poging = 0; poging < 10; poging++) {
+            code = Array.from({ length: 4 }, () => CODE_LETTERS[Math.floor(Math.random() * CODE_LETTERS.length)]).join('');
+            if (!(await db.ref(`ra/${code}/meta`).once('value')).exists()) break;
+        }
+        kamerCode = code; isHost = true;
+        kamerRef = db.ref(`ra/${code}`);
+        await kamerRef.child('meta').set({ host: mijnId, state: 'lobby', winner: 0, created: fb.database.ServerValue.TIMESTAMP });
+        kamerRef.onDisconnect().remove();   // gaat de host weg? dan verdwijnt de hele kamer
+        await meldAan(1);
+    } catch (e) { lobbyStatus(`❌ ${e.message || 'Could not create a room'} (are the Firebase rules added?)`); }
+}
+
+async function doeMee() {
+    const code = document.getElementById('codeInvoer').value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+    if (code.length !== 4) { lobbyStatus('A room code has 4 letters'); return; }
+    try {
+        lobbyStatus('Joining...');
+        await verbind();
+        const meta = (await db.ref(`ra/${code}/meta`).once('value')).val();
+        if (!meta) { lobbyStatus('❓ That room does not exist'); return; }
+        if (meta.state !== 'lobby') { lobbyStatus('⏳ That game already started'); return; }
+        const bezet = Object.values((await db.ref(`ra/${code}/players`).once('value')).val() || {}).map(p => p.n);
+        const vrij = [1, 2, 3, 4].find(n => !bezet.includes(n));
+        if (!vrij) { lobbyStatus('🚫 That room is full (max 4)'); return; }
+        kamerCode = code; isHost = false;
+        kamerRef = db.ref(`ra/${code}`);
+        await meldAan(vrij);
+    } catch (e) { lobbyStatus(`❌ ${e.message || 'Could not join'}`); }
+}
+
+async function meldAan(nummer) {
+    mijnNummer = nummer;
+    aanmeldTijd = Date.now();
+    const ik = kamerRef.child(`players/${mijnId}`);
+    ik.onDisconnect().remove();
+    await ik.set(mijnStaat());
+    toonLobby();
+    // luisteren naar de andere spelers, de kamer-status en de gebeurtenissen
+    kamerRef.child('players').on('value', snap => spelersBijwerken(snap.val() || {}));
+    kamerRef.child('meta').on('value', snap => metaBijwerken(snap.val()));
+    kamerRef.child('events').orderByChild('t').startAt(aanmeldTijd - 2000).on('child_added', snap => gebeurtenis(snap.val()));
+}
+
+function mijnStaat() {
+    const r = n => Math.round(n * 100) / 100;
+    return { n: mijnNummer, x: r(camera.position.x), y: r(camera.position.y), z: r(camera.position.z), r: r(draaiing),
+             hp: Math.max(0, Math.round(leven)), k: mijnKills, d: mijnDoden, t: fb.database.ServerValue.TIMESTAMP };
+}
+
+function stuur(type, data = {}) {
+    if (!kamerRef) return;
+    kamerRef.child('events').push({ from: mijnId, type, t: fb.database.ServerValue.TIMESTAMP, ...data }).catch(() => {});
+}
+
+// ---------------------------------------------------------------------
+// 🧑‍🤝‍🧑 lobby
+// ---------------------------------------------------------------------
+function toonLobby() {
+    document.getElementById('onlineKeuze').classList.add('verborgen');
+    document.getElementById('lobby').classList.remove('verborgen');
+    document.getElementById('kamerCode').textContent = kamerCode;
+    lobbyStatus(isHost ? 'Give this code to your friends. Press START when everybody is in!' : 'Waiting for the host to start...');
+    document.getElementById('lobbyStart').classList.toggle('verborgen', !isHost);
+}
+
+let laatsteSpelers = {};
+function spelersBijwerken(lijst) {
+    laatsteSpelers = lijst;
+    const plekken = [1, 2, 3, 4].map(n => {
+        const p = Object.entries(lijst).find(([, s]) => s.n === n);
+        const ikBen = p && p[0] === mijnId;
+        return `<div class="lobbyPlek" style="border-color:${SPELER_KLEUREN[n]}"><span style="color:${SPELER_KLEUREN[n]}">P${n}</span>${p ? (ikBen ? ' YOU' : ' READY') : ' ...'}</div>`;
+    }).join('');
+    document.getElementById('lobbySpelers').innerHTML = plekken;
+    document.getElementById('lobbyStart').disabled = Object.keys(lijst).length < 2;
+    if (versus) {
+        Object.entries(lijst).forEach(([id, s]) => { if (id !== mijnId) spelerBijwerken(id, s); });
+        Object.keys(spelers).forEach(id => { if (!lijst[id]) spelerWeg(id); });
+        scorebord();
+    }
+}
+
+function metaBijwerken(meta) {
+    if (!meta) {   // de kamer is weg (de host is weggegaan)
+        if (kamerCode) { lobbyStatus('The host left the room.'); if (versus) eindScherm(0, 'The host left the game'); }
+        return;
+    }
+    if (meta.state === 'play' && !versus) {
+        // klaar voor de strijd: één klik nodig om de muis vast te zetten
+        lobbyStatus('⚔ The battle is starting!');
+        document.getElementById('lobbyStart').classList.add('verborgen');
+        document.getElementById('lobbyVecht').classList.remove('verborgen');
+    }
+    if (meta.state === 'end' && versus && !versus.klaar) eindScherm(meta.winner);
+}
+
+function hostStart() {
+    if (!isHost || Object.keys(laatsteSpelers).length < 2) return;
+    kamerRef.child('meta/state').set('play');
+}
+
+// ---------------------------------------------------------------------
+// ⚔️ het versus-spel begint
+// ---------------------------------------------------------------------
+function startVersus() {
+    versus = { klaar: false };
+    // geen robots, geen waves, geen Bob: alleen jullie!
+    vijanden.slice().forEach(v => scene.remove(v)); vijanden.length = 0;
+    levensBalken.forEach(b => scene.remove(b)); levensBalken.length = 0;
+    spawnRij = []; golfPauze = 0; golfTotaal = 0;
+    bob.visible = false;
+    document.getElementById('info').classList.add('verborgen');
+    const [x, z] = SPAWNPLEKKEN[(mijnNummer - 1) % 4];
+    camera.position.set(x, 1.6, z);
+    draaiing = Math.atan2(x, z);   // kijk naar het midden
+    Object.entries(laatsteSpelers).forEach(([id, s]) => { if (id !== mijnId) spelerBijwerken(id, s); });
+    toonBanner('⚔ VERSUS ⚔', `FIRST TO ${VERSUS_KILLS} KILLS WINS`);
+    scorebord();
+    renderer.domElement.requestPointerLock();
+}
+
+// een andere speler: een robot in zijn kleur, met een onzichtbaar "raak-blok" om op te schieten
+function maakSpelerModel(n) {
+    const kleur = SPELER_KLEUREN[n];
+    const model = new THREE.Group();
+    const kleurMat = new THREE.MeshStandardMaterial({ color: kleur, metalness: 0.5, roughness: 0.35 });
+    const deel = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; model.add(m); return m; };
+    deel(new THREE.BoxGeometry(0.3, 0.7, 0.3), armDonker, -0.22, 0.35, 0);
+    deel(new THREE.BoxGeometry(0.3, 0.7, 0.3), armDonker, 0.22, 0.35, 0);
+    deel(new THREE.BoxGeometry(1.0, 0.85, 0.6), armMetaal, 0, 1.1, 0);
+    deel(new THREE.BoxGeometry(0.6, 0.4, 0.06), kleurMat, 0, 1.15, -0.32);
+    deel(new THREE.BoxGeometry(0.6, 0.45, 0.55), armMetaal, 0, 1.8, 0);
+    deel(new THREE.BoxGeometry(0.5, 0.1, 0.05), neon(kleur), 0, 1.84, -0.29);
+    [-1, 1].forEach(k => {
+        deel(new THREE.SphereGeometry(0.22, 12, 12), kleurMat, k * 0.62, 1.42, 0);
+        const kanon = deel(new THREE.CylinderGeometry(0.09, 0.11, 0.7, 12), armDonker, k * 0.66, 1.2, -0.3);
+        kanon.rotation.x = Math.PI / 2;
+    });
+    // naamplaatje "P2" boven het hoofd
+    const doek = document.createElement('canvas'); doek.width = 128; doek.height = 64;
+    const c = doek.getContext('2d');
+    c.font = 'bold 44px Orbitron, sans-serif'; c.textAlign = 'center'; c.fillStyle = kleur; c.fillText(`P${n}`, 64, 48);
+    const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(doek), transparent: true }));
+    label.scale.set(1, 0.5, 1); label.position.y = 2.5;
+    model.add(label);
+    const hitbox = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.2, 1.0), new THREE.MeshBasicMaterial({ visible: false }));
+    hitbox.position.y = 1.1;
+    model.add(hitbox);
+    scene.add(model);
+    return { model, hitbox, kleurMat };
+}
+
+function spelerBijwerken(id, s) {
+    let sp = spelers[id];
+    if (!sp) {
+        sp = spelers[id] = { n: s.n, ...maakSpelerModel(s.n), doel: new THREE.Vector3(s.x, s.y, s.z), r: s.r };
+        sp.hitbox.userData.speler = id;
+        sp.model.position.set(s.x, s.y - 1.6, s.z);
+    }
+    sp.doel.set(s.x, s.y - 1.6, s.z);
+    sp.r = s.r; sp.hp = s.hp; sp.k = s.k || 0; sp.d = s.d || 0;
+    sp.model.visible = s.hp > 0;
+}
+
+function spelerWeg(id) {
+    if (spelers[id]) { scene.remove(spelers[id].model); delete spelers[id]; }
+}
+
+/** De onzichtbare raak-blokken van de andere spelers (daar schiet je op). */
+function versusHitboxen() {
+    return Object.values(spelers).filter(sp => sp.model.visible).map(sp => sp.hitbox);
+}
+function spelerVanObject(obj) {
+    while (obj && !obj.userData.speler) obj = obj.parent;
+    return obj ? obj.userData.speler : '';
+}
+
+// ---------------------------------------------------------------------
+// 🔫 aanvallen tegen spelers (deze functies worden vanuit het spel aangeroepen)
+// ---------------------------------------------------------------------
+function versusSchot(van, naar, kleur, geraaktObject) {
+    const wie = geraaktObject ? spelerVanObject(geraaktObject) : '';
+    stuur('schot', { x: van.x, y: van.y, z: van.z, a: naar.x, b: naar.y, c: naar.z, to: wie, dmg: wie ? VERSUS_SCHADE.laser : 0 });
+    if (wie) toonHit(false);
+}
+function versusBoem(plek, straal, schade) {
+    stuur('boem', { x: plek.x, y: plek.y, z: plek.z, a: straal, dmg: schade });
+}
+function versusMegaLaser(van, naar) {
+    straal.setFromCamera(new THREE.Vector2(0, 0), camera);
+    const geraakt = new Set(straal.intersectObjects(versusHitboxen(), false).map(h => spelerVanObject(h.object)));
+    stuur('mega', { x: van.x, y: van.y, z: van.z, a: naar.x, b: naar.y, c: naar.z });
+    geraakt.forEach(id => stuur('raak', { to: id, dmg: VERSUS_SCHADE.mega }));
+}
+function versusIjs(vooruit) {
+    Object.entries(spelers).forEach(([id, sp]) => {
+        const naar = new THREE.Vector3(sp.model.position.x - camera.position.x, 0, sp.model.position.z - camera.position.z);
+        if (naar.length() < 14 && vooruit.dot(naar.normalize()) > 0.7) stuur('ijs', { to: id });
+    });
+}
+function versusBevroren() { return Date.now() < bevrorenTot; }
+
+// ---------------------------------------------------------------------
+// 📨 er gebeurt iets (een event van een andere speler)
+// ---------------------------------------------------------------------
+function gebeurtenis(e) {
+    if (!e || !versus || e.from === mijnId) return;
+    const kleur = SPELER_KLEUREN[(laatsteSpelers[e.from] || {}).n] || '#fff';
+    if (e.type === 'schot') {
+        laserStraal(new THREE.Vector3(e.x, e.y, e.z), new THREE.Vector3(e.a, e.b, e.c), kleur, 0.03, 0.1);
+        if (e.to === mijnId) raakMij(e.dmg, e.from);
+    } else if (e.type === 'boem') {
+        const plek = new THREE.Vector3(e.x, e.y, e.z);
+        ontploffingsEffect(plek, Math.min(5, e.a), '#fb923c');
+        vonken(plek, '#fde047', 14, 6);
+        geluid('ontploffing');
+        if (Math.hypot(camera.position.x - e.x, camera.position.z - e.z) < e.a) raakMij(e.dmg, e.from);
+    } else if (e.type === 'mega') {
+        laserStraal(new THREE.Vector3(e.x, e.y, e.z), new THREE.Vector3(e.a, e.b, e.c), '#ef4444', 0.16, 0.35);
+    } else if (e.type === 'raak') {
+        if (e.to === mijnId) raakMij(e.dmg, e.from);
+    } else if (e.type === 'ijs') {
+        if (e.to === mijnId && !dood) { bevrorenTot = Date.now() + 2000; toonPopup('❄️ FROZEN!', '#7dd3fc'); }
+    } else if (e.type === 'dood') {
+        const doder = laatsteSpelers[e.to], slachtoffer = laatsteSpelers[e.from];
+        if (doder && slachtoffer) killMelding(doder.n, slachtoffer.n);
+        if (e.to === mijnId) {   // 🏆 ik heb hem verslagen!
+            mijnKills++;
+            scorebord();
+            toonPopup(`💥 YOU DESTROYED P${slachtoffer ? slachtoffer.n : '?'}!`, '#fde047');
+            stuurMijnStaat();
+            if (mijnKills >= VERSUS_KILLS) kamerRef.child('meta').update({ state: 'end', winner: mijnNummer });
+        }
+    }
+}
+
+function raakMij(schade, van) {
+    if (dood || !schade) return;
+    laatsteAanvaller = van;
+    auw(schade);
+}
+
+/** Ik ben kapot: melden, en na een paar seconden terugkomen. */
+function versusDood() {
+    dood = true;
+    mijnDoden++;
+    stuur('dood', { to: laatsteAanvaller || '' });
+    stuurMijnStaat();
+    const doder = laatsteSpelers[laatsteAanvaller];
+    toonBanner('DESTROYED', doder ? `BY P${doder.n} • RESPAWN IN ${VERSUS_RESPAWN}s` : `RESPAWN IN ${VERSUS_RESPAWN}s`, true);
+    setTimeout(() => {
+        if (!versus || versus.klaar) return;
+        const [x, z] = SPAWNPLEKKEN[Math.floor(Math.random() * SPAWNPLEKKEN.length)];
+        camera.position.set(x, 1.6, z);
+        leven = SPELER_LEVENS; toonLeven();
+        document.getElementById('rood').style.opacity = 0;
+        dood = false;
+        schildTijd = 2;   // even veilig na het terugkomen
+        stuurMijnStaat();
+    }, VERSUS_RESPAWN * 1000);
+}
+
+function stuurMijnStaat() { if (kamerRef) kamerRef.child(`players/${mijnId}`).set(mijnStaat()).catch(() => {}); }
+
+function killMelding(doderN, slachtofferN) {
+    const feed = document.getElementById('killFeed');
+    const regel = document.createElement('div');
+    regel.innerHTML = `<span style="color:${SPELER_KLEUREN[doderN]}">P${doderN}</span> 💥 <span style="color:${SPELER_KLEUREN[slachtofferN]}">P${slachtofferN}</span>`;
+    feed.prepend(regel);
+    setTimeout(() => regel.remove(), 5000);
+}
+
+function scorebord() {
+    const rijen = [{ n: mijnNummer, k: mijnKills, ik: true }, ...Object.values(spelers).map(sp => ({ n: sp.n, k: sp.k || 0 }))].sort((a, b) => b.k - a.k);
+    document.getElementById('tijd').innerHTML = `<div class="label">FIRST TO ${VERSUS_KILLS}</div>` + rijen.map(r =>
+        `<div class="scoreRij" style="color:${SPELER_KLEUREN[r.n]}">P${r.n}${r.ik ? ' (YOU)' : ''}<b>${r.k}</b></div>`).join('');
+}
+
+function eindScherm(winnaar, reden = '') {
+    if (!versus) return;
+    versus.klaar = true;
+    dood = true;
+    const ikWin = winnaar === mijnNummer;
+    setTimeout(() => {
+        scherm.innerHTML = `<h1 style="${ikWin ? '' : 'background: linear-gradient(90deg, #94a3b8, #e2e8f0); -webkit-background-clip: text; background-clip: text;'}">${ikWin ? 'YOU WIN!' : winnaar ? `P${winnaar} WINS` : 'GAME OVER'}</h1>
+            <div class="sub">${reden || (ikWin ? `You were the first to ${VERSUS_KILLS} kills! 🏆` : 'Good fight! Try again!')}</div>
+            <div class="stats">
+                <div class="stat paneel"><div class="label">KILLS</div><div class="getal">${mijnKills}</div></div>
+                <div class="stat paneel"><div class="label">DEATHS</div><div class="getal">${mijnDoden}</div></div>
+            </div>
+            <button class="knop" onclick="location.reload()">↻ MENU</button>`;
+        scherm.classList.remove('verborgen');
+        document.exitPointerLock();
+        if (isHost) setTimeout(() => kamerRef && kamerRef.remove().catch(() => {}), 15000);   // de kamer opruimen
+    }, 800);
+}
+
+// ---------------------------------------------------------------------
+// 🔁 elke frame (wordt vanuit de game loop aangeroepen)
+// ---------------------------------------------------------------------
+function updateVersus(dt) {
+    if (!versus) return;
+    // andere spelers soepel naar hun nieuwe plek laten bewegen
+    Object.values(spelers).forEach(sp => {
+        sp.model.position.lerp(sp.doel, Math.min(1, dt * 12));
+        sp.model.rotation.y = sp.r;
+    });
+    // 10 keer per seconde vertellen waar ik ben
+    verstuurTimer -= dt;
+    if (verstuurTimer <= 0 && kamerRef && !versus.klaar) { verstuurTimer = 0.1; stuurMijnStaat(); }
+}
+
+// knoppen in het menu
+document.getElementById('maakKamerKnop').addEventListener('click', e => { e.stopPropagation(); maakKamer(); });
+document.getElementById('doeMeeKnop').addEventListener('click', e => { e.stopPropagation(); doeMee(); });
+document.getElementById('codeInvoer').addEventListener('keydown', e => { if (e.key === 'Enter') doeMee(); });
+document.getElementById('lobbyStart').addEventListener('click', e => { e.stopPropagation(); hostStart(); });
+document.getElementById('lobbyVecht').addEventListener('click', e => { e.stopPropagation(); startVersus(); });

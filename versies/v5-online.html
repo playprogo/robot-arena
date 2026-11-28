@@ -1,0 +1,1796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Robot Arena</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+<style>
+    :root { --cyaan: #22d3ee; --roze: #f472b6; --geel: #fde047; --rood: #ef4444; --paneel: rgba(8, 15, 30, 0.72); }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #020617; font-family: 'Rajdhani', system-ui, sans-serif; color: #e2e8f0; user-select: none; }
+    canvas { display: block; }
+
+    /* 🎯 het vizier: 4 streepjes die uit elkaar springen als je schiet */
+    #vizier { position: fixed; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; --open: 7px; }
+    #vizier i { position: absolute; background: var(--cyaan); box-shadow: 0 0 6px var(--cyaan); }
+    #vizier .b { width: 2px; height: 9px; left: -1px; top: calc(-9px - var(--open)); }
+    #vizier .o { width: 2px; height: 9px; left: -1px; top: var(--open); }
+    #vizier .l { width: 9px; height: 2px; top: -1px; left: calc(-9px - var(--open)); }
+    #vizier .r { width: 9px; height: 2px; top: -1px; left: var(--open); }
+    #vizier .punt { width: 3px; height: 3px; left: -1.5px; top: -1.5px; border-radius: 50%; background: #fff; }
+    /* ❌ hit marker: een kruisje als je raak schiet */
+    #hit { position: fixed; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px; pointer-events: none; opacity: 0; transition: opacity 0.15s; }
+    #hit::before, #hit::after { content: ''; position: absolute; left: 12px; top: 0; width: 2px; height: 26px; background: #fff; }
+    #hit::before { transform: rotate(45deg); } #hit::after { transform: rotate(-45deg); }
+    #hit.dood::before, #hit.dood::after { background: var(--rood); box-shadow: 0 0 8px var(--rood); }
+
+    /* 🖥️ HUD panelen */
+    .paneel { background: var(--paneel); border: 1px solid rgba(34, 211, 238, 0.35); border-radius: 12px;
+              backdrop-filter: blur(6px); box-shadow: 0 0 24px rgba(34, 211, 238, 0.12), inset 0 0 12px rgba(34, 211, 238, 0.08); }
+    #info, #tijd { position: fixed; }
+    #info { top: 16px; left: 16px; padding: 10px 16px; font-family: 'Orbitron'; }
+    #info .label { font-size: 11px; letter-spacing: 3px; color: var(--cyaan); }
+    #info .getal { font-size: 30px; font-weight: 900; color: #fff; text-shadow: 0 0 12px var(--cyaan); }
+    #info .bolletjes { display: flex; gap: 5px; margin-top: 4px; flex-wrap: wrap; max-width: 220px; }
+    #info .bolletjes span { width: 12px; height: 12px; border-radius: 3px; background: var(--rood); box-shadow: 0 0 8px var(--rood); }
+    #info .bolletjes span.weg { background: #334155; box-shadow: none; }
+    #tijd { top: 16px; right: 16px; padding: 10px 16px; font-family: 'Orbitron'; text-align: right; }
+    #tijd .label { font-size: 11px; letter-spacing: 3px; color: var(--roze); }
+    #tijd .getal { font-size: 26px; font-weight: 700; color: #fff; }
+
+    /* 💥 special attacks onderin */
+    #specials { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 12px; }
+    .special { width: 70px; height: 74px; border-radius: 14px; background: var(--paneel); border: 1px solid #334155; position: relative; overflow: hidden;
+               display: flex; flex-direction: column; align-items: center; justify-content: center; backdrop-filter: blur(6px); transition: border-color 0.2s, box-shadow 0.2s; }
+    .special .icoon { font-size: 24px; filter: grayscale(1) brightness(0.6); transition: filter 0.2s; position: relative; }
+    .special .toets { font-family: 'Orbitron'; font-weight: 900; font-size: 13px; margin-top: 2px; color: #94a3b8; position: relative; }
+    .special .naam { font-size: 9px; letter-spacing: 1px; color: #64748b; position: relative; }
+    .special .laad { position: absolute; left: 0; bottom: 0; width: 100%; background: linear-gradient(to top, rgba(34, 211, 238, 0.35), rgba(34, 211, 238, 0.05)); }
+    .special.klaar { border-color: var(--cyaan); box-shadow: 0 0 18px rgba(34, 211, 238, 0.5); }
+    .special.klaar .icoon { filter: none; }
+    .special.klaar .toets { color: #fff; }
+
+    /* 🎬 start- en eindscherm */
+    #scherm { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+              background: radial-gradient(ellipse at center, rgba(2, 6, 23, 0.35), rgba(2, 6, 23, 0.9)); }
+    #scherm h1 { font-family: 'Orbitron'; font-weight: 900; font-size: clamp(40px, 8vw, 92px); margin: 0; letter-spacing: 6px;
+                 background: linear-gradient(90deg, var(--cyaan), #a78bfa, var(--roze)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+                 filter: drop-shadow(0 0 24px rgba(34, 211, 238, 0.55)); animation: zweef 3s ease-in-out infinite; }
+    #scherm .sub { font-size: 20px; letter-spacing: 6px; color: #94a3b8; margin: 6px 0 26px; text-transform: uppercase; }
+    @keyframes zweef { 50% { transform: translateY(-8px); } }
+    /* 🎬 STARTMENU: knoppen onder elkaar, en tabbladen (controls / enemies / attacks) */
+    .menu { display: flex; flex-direction: column; gap: 12px; align-items: center; margin-top: 8px; }
+    .menuKnop { font-family: 'Orbitron'; font-weight: 700; font-size: 16px; letter-spacing: 3px; width: 280px; padding: 13px 0; border-radius: 12px; cursor: pointer;
+                color: #e2e8f0; background: var(--paneel); border: 1px solid rgba(34, 211, 238, 0.4); transition: background 0.15s, transform 0.15s, box-shadow 0.15s; }
+    .menuKnop:hover { background: rgba(34, 211, 238, 0.15); transform: translateX(6px); box-shadow: 0 0 18px rgba(34, 211, 238, 0.35); }
+    .menu .knop { width: 280px; padding: 16px 0; }
+    #besteScore { font-family: 'Orbitron'; font-size: 14px; letter-spacing: 4px; color: var(--geel); text-shadow: 0 0 10px #f59e0b; margin: -14px 0 22px; min-height: 18px; }
+    .tab { display: flex; flex-direction: column; align-items: center; max-height: 64vh; }
+    .tab h2 { font-family: 'Orbitron'; font-weight: 900; letter-spacing: 6px; color: var(--cyaan); text-shadow: 0 0 14px var(--cyaan); margin: 0 0 14px; font-size: 26px; }
+    .tabInhoud { overflow-y: auto; padding: 18px 26px; margin-bottom: 18px; text-align: left; font-size: 17px; }
+    .kaartjes { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; width: min(760px, 86vw); }
+    .kaartje { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px; background: rgba(15, 23, 42, 0.7); border: 1px solid #334155; }
+    .kaartje .stip { width: 16px; height: 16px; border-radius: 4px; flex: none; }
+    .kaartje .ico { font-size: 26px; flex: none; }
+    .kaartje b { font-family: 'Orbitron'; font-size: 13px; letter-spacing: 1px; color: #fff; display: block; }
+    .kaartje span { font-size: 15px; color: #94a3b8; }
+    .terug { font-family: 'Orbitron'; font-size: 14px; letter-spacing: 3px; padding: 10px 28px; border-radius: 10px; cursor: pointer; color: #e2e8f0; background: transparent; border: 1px solid #475569; }
+    .terug:hover { border-color: var(--cyaan); color: #fff; }
+    /* 🌐 online lobby, scorebord en kill feed */
+    .onlineVak { display: flex; flex-direction: column; gap: 12px; align-items: center; padding: 20px 28px; margin-bottom: 18px; min-width: 320px; }
+    .codeRij { display: flex; gap: 8px; }
+    #codeInvoer { font-family: 'Orbitron'; font-size: 20px; letter-spacing: 8px; width: 150px; text-align: center; text-transform: uppercase; padding: 10px;
+                  border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; }
+    #kamerCode { font-family: 'Orbitron'; font-weight: 900; font-size: 54px; letter-spacing: 14px; color: #fff; text-shadow: 0 0 20px var(--cyaan); }
+    #lobbySpelers { display: grid; grid-template-columns: repeat(2, 140px); gap: 8px; }
+    .lobbyPlek { font-family: 'Orbitron'; font-size: 14px; padding: 10px; border-radius: 10px; border: 2px solid; background: rgba(15, 23, 42, 0.7); color: #cbd5e1; }
+    .lobbyPlek span { font-weight: 900; }
+    #lobbyStatus { color: #94a3b8; font-size: 16px; max-width: 380px; min-height: 22px; }
+    .knop:disabled { opacity: 0.4; cursor: not-allowed; animation: none; }
+    .scoreRij { display: flex; justify-content: space-between; gap: 18px; font-family: 'Orbitron'; font-size: 15px; font-weight: 700; margin-top: 4px; }
+    #killFeed { position: fixed; top: 280px; right: 18px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; font-family: 'Orbitron'; font-size: 14px; font-weight: 700; }
+    #killFeed div { background: var(--paneel); padding: 4px 10px; border-radius: 6px; }
+    .toetsen { display: grid; grid-template-columns: auto auto; gap: 8px 18px; padding: 18px 26px; margin-bottom: 26px; text-align: left; font-size: 17px; }
+    .toetsen .k { display: flex; gap: 4px; justify-content: flex-end; align-items: center; }
+    kbd { font-family: 'Orbitron'; font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 6px; background: #0f172a; border: 1px solid #475569;
+          border-bottom-width: 3px; color: #f8fafc; min-width: 14px; text-align: center; }
+    .knop { font-family: 'Orbitron'; font-weight: 900; font-size: 22px; letter-spacing: 4px; padding: 16px 48px; border-radius: 14px; cursor: pointer;
+            color: #020617; background: linear-gradient(90deg, var(--cyaan), #a78bfa); border: none; box-shadow: 0 0 30px rgba(34, 211, 238, 0.6);
+            animation: puls 1.6s ease-in-out infinite; }
+    @keyframes puls { 50% { box-shadow: 0 0 50px rgba(167, 139, 250, 0.9); transform: scale(1.04); } }
+    .stats { display: flex; gap: 14px; margin: 10px 0 26px; }
+    .stat { padding: 12px 20px; min-width: 110px; }
+    .stat .label { font-size: 12px; letter-spacing: 3px; color: var(--cyaan); }
+    .stat .getal { font-family: 'Orbitron'; font-size: 30px; font-weight: 900; color: #fff; }
+    /* ❤️ jouw levensbalk en het rode flitsen als je geraakt wordt */
+    #leven { position: fixed; bottom: 18px; left: 16px; padding: 10px 16px; width: 230px; font-family: 'Orbitron'; }
+    #leven .label { font-size: 11px; letter-spacing: 3px; color: #4ade80; display: flex; justify-content: space-between; }
+    #leven .balk { height: 12px; border-radius: 6px; background: #1e293b; margin-top: 6px; overflow: hidden; }
+    #leven .vul { height: 100%; width: 100%; background: linear-gradient(90deg, #22c55e, #4ade80); box-shadow: 0 0 10px #22c55e; transition: width 0.15s; }
+    #rood { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.25s;
+            background: radial-gradient(ellipse at center, transparent 45%, rgba(239, 68, 68, 0.75)); }
+    /* 🤖 ROBOT-ZICHT: helmrand, scanlijnen, kompas, doel-scanner, opstarten, glitch */
+    #helm { position: fixed; inset: 0; pointer-events: none; }
+    #helm svg { width: 100%; height: 100%; }
+    #scanlijnen { position: fixed; inset: 0; pointer-events: none; opacity: 0.07;
+                  background: repeating-linear-gradient(to bottom, #67e8f9 0px, #67e8f9 1px, transparent 1px, transparent 4px); }
+    #kompas { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); width: 320px; height: 34px; overflow: hidden;
+              font-family: 'Orbitron'; font-size: 13px; color: var(--cyaan); text-shadow: 0 0 6px var(--cyaan);
+              -webkit-mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent); mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent); }
+    #kompasStrook { position: absolute; top: 0; left: 0; white-space: nowrap; height: 100%; display: flex; align-items: center; }
+    #kompasStrook span { display: inline-block; width: 40px; text-align: center; }
+    #kompas::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 2px; height: 8px; background: #fff; }
+    #graden { position: fixed; top: 52px; left: 50%; transform: translateX(-50%); font-family: 'Orbitron'; font-size: 11px; color: #94a3b8; letter-spacing: 2px; }
+    #doelInfo { position: fixed; left: calc(50% + 34px); top: calc(50% - 34px); font-family: 'Orbitron'; font-size: 12px; color: #fecaca;
+                text-shadow: 0 0 6px #ef4444; pointer-events: none; line-height: 1.5; opacity: 0; transition: opacity 0.12s; }
+    #doelInfo .naam { color: #fff; font-weight: 900; letter-spacing: 2px; }
+    #systeem { position: fixed; left: 26px; top: 50%; transform: translateY(-50%); font-family: 'Orbitron'; font-size: 10px; color: rgba(103, 232, 249, 0.7); line-height: 1.9; letter-spacing: 2px; }
+    #waarschuwing { position: fixed; top: 78px; left: 50%; transform: translateX(-50%); font-family: 'Orbitron'; font-weight: 900; letter-spacing: 6px;
+                    color: #ef4444; text-shadow: 0 0 12px #ef4444; animation: knipper 0.6s steps(2) infinite; }
+    @keyframes knipper { 50% { opacity: 0; } }
+    #boot { position: fixed; inset: 0; background: #020617; display: flex; flex-direction: column; justify-content: center; padding-left: 12vw;
+            font-family: 'Orbitron'; color: var(--cyaan); font-size: 16px; line-height: 2; letter-spacing: 2px; text-shadow: 0 0 8px var(--cyaan); transition: opacity 0.5s; }
+    #boot.weg { opacity: 0; pointer-events: none; }
+    .glitch canvas { animation: glitch 0.22s steps(3); }
+    @keyframes glitch { 0% { transform: translate(6px, -3px); filter: hue-rotate(90deg) saturate(2); } 50% { transform: translate(-6px, 2px); filter: hue-rotate(-60deg); } 100% { transform: none; filter: none; } }
+    #schildRand { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.2s;
+                  box-shadow: inset 0 0 80px 20px rgba(56, 189, 248, 0.55); }
+    /* 🌊 wave-banner, 👑 baas-balk, 📡 radar, 🎁 power-ups, 🏆 score-popup */
+    #banner { position: fixed; top: 26%; left: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none;
+              font-family: 'Orbitron'; font-weight: 900; opacity: 0; transition: opacity 0.4s, transform 0.4s; }
+    #banner.zichtbaar { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+    #banner .groot { font-size: clamp(36px, 6vw, 72px); letter-spacing: 8px; color: #fff; text-shadow: 0 0 24px var(--cyaan), 0 0 48px var(--cyaan); }
+    #banner .klein { font-size: 18px; letter-spacing: 6px; color: var(--roze); margin-top: 6px; }
+    #banner.baas .groot { color: #fecaca; text-shadow: 0 0 24px #ef4444, 0 0 48px #ef4444; }
+    #baasBalk { position: fixed; top: 96px; left: 50%; transform: translateX(-50%); width: min(520px, 70vw); text-align: center; font-family: 'Orbitron'; }
+    #baasBalk .naam { font-weight: 900; letter-spacing: 6px; color: #fecaca; text-shadow: 0 0 10px #ef4444; font-size: 15px; }
+    #baasBalk .balk { height: 14px; margin-top: 6px; border-radius: 7px; background: #1e293b; border: 1px solid #ef4444; overflow: hidden; }
+    #baasBalk .vul { height: 100%; width: 100%; background: linear-gradient(90deg, #dc2626, #f97316); box-shadow: 0 0 14px #ef4444; transition: width 0.15s; }
+    #radar { position: fixed; right: 22px; bottom: 22px; width: 150px; height: 150px; border-radius: 50%; pointer-events: none; }
+    #buffs { position: fixed; top: 128px; left: 16px; display: flex; flex-direction: column; gap: 6px; font-family: 'Orbitron'; font-size: 13px; }
+    #buffs div { padding: 6px 10px; border-radius: 8px; background: var(--paneel); border: 1px solid; }
+    #popup { position: fixed; top: calc(50% + 40px); left: 50%; transform: translateX(-50%); font-family: 'Orbitron'; font-weight: 900; font-size: 22px;
+             color: var(--geel); text-shadow: 0 0 12px #f59e0b; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
+    #tijd .klein { font-size: 11px; letter-spacing: 3px; color: var(--roze); margin-top: 6px; }
+    #comboGetal { font-size: 14px; color: var(--geel); text-shadow: 0 0 8px #f59e0b; min-height: 18px; }
+    #bobPraat { position: fixed; left: 0; top: 0; transform: translate(-50%, -100%); padding: 7px 12px; border-radius: 12px; pointer-events: none;
+                background: rgba(5, 46, 22, 0.88); border: 2px solid #4ade80; color: #dcfce7; font-family: 'Rajdhani'; font-weight: 700; font-size: 16px;
+                white-space: nowrap; box-shadow: 0 0 14px rgba(74, 222, 128, 0.5); opacity: 0; transition: opacity 0.2s; }
+    #bobPraat::before { content: '🤖 BOB'; display: block; font-family: 'Orbitron'; font-size: 10px; letter-spacing: 2px; color: #4ade80; }
+    .verborgen { display: none !important; }
+</style>
+</head>
+<body>
+<div id="scanlijnen" class="verborgen"></div>
+<div id="helm" class="verborgen">
+    <!-- de rand van je robothelm: een donker vlak met een "gat" in het midden (even-odd), plus cyaan lijntjes -->
+    <svg viewBox="0 0 1000 600" preserveAspectRatio="none">
+        <path fill="#02040a" fill-opacity="0.82" fill-rule="evenodd"
+              d="M0 0H1000V600H0Z M70 40 Q500 -10 930 40 Q985 300 930 560 Q500 610 70 560 Q15 300 70 40Z"/>
+        <path fill="none" stroke="#22d3ee" stroke-opacity="0.55" stroke-width="1.5" vector-effect="non-scaling-stroke"
+              d="M70 40 Q500 -10 930 40 Q985 300 930 560 Q500 610 70 560 Q15 300 70 40Z"/>
+        <g stroke="#22d3ee" stroke-width="3" fill="none" vector-effect="non-scaling-stroke" stroke-opacity="0.9">
+            <path d="M95 95 V65 H140"/><path d="M905 95 V65 H860"/><path d="M95 505 V535 H140"/><path d="M905 505 V535 H860"/>
+        </g>
+        <g stroke="#f472b6" stroke-width="2" stroke-opacity="0.6" vector-effect="non-scaling-stroke">
+            <path d="M30 260 H50"/><path d="M30 300 H60"/><path d="M30 340 H50"/><path d="M950 260 H970"/><path d="M940 300 H970"/><path d="M950 340 H970"/>
+        </g>
+    </svg>
+</div>
+<div id="kompas" class="verborgen"><div id="kompasStrook"></div></div>
+<div id="graden" class="verborgen">000°</div>
+<div id="systeem" class="verborgen">SYS ▸ ONLINE<br>ARM ▸ READY<br>SCAN ▸ ACTIVE<br>PWR ▸ <span id="pwr">100</span>%</div>
+<div id="waarschuwing" class="verborgen">⚠ WARNING ⚠</div>
+<div id="doelInfo"></div>
+<div id="boot" class="verborgen"></div>
+<div id="vizier"><i class="b"></i><i class="o"></i><i class="l"></i><i class="r"></i><i class="punt"></i></div>
+<div id="hit"></div>
+
+<div id="info" class="paneel verborgen">
+    <div class="label">ENEMIES</div>
+    <div class="getal" id="robotGetal">3</div>
+    <div class="bolletjes" id="bolletjes"></div>
+</div>
+<div id="tijd" class="paneel verborgen">
+    <div class="label">WAVE</div>
+    <div class="getal" id="golfGetal">1/10</div>
+    <div class="klein">SCORE</div>
+    <div class="getal" id="scoreGetal">0</div>
+    <div id="comboGetal"></div>
+</div>
+<div id="banner"><div class="groot" id="bannerGroot"></div><div class="klein" id="bannerKlein"></div></div>
+<div id="baasBalk" class="verborgen"><div class="naam">👑 MEGA BOSS</div><div class="balk"><div class="vul" id="baasVul"></div></div></div>
+<canvas id="radar" width="300" height="300" class="verborgen"></canvas>
+<div id="buffs"></div>
+<div id="popup"></div>
+<div id="bobPraat"></div>
+<div id="killFeed"></div>
+<div id="rood"></div>
+<div id="schildRand"></div>
+<div id="leven" class="paneel verborgen">
+    <div class="label"><span>HEALTH</span><span id="levenGetal">100</span></div>
+    <div class="balk"><div class="vul" id="levenVul"></div></div>
+</div>
+<div id="specials" class="verborgen">
+    <div class="special" id="sp-raket"><div class="laad"></div><span class="icoon">🚀</span><span class="toets">E</span><span class="naam">ROCKET</span></div>
+    <div class="special" id="sp-schok"><div class="laad"></div><span class="icoon">⚡</span><span class="toets">Q</span><span class="naam">SHOCKWAVE</span></div>
+    <div class="special" id="sp-laser"><div class="laad"></div><span class="icoon">🔴</span><span class="toets">F</span><span class="naam">MEGA LASER</span></div>
+    <div class="special" id="sp-granaat"><div class="laad"></div><span class="icoon">💣</span><span class="toets">G</span><span class="naam">GRENADE</span></div>
+    <div class="special" id="sp-schild"><div class="laad"></div><span class="icoon">🛡️</span><span class="toets">V</span><span class="naam">SHIELD</span></div>
+    <div class="special" id="sp-dash"><div class="laad"></div><span class="icoon">💨</span><span class="toets">C</span><span class="naam">DASH</span></div>
+    <div class="special" id="sp-ijs"><div class="laad"></div><span class="icoon">❄️</span><span class="toets">Z</span><span class="naam">ICE BEAM</span></div>
+</div>
+
+<div id="scherm">
+    <h1>ROBOT ARENA</h1>
+    <div class="sub">Survive 10 waves • defeat the bosses</div>
+    <div id="besteScore"></div>
+
+    <!-- 🏠 hoofdmenu -->
+    <div class="menu" id="tab-menu">
+        <button class="knop" id="startKnop">▶ PLAY</button>
+        <button class="menuKnop" data-tab="online">🌐 ONLINE VERSUS</button>
+        <button class="menuKnop" data-tab="controls">🎮 CONTROLS</button>
+        <button class="menuKnop" data-tab="enemies">🤖 ENEMIES</button>
+        <button class="menuKnop" data-tab="attacks">💥 ATTACKS</button>
+    </div>
+
+    <!-- 🌐 tabblad: online versus -->
+    <div class="tab verborgen" id="tab-online">
+        <h2>ONLINE VERSUS</h2>
+        <div class="onlineVak paneel" id="onlineKeuze">
+            <button class="knop" id="maakKamerKnop">🏠 CREATE ROOM</button>
+            <div style="color:#94a3b8">or join a friend:</div>
+            <div class="codeRij"><input id="codeInvoer" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false"><button class="menuKnop" style="width:auto;padding:0 20px" id="doeMeeKnop">JOIN</button></div>
+            <div style="color:#64748b;font-size:14px">2-4 players • first to 10 kills wins • no names, no chat</div>
+        </div>
+        <div class="onlineVak paneel verborgen" id="lobby">
+            <div style="color:#94a3b8;letter-spacing:4px">ROOM CODE</div>
+            <div id="kamerCode">----</div>
+            <div id="lobbySpelers"></div>
+            <button class="knop verborgen" id="lobbyStart">⚔ START</button>
+            <button class="knop verborgen" id="lobbyVecht">⚔ CLICK TO FIGHT!</button>
+        </div>
+        <div id="lobbyStatus"></div>
+        <button class="terug" data-tab="menu" onclick="location.reload()">◀ BACK</button>
+    </div>
+
+    <!-- 🎮 tabblad: besturing -->
+    <div class="tab verborgen" id="tab-controls">
+    <h2>CONTROLS</h2>
+    <div class="toetsen tabInhoud paneel">
+        <div class="k"><kbd>🖱️</kbd></div><div>look around</div>
+        <div class="k"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>⬆</kbd><kbd>⬇</kbd><kbd>⬅</kbd><kbd>➡</kbd></div><div>move</div>
+        <div class="k"><kbd>SPACE</kbd></div><div>jump</div>
+        <div class="k"><kbd>SHIFT</kbd></div><div>crouch</div>
+        <div class="k"><kbd>R</kbd></div><div>sprint</div>
+        <div class="k"><kbd>CLICK</kbd></div><div>shoot (hold = auto fire)</div>
+        <div class="k"><kbd>E</kbd> / <kbd>RIGHT CLICK</kbd></div><div>🚀 rocket</div>
+        <div class="k"><kbd>Q</kbd></div><div>⚡ shockwave</div>
+        <div class="k"><kbd>F</kbd></div><div>🔴 mega laser</div>
+        <div class="k"><kbd>G</kbd></div><div>💣 grenade</div>
+        <div class="k"><kbd>V</kbd></div><div>🛡️ shield</div>
+        <div class="k"><kbd>C</kbd></div><div>💨 dash</div>
+        <div class="k"><kbd>Z</kbd></div><div>❄️ ice beam</div>
+        <div class="k"><kbd>T</kbd></div><div>👁️ first / third person</div>
+        <div class="k"><kbd>ESC</kbd></div><div>pause</div>
+    </div>
+    <button class="terug" data-tab="menu">◀ BACK</button>
+    </div>
+
+    <!-- 🤖 tabblad: vijanden (wordt gevuld vanuit ROBOT_SOORTEN, zie hieronder) -->
+    <div class="tab verborgen" id="tab-enemies">
+        <h2>ENEMIES</h2>
+        <div class="kaartjes tabInhoud" id="vijandKaartjes"></div>
+        <button class="terug" data-tab="menu">◀ BACK</button>
+    </div>
+
+    <!-- 💥 tabblad: special attacks -->
+    <div class="tab verborgen" id="tab-attacks">
+        <h2>ATTACKS</h2>
+        <div class="kaartjes tabInhoud">
+            <div class="kaartje"><div class="ico">🔫</div><div><b>DUAL CANNONS • CLICK</b><span>Left and right cannon fire in turns. Hold to auto fire.</span></div></div>
+            <div class="kaartje"><div class="ico">🚀</div><div><b>ROCKET • E</b><span>Explodes and hits every robot close by.</span></div></div>
+            <div class="kaartje"><div class="ico">⚡</div><div><b>SHOCKWAVE • Q</b><span>A ring around you: 2 damage to robots within 8 m.</span></div></div>
+            <div class="kaartje"><div class="ico">🔴</div><div><b>MEGA LASER • F</b><span>Goes straight through everything, even containers.</span></div></div>
+            <div class="kaartje"><div class="ico">💣</div><div><b>GRENADE • G</b><span>Throw it in an arc. It bounces, then BOOM.</span></div></div>
+            <div class="kaartje"><div class="ico">🛡️</div><div><b>SHIELD • V</b><span>5 seconds of no damage at all.</span></div></div>
+            <div class="kaartje"><div class="ico">💨</div><div><b>DASH • C</b><span>Zoom forward to dodge bullets.</span></div></div>
+            <div class="kaartje"><div class="ico">❄️</div><div><b>ICE BEAM • Z</b><span>Freezes robots in front of you for 3 seconds.</span></div></div>
+            <div class="kaartje"><div class="ico">🎁</div><div><b>POWER-UPS</b><span>Robots drop ❤️ health, ⚡ rapid fire, 💥 double damage and 🔋 recharge.</span></div></div>
+        </div>
+        <button class="terug" data-tab="menu">◀ BACK</button>
+    </div>
+</div>
+
+<!-- Three.js: het hulpmiddel dat 3D tekent. De andere bestanden maken het "gloei-effect" (bloom). -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script>
+// =====================================================================
+// 🎛️ INSTELLINGEN: verander deze getallen om het spel anders te maken!
+// =====================================================================
+const LOOP_SNELHEID = 8;         // hoe snel jouw robot loopt
+const AANTAL_GOLVEN = 10;        // hoeveel waves je moet overleven om te winnen
+const BAAS_GOLVEN = [5, 10];     // in deze waves komt er een BAAS
+const GOLF_PAUZE = 6;            // seconden pauze tussen twee waves
+const GOLF_HERSTEL = 30;         // zoveel leven krijg je terug na een wave
+const POWERUP_KANS = 0.25;       // kans dat een robot een power-up laat vallen (0.25 = 1 van de 4)
+const POWERUP_TIJD = 10;         // hoe lang Rapid Fire en Double Damage duren
+const BOB_MEE = true;            // 🤖 Bob gaat met je mee (false = je speelt alleen)
+const BOB_VUUR = 0.9;            // seconden tussen twee schoten van Bob
+const BOB_SCHADE = 0.5;          // hoeveel schade één schot van Bob doet (jouw laser doet 1)
+const BOB_BEREIK = 16;           // hoe ver Bob kan schieten
+const SPELER_LEVENS = 100;       // hoeveel leven jij hebt
+const VIJAND_SCHADE = 1;         // hoe hard robots jou raken (2 = dubbel zo hard, 0.5 = half)
+const HERSTEL = 4;               // zoveel leven krijg je per seconde terug als je even niet geraakt wordt
+const VUUR_SNELHEID = 0.14;      // seconden tussen twee schoten als je de muis ingedrukt houdt (kleiner = sneller)
+const WACHTTIJD = 3;             // zoveel seconden wachten de robots aan het begin
+const ARENA_GROOTTE = 30;        // hoe groot de arena is
+const MUIS_GEVOELIGHEID = 0.004; // hoe snel je rondkijkt met de muis (hoger = sneller)
+const SPRINT = 1.7;              // hoeveel sneller je loopt als je sprint
+// ⌨️ toetsen (namen: 'Space', 'ShiftLeft', 'KeyR', 'KeyC', 'ControlLeft'...)
+const SPRING_TOETS = 'Space';
+const BUKKEN_TOETS = 'ShiftLeft';
+const SPRINT_TOETS = 'KeyR';
+const SPRING_KRACHT = 7;         // hoe hoog je springt
+// special attacks: hoeveel seconden opladen
+const RAKET_OPLADEN = 3;
+const SCHOKGOLF_OPLADEN = 6;
+const MEGALASER_OPLADEN = 5;
+const GRANAAT_OPLADEN = 4;
+const SCHILD_OPLADEN = 15;
+const DASH_OPLADEN = 4;
+const IJS_OPLADEN = 10;
+const SCHILD_TIJD = 5;           // zoveel seconden kun je niet geraakt worden met je schild
+const BEVRIES_TIJD = 3;          // zoveel seconden staan robots stil na de ijsstraal
+const DERDE_PERSOON_TOETS = 'KeyT';   // wisselen tussen door je ogen kijken en van achter je robot
+// 🤖 de soorten robots: levens, snelheid, grootte en hoe ze aanvallen
+const ROBOT_SOORTEN = {
+    scout:    { naam: 'Scout',    kleur: '#eab308', levens: 3, snelheid: 1.6, schaal: 1.0, aanval: null, punten: 100 },
+    schutter: { naam: 'Shooter',  kleur: '#ef4444', levens: 3, snelheid: 2.4, schaal: 1.0, aanval: 'schiet', herlaad: 3.0, schade: 6, afstand: 10, kogel: 0.15, kogelSnelheid: 10, punten: 150 },
+    rusher:   { naam: 'Rusher',   kleur: '#f97316', levens: 2, snelheid: 4.5, schaal: 0.8, aanval: 'ram', herlaad: 1.6, schade: 8, punten: 120 },
+    tank:     { naam: 'Tank',     kleur: '#a855f7', levens: 8, snelheid: 1.3, schaal: 1.45, aanval: 'schiet', herlaad: 4.0, schade: 14, afstand: 13, kogel: 0.32, kogelSnelheid: 7, punten: 300 },
+    drone:    { naam: 'Drone',    kleur: '#14b8a6', levens: 2, snelheid: 4.0, schaal: 0.6, aanval: 'schiet', herlaad: 2.2, schade: 5, afstand: 8, kogel: 0.1, kogelSnelheid: 13, vlieg: 3.4, punten: 200 },
+    baas:     { naam: 'Mega Boss', kleur: '#dc2626', levens: 60, snelheid: 1.2, schaal: 2.6, aanval: 'baas', herlaad: 2.6, schade: 9, afstand: 9, kogel: 0.35, kogelSnelheid: 9, punten: 2000 }
+};
+// waar nieuwe robots door een portaal binnenkomen (aan de randen van de arena)
+const PORTALEN = [[-11, -11], [11, -11], [-12, 0], [12, 0], [0, -12]];
+// 🎨 design
+const GLOED = 1.1;               // hoe sterk alles gloeit (0 = geen gloed)
+const SCHADUWEN = true;          // echte schaduwen aan/uit
+let versus = null;               // 🌐 online versus (wordt gevuld door online.js)
+
+// =====================================================================
+// 🎬 DE 3D-WERELD: een scène (de wereld), een camera (jouw ogen) en een renderer (die tekent)
+// =====================================================================
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#030712');
+scene.fog = new THREE.FogExp2('#050b1a', 0.028);   // mist die verder weg dikker wordt
+
+const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 400);
+camera.position.set(0, 1.6, 12);
+scene.add(camera);   // de camera zit in de scène, zodat we er een wapen aan kunnen hangen
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = SCHADUWEN;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+// ✨ het gloei-effect: alles wat heel fel is krijgt een gloed eromheen
+let composer = null;
+if (THREE.EffectComposer && THREE.UnrealBloomPass && GLOED > 0) {
+    composer = new THREE.EffectComposer(renderer);
+    composer.addPass(new THREE.RenderPass(scene, camera));
+    composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), GLOED, 0.5, 0.55));
+}
+
+// 💡 licht
+scene.add(new THREE.HemisphereLight('#7dd3fc', '#0f172a', 0.55));
+const zon = new THREE.DirectionalLight('#e0f2fe', 0.9);
+zon.position.set(12, 25, 8);
+zon.castShadow = SCHADUWEN;
+zon.shadow.mapSize.set(2048, 2048);
+Object.assign(zon.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 70 });
+scene.add(zon);
+
+// =====================================================================
+// 🏟️ DE ARENA
+// =====================================================================
+const half = ARENA_GROOTTE / 2;
+const neon = kleur => new THREE.MeshBasicMaterial({ color: kleur });   // "Basic" = trekt zich niks aan van licht, dus gloeit
+
+// vloer: donker metaal met gloeiende lijnen
+const vloer = new THREE.Mesh(new THREE.PlaneGeometry(ARENA_GROOTTE, ARENA_GROOTTE),
+    new THREE.MeshStandardMaterial({ color: '#0b1324', metalness: 0.7, roughness: 0.45 }));
+vloer.rotation.x = -Math.PI / 2;
+vloer.receiveShadow = true;
+scene.add(vloer);
+const fijnRaster = new THREE.GridHelper(ARENA_GROOTTE, ARENA_GROOTTE * 2, '#0e3a4a', '#0e3a4a');
+fijnRaster.position.y = 0.005;
+scene.add(fijnRaster);
+const grofRaster = new THREE.GridHelper(ARENA_GROOTTE, ARENA_GROOTTE / 5, '#22d3ee', '#22d3ee');
+grofRaster.position.y = 0.01;
+grofRaster.material.transparent = true; grofRaster.material.opacity = 0.55;
+scene.add(grofRaster);
+// een gloeiende cirkel in het midden
+const middenRing = new THREE.Mesh(new THREE.RingGeometry(3.6, 3.8, 64), new THREE.MeshBasicMaterial({ color: '#a78bfa', transparent: true, opacity: 0.7 }));
+middenRing.rotation.x = -Math.PI / 2; middenRing.position.y = 0.02;
+scene.add(middenRing);
+
+// muren met lichtstrips
+const muurMat = new THREE.MeshStandardMaterial({ color: '#111827', metalness: 0.6, roughness: 0.5 });
+[[0, -half, ARENA_GROOTTE, 1], [0, half, ARENA_GROOTTE, 1], [-half, 0, 1, ARENA_GROOTTE], [half, 0, 1, ARENA_GROOTTE]].forEach(([x, z, w, d], i) => {
+    const muur = new THREE.Mesh(new THREE.BoxGeometry(w, 4, d), muurMat);
+    muur.position.set(x, 2, z);
+    muur.receiveShadow = true;
+    scene.add(muur);
+    const binnen = new THREE.Vector3(-Math.sign(x) * 0.52, 0, -Math.sign(z) * 0.52);   // net voor de muur, aan de binnenkant
+    [[3.9, i % 2 ? '#f472b6' : '#22d3ee', 0.12], [0.35, '#22d3ee', 0.06]].forEach(([y, kleur, dik]) => {
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(w === 1 ? 0.06 : w - 1, dik, d === 1 ? 0.06 : d - 1), neon(kleur));
+        strip.position.set(x + binnen.x, y, z + binnen.z);
+        scene.add(strip);
+    });
+});
+// pilaren in de hoeken, met een gekleurd licht
+[[-1, -1, '#22d3ee'], [1, -1, '#f472b6'], [-1, 1, '#f472b6'], [1, 1, '#22d3ee']].forEach(([sx, sz, kleur]) => {
+    const x = sx * (half - 1.2), z = sz * (half - 1.2);
+    const pilaar = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, 7, 8), muurMat);
+    pilaar.position.set(x, 3.5, z); pilaar.castShadow = true;
+    scene.add(pilaar);
+    for (let y = 1; y < 7; y += 1.6) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.05, 6, 24), neon(kleur));
+        ring.rotation.x = Math.PI / 2; ring.position.set(x, y, z);
+        scene.add(ring);
+    }
+    const lamp = new THREE.PointLight(kleur, 1.4, 18);
+    lamp.position.set(x - sx * 1.5, 5, z - sz * 1.5);
+    scene.add(lamp);
+});
+
+// containers om achter te schuilen (de hoofdblokken staan in "kisten" voor botsen en raken)
+const kisten = [];
+const kistMat = new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.75, roughness: 0.35 });
+const kistRand = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.8, roughness: 0.4 });
+[[-6, -4], [5, -7], [-3, 4], [7, 3], [0, -10]].forEach(([x, z], i) => {
+    const kist = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), kistMat);
+    kist.position.set(x, 1, z);
+    kist.castShadow = true; kist.receiveShadow = true;
+    // randen en een gloeiende streep
+    [0.95, -0.95].forEach(py => {
+        const rand = new THREE.Mesh(new THREE.BoxGeometry(2.06, 0.12, 2.06), kistRand); rand.position.y = py; kist.add(rand);
+    });
+    const streep = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.08, 2.04), neon(i % 2 ? '#f97316' : '#22d3ee'));
+    streep.position.y = 0.35; kist.add(streep);
+    scene.add(kist);
+    kisten.push(kist);
+});
+
+// ✨ sterren boven de arena
+const sterGeo = new THREE.BufferGeometry();
+const sterPunten = [];
+for (let i = 0; i < 1500; i++) {
+    const a = Math.random() * Math.PI * 2, b = Math.random() * Math.PI * 0.45, r = 150;
+    sterPunten.push(Math.cos(a) * Math.sin(b) * r, Math.cos(b) * r * 0.6 + 20, Math.sin(a) * Math.sin(b) * r);
+}
+sterGeo.setAttribute('position', new THREE.Float32BufferAttribute(sterPunten, 3));
+scene.add(new THREE.Points(sterGeo, new THREE.PointsMaterial({ color: '#e0f2fe', size: 0.8, fog: false })));
+
+// 🌫️ zwevende stofdeeltjes in de lucht
+const stofGeo = new THREE.BufferGeometry();
+const stofPunten = [];
+for (let i = 0; i < 400; i++) stofPunten.push((Math.random() - 0.5) * ARENA_GROOTTE, Math.random() * 6, (Math.random() - 0.5) * ARENA_GROOTTE);
+stofGeo.setAttribute('position', new THREE.Float32BufferAttribute(stofPunten, 3));
+const stof = new THREE.Points(stofGeo, new THREE.PointsMaterial({ color: '#67e8f9', size: 0.05, transparent: true, opacity: 0.6 }));
+scene.add(stof);
+
+// =====================================================================
+// 🔫 JOUW WAPEN: hangt aan de camera, dus beweegt mee als je rondkijkt
+// =====================================================================
+// 🦾🦾 TWEE ARMKANONNEN: rechts (kant = 1) en links (kant = -1). Ze schieten om de beurt.
+const armMetaal = new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.85, roughness: 0.25 });
+const armDonker = new THREE.MeshStandardMaterial({ color: '#1f2937', metalness: 0.8, roughness: 0.35 });
+function maakArmKanon(kant) {
+    const arm = new THREE.Group();
+    const deel = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x * kant, y, z); arm.add(m); return m; };
+    deel(new THREE.BoxGeometry(0.17, 0.17, 0.5), armMetaal, 0, 0, 0);                              // onderarm
+    deel(new THREE.BoxGeometry(0.19, 0.06, 0.34), armDonker, 0, 0.1, 0.02);                        // pantser
+    deel(new THREE.BoxGeometry(0.02, 0.008, 0.28), neon(kant > 0 ? '#0891b2' : '#be185d'), 0, 0.135, 0.02);   // lichtlijn
+    deel(new THREE.SphereGeometry(0.11, 14, 14), armDonker, 0, -0.01, 0.29);                       // elleboog
+    const ring = deel(new THREE.TorusGeometry(0.115, 0.008, 6, 20), neon('#0891b2'), 0, -0.01, 0.29); ring.rotation.y = Math.PI / 2;
+    const boven = deel(new THREE.CylinderGeometry(0.075, 0.09, 0.5, 10), armDonker, 0.05, -0.2, 0.48); boven.rotation.x = 0.95;
+    const kern = deel(new THREE.SphereGeometry(0.03, 10, 10), neon('#0e7490'), 0.095, 0, 0.05);      // energiekern
+    const loop = deel(new THREE.CylinderGeometry(0.05, 0.065, 0.36, 14), armDonker, 0, 0.02, -0.42); loop.rotation.x = Math.PI / 2;
+    [-0.5, -0.58].forEach(z => deel(new THREE.TorusGeometry(0.06, 0.008, 6, 16), neon('#0891b2'), 0, 0.02, z));
+    const flits = deel(new THREE.SphereGeometry(0.09, 8, 8), neon('#fde047'), 0, 0.02, -0.68); flits.visible = false;
+    arm.position.set(0.32 * kant, -0.28, -0.55);
+    camera.add(arm);
+    return { arm, kern, flits, kant, terugslag: 0 };
+}
+const armen = [maakArmKanon(1), maakArmKanon(-1)];
+let volgendeArm = 0;   // welk kanon is aan de beurt (0 = rechts, 1 = links)
+const flitsLicht = new THREE.PointLight('#fde68a', 0, 6);
+flitsLicht.position.set(0, -0.2, -1.2);
+camera.add(flitsLicht);
+const terugslagAlles = kracht => armen.forEach(a => { a.terugslag = Math.max(a.terugslag, kracht); });
+
+// =====================================================================
+// 🤖 JOUW EIGEN ROBOT (zie je alleen in third person)
+// =====================================================================
+const spelerRobot = new THREE.Group();
+const spelerKanonnen = [];
+(() => {
+    const blauw = new THREE.MeshStandardMaterial({ color: '#1d4ed8', metalness: 0.5, roughness: 0.35 });
+    const deel = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; spelerRobot.add(m); return m; };
+    deel(new THREE.BoxGeometry(0.3, 0.7, 0.3), armDonker, -0.22, 0.35, 0);    // benen
+    deel(new THREE.BoxGeometry(0.3, 0.7, 0.3), armDonker, 0.22, 0.35, 0);
+    deel(new THREE.BoxGeometry(1.0, 0.85, 0.6), armMetaal, 0, 1.1, 0);         // romp
+    deel(new THREE.BoxGeometry(0.6, 0.4, 0.06), blauw, 0, 1.15, -0.32);         // borstplaat (voorkant = -z)
+    deel(new THREE.BoxGeometry(0.6, 0.45, 0.55), armMetaal, 0, 1.8, 0);         // hoofd
+    deel(new THREE.BoxGeometry(0.5, 0.1, 0.05), neon('#22d3ee'), 0, 1.84, -0.29);   // cyaan vizier
+    deel(new THREE.BoxGeometry(0.18, 0.04, 0.4), neon('#22d3ee'), 0, 1.25, 0.32);   // lichtstrip op de rug
+    [-1, 1].forEach(kant => {
+        deel(new THREE.SphereGeometry(0.22, 12, 12), blauw, kant * 0.62, 1.42, 0);       // schouder
+        const kanon = deel(new THREE.CylinderGeometry(0.09, 0.11, 0.7, 12), armDonker, kant * 0.66, 1.2, -0.3);
+        kanon.rotation.x = Math.PI / 2;
+        deel(new THREE.TorusGeometry(0.1, 0.02, 6, 14), neon('#22d3ee'), kant * 0.66, 1.2, -0.66);
+        spelerKanonnen.push(kanon);
+    });
+})();
+spelerRobot.visible = false;
+scene.add(spelerRobot);
+let derdePersoon = false;
+addEventListener('keydown', e => {
+    if (e.code !== DERDE_PERSOON_TOETS || !gestart) return;
+    derdePersoon = !derdePersoon;
+    armen.forEach(a => { a.arm.visible = !derdePersoon; });   // je eigen armen zie je alleen door je ogen
+    ['helm', 'scanlijnen'].forEach(id => document.getElementById(id).classList.toggle('verborgen', derdePersoon));
+});
+
+// =====================================================================
+// 🤖 VIJANDIGE ROBOTS
+// =====================================================================
+const vijanden = [];
+const levensBalken = [];   // de balkjes boven de robots (apart, zodat ze altijd naar jou kijken)
+function maakRobot(x, z, soortNaam) {
+    const soort = ROBOT_SOORTEN[soortNaam];
+    const accent = soort.kleur;
+    const robot = new THREE.Group();
+    const metaal = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.65, roughness: 0.3 });
+    const donker = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.7, roughness: 0.4 });
+    const kleurMat = new THREE.MeshStandardMaterial({ color: accent, metalness: 0.4, roughness: 0.35 });
+    const gloei = neon(accent);
+    const delen = [];
+    const deel = (geo, mat, px, py, pz) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); m.castShadow = true; delen.push(m); return m; };
+
+    deel(new THREE.CylinderGeometry(0.25, 0.45, 0.5, 12), donker, 0, 0.55, 0);            // straalmotor
+    const motorGloed = deel(new THREE.CylinderGeometry(0.22, 0.05, 0.3, 12), neon('#22d3ee'), 0, 0.2, 0);
+    motorGloed.castShadow = false;
+    deel(new THREE.BoxGeometry(1.1, 1.0, 0.75), metaal, 0, 1.25, 0);                       // romp
+    deel(new THREE.BoxGeometry(0.7, 0.45, 0.08), kleurMat, 0, 1.3, 0.39);                  // borstplaat
+    deel(new THREE.BoxGeometry(0.25, 0.08, 0.05), gloei, 0, 1.3, 0.44);                    // gloeiend lampje op de borst
+    deel(new THREE.BoxGeometry(0.75, 0.55, 0.65), metaal, 0, 2.08, 0);                     // hoofd
+    deel(new THREE.BoxGeometry(0.6, 0.14, 0.05), neon('#ff2d2d'), 0, 2.12, 0.34);          // rood vizier
+    deel(new THREE.CylinderGeometry(0.02, 0.02, 0.4, 6), donker, 0.22, 2.55, 0);           // antenne
+    const antenneLamp = deel(new THREE.SphereGeometry(0.06, 8, 8), gloei, 0.22, 2.77, 0);
+    [-1, 1].forEach(kant => {
+        deel(new THREE.SphereGeometry(0.28, 12, 12), kleurMat, kant * 0.68, 1.6, 0);       // schouder
+        const arm = deel(new THREE.CylinderGeometry(0.12, 0.12, 0.7, 10), donker, kant * 0.72, 1.15, 0.1);
+        arm.rotation.x = 0.25;
+        const kanon = deel(new THREE.CylinderGeometry(0.07, 0.09, 0.5, 10), metaal, kant * 0.72, 0.95, 0.38);
+        kanon.rotation.x = Math.PI / 2;
+        deel(new THREE.TorusGeometry(0.07, 0.015, 6, 12), gloei, kant * 0.72, 0.95, 0.63);
+    });
+    robot.add(...delen);
+    robot.scale.setScalar(soort.schaal);   // tanks zijn groter, rushers kleiner
+    robot.position.set(x, 0, z);
+    robot.userData = { soort, levens: soort.levens, maxLevens: soort.levens, flits: 0, materialen: [metaal, kleurMat], antenneLamp, motorGloed,
+        fase: Math.random() * 6, herlaad: 1.5 + Math.random() * 2, kant: Math.random() < 0.5 ? 1 : -1, doel: null };
+    scene.add(robot);
+    vijanden.push(robot);
+
+    // levensbalk: een donkere achtergrond met een gekleurde vulling
+    const balk = new THREE.Group();
+    const achter = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.13), new THREE.MeshBasicMaterial({ color: '#020617', transparent: true, opacity: 0.8 }));
+    const vul = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.08), neon('#22c55e'));
+    vul.position.z = 0.001;
+    balk.add(achter, vul);
+    balk.userData = { robot, vul };
+    scene.add(balk);
+    levensBalken.push(balk);
+    return robot;
+}
+
+// =====================================================================
+// 🌊 WAVES: elke wave meer en sterkere robots. Ze komen binnen door portalen.
+// =====================================================================
+// =====================================================================
+// 🤖 BOB: je robotmaatje uit Kingdom Defense. Hij zweeft naast je en schiet mee!
+// =====================================================================
+const bob = new THREE.Group();
+const bobOgen = [];
+(() => {
+    const groen = new THREE.MeshStandardMaterial({ color: '#22c55e', metalness: 0.3, roughness: 0.4 });
+    const donker = new THREE.MeshStandardMaterial({ color: '#14532d', metalness: 0.4, roughness: 0.5 });
+    const deel = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; bob.add(m); return m; };
+    deel(new THREE.CylinderGeometry(0.18, 0.3, 0.3, 12), donker, 0, 0.15, 0);                    // straalmotor
+    deel(new THREE.CylinderGeometry(0.15, 0.03, 0.22, 12), neon('#4ade80'), 0, -0.05, 0);        // groene vlam
+    deel(new THREE.BoxGeometry(0.8, 0.7, 0.6), groen, 0, 0.65, 0);                               // lijf
+    deel(new THREE.BoxGeometry(0.7, 0.55, 0.6), groen, 0, 1.3, 0);                               // hoofd
+    deel(new THREE.BoxGeometry(0.56, 0.36, 0.05), new THREE.MeshBasicMaterial({ color: '#052e16' }), 0, 1.3, 0.31);   // schermgezicht (voorkant = +z)
+    [-0.13, 0.13].forEach(x => bobOgen.push(deel(new THREE.BoxGeometry(0.09, 0.12, 0.02), neon('#4ade80'), x, 1.34, 0.34)));
+    deel(new THREE.BoxGeometry(0.2, 0.04, 0.02), neon('#4ade80'), 0, 1.2, 0.34);                // mond
+    deel(new THREE.CylinderGeometry(0.02, 0.02, 0.35, 6), donker, 0, 1.75, 0);                    // antenne
+    deel(new THREE.SphereGeometry(0.08, 10, 10), neon('#facc15'), 0, 1.95, 0);                    // geel bolletje
+    [-1, 1].forEach(k => {
+        const arm = deel(new THREE.BoxGeometry(0.16, 0.5, 0.16), donker, k * 0.5, 0.6, 0.05);
+        arm.rotation.x = -0.6;
+    });
+})();
+bob.scale.setScalar(0.85);
+bob.position.set(2, 0.4, 13);
+bob.visible = BOB_MEE;
+scene.add(bob);
+let bobHerlaad = 1, bobPraatTijd = 0, bobGeraakt = false, bobVolgendePraat = 8;
+
+/** Bob zegt iets in een tekstwolkje boven zijn hoofd. */
+function bobZegt(tekst, prioriteit = false) {
+    if (!BOB_MEE || (bobPraatTijd > 0.8 && !prioriteit)) return;
+    const wolk = document.getElementById('bobPraat');
+    wolk.textContent = tekst;
+    bobPraatTijd = 2.6;
+}
+const BOB_ZINNEN = {
+    golf: ['Here they come! Let\'s go! 💪', 'New wave! I\'ve got your back! 🤖', 'Beep boop, more robots! 😤'],
+    baas: ['WHOA, that one is HUGE! 😱', 'Boss incoming! Jump over its stomp! 🦘', 'That\'s a big one... we can do this! 💥'],
+    raak: ['Got one! Beep boop! 🤖', 'Pew pew! 💚', 'Take that, tin can! 😎', 'Bob strikes again!'],
+    laag: ['Careful! Grab a ❤️ health pack!', 'You\'re hurt! Hide behind a container! 🛡️', 'Watch out, friend! 😰'],
+    klaar: ['Wave clear! High five! ✋', 'Phew! We make a great team! 🤖💚', 'Too easy! Next! 😎'],
+    powerup: ['Ooh, shiny! ✨', 'Power-up! Nice grab!', 'Yes! Now we\'re talking! ⚡'],
+    zomaar: ['I miss my Bob Towers... 🏰', 'Fun fact: I\'m the best robot here. 😏', 'Is it just me, or is it dark in here?', 'Beep. Boop. Beep. 🤖']
+};
+const willekeurig = lijst => lijst[Math.floor(Math.random() * lijst.length)];
+
+/** Bob vliegt mee en schiet (wordt elke frame aangeroepen). */
+function updateBob(dt, tijd) {
+    if (!BOB_MEE || versus) return;   // in versus doet Bob niet mee
+    // 1. waar zweeft Bob?
+    if (!derdePersoon) {
+        // 👀 FIRST PERSON: rechtsboven in je beeld (een vaste plek vóór de camera, die met je meedraait)
+        camera.updateMatrixWorld();
+        const plek = new THREE.Vector3(1.75, 0.95 + Math.sin(tijd * 2.5) * 0.05, -3.4).applyMatrix4(camera.matrixWorld);
+        bob.position.lerp(plek, Math.min(1, dt * 12));
+        bob.scale.setScalar(0.34);
+    } else {
+        // 🎥 THIRD PERSON: rechts-achter je robot
+        const rechts = new THREE.Vector3(Math.cos(draaiing), 0, -Math.sin(draaiing));
+        const achter = new THREE.Vector3(Math.sin(draaiing), 0, Math.cos(draaiing));
+        const doel = camera.position.clone().addScaledVector(rechts, 1.8).addScaledVector(achter, 1.2);
+        doel.x = Math.max(-half + 1, Math.min(half - 1, doel.x));
+        doel.z = Math.max(-half + 1, Math.min(half - 1, doel.z));
+        bob.position.x += (doel.x - bob.position.x) * Math.min(1, dt * 4);
+        bob.position.z += (doel.z - bob.position.z) * Math.min(1, dt * 4);
+        bob.position.y = 0.5 + Math.sin(tijd * 2.5) * 0.12;
+        bob.scale.setScalar(0.85);
+    }
+    bobOgen.forEach(oog => { oog.scale.y = Math.sin(tijd * 1.3) > 0.97 ? 0.15 : 1; });   // knipperen 😉
+    // 2. de dichtstbijzijnde robot die hij kan zien
+    let doelwit = null, dichtst = BOB_BEREIK;
+    vijanden.forEach(v => {
+        const d = Math.hypot(v.position.x - bob.position.x, v.position.z - bob.position.z);
+        if (d < dichtst) { dichtst = d; doelwit = v; }
+    });
+    if (doelwit) bob.lookAt(doelwit.position.x, bob.position.y, doelwit.position.z);
+    else bob.rotation.set(0, draaiing + Math.PI * (derdePersoon ? 1 : 0.85), 0);   // dezelfde kant op kijken als jij (in first person een beetje naar jou toe 😊)
+    // 3. schieten!
+    bobHerlaad -= dt;
+    if (doelwit && bobHerlaad <= 0 && spelBezig && !dood && performance.now() - startTijd > WACHTTIJD * 1000) {
+        bobHerlaad = BOB_VUUR;
+        const van = bob.position.clone().add(new THREE.Vector3(0, 0.6, 0));
+        const naar = doelwit.position.clone().add(new THREE.Vector3(0, 1.1 * doelwit.userData.soort.schaal, 0));
+        laserStraal(van, naar, '#4ade80', 0.03, 0.1);
+        vonken(naar, '#86efac', 5, 3);
+        const levensVoor = vijanden.length;
+        raakRobot(doelwit, BOB_SCHADE);
+        if (vijanden.length < levensVoor && Math.random() < 0.6) bobZegt(willekeurig(BOB_ZINNEN.raak));
+    }
+    // 4. af en toe zomaar iets zeggen
+    bobVolgendePraat -= dt;
+    if (bobVolgendePraat <= 0) { bobVolgendePraat = 18 + Math.random() * 15; if (spelBezig) bobZegt(willekeurig(BOB_ZINNEN.zomaar)); }
+    // 5. het tekstwolkje volgt Bob op het scherm
+    bobPraatTijd -= dt;
+    const wolk = document.getElementById('bobPraat');
+    const opScherm = bob.position.clone().add(new THREE.Vector3(0, 2, 0)).project(camera);   // 3D-plek → plek op je scherm
+    const zichtbaar = bobPraatTijd > 0 && opScherm.z < 1 && Math.abs(opScherm.x) < 1.1;
+    wolk.style.opacity = zichtbaar ? 1 : 0;
+    // staat Bob niet in beeld? dan zetten we het wolkje onderaan in het midden
+    const x = zichtbaar && Math.abs(opScherm.x) < 0.9 ? (opScherm.x + 1) / 2 * innerWidth : innerWidth / 2;
+    const y = zichtbaar && Math.abs(opScherm.y) < 0.9 ? (1 - opScherm.y) / 2 * innerHeight : innerHeight * 0.78;
+    if (bobPraatTijd > 0 && !zichtbaar) wolk.style.opacity = 1;
+    wolk.style.left = `${Math.max(90, Math.min(innerWidth - 90, x))}px`;
+    wolk.style.top = `${Math.max(80, Math.min(innerHeight - 20, y))}px`;
+}
+
+let golf = 0, golfTotaal = 0, spawnRij = [], spawnTimer = 0, golfPauze = 0;
+let score = 0, combo = 1, comboTijd = 0, verslagen = 0;
+let beste = 0;
+try { beste = Number(localStorage.getItem('robotarena_beste')) || 0; } catch (e) { /* geen opslag: niet erg */ }
+
+/** Welke robots komen er in wave n? Hoe hoger de wave, hoe meer en hoe sterker. */
+function golfSamenstelling(n) {
+    if (BAAS_GOLVEN.includes(n)) return n >= AANTAL_GOLVEN ? ['baas', 'tank', 'drone', 'drone', 'rusher', 'rusher'] : ['baas', 'rusher', 'rusher'];
+    const soorten = ['scout', 'schutter'];
+    if (n >= 2) soorten.push('rusher');
+    if (n >= 3) soorten.push('tank');
+    if (n >= 4) soorten.push('drone', 'drone');
+    const aantal = 3 + Math.round(n * 1.3);
+    return Array.from({ length: aantal }, () => soorten[Math.floor(Math.random() * soorten.length)]);
+}
+
+/** Een robot verschijnt (met een paars portaal-effect). */
+function spawnRobot(soortNaam, x, z, effect = true) {
+    const robot = maakRobot(x, z, soortNaam);
+    if (effect) {
+        ontploffingsEffect(new THREE.Vector3(x, 1.2, z), 2.2, '#a855f7');
+        vonken(new THREE.Vector3(x, 1.2, z), '#c084fc', 16, 5);
+    }
+    if (ROBOT_SOORTEN[soortNaam].vlieg) robot.position.y = ROBOT_SOORTEN[soortNaam].vlieg;
+    return robot;
+}
+
+/** Een portaal ver weg van jou kiezen (niet vlak naast je verschijnen!). */
+function verPortaal() {
+    const opAfstand = PORTALEN.slice().sort((a, b) => Math.hypot(b[0] - camera.position.x, b[1] - camera.position.z) - Math.hypot(a[0] - camera.position.x, a[1] - camera.position.z));
+    return opAfstand[Math.floor(Math.random() * 2)];
+}
+
+function startGolf(n, direct = false) {
+    golf = n;
+    spawnRij = golfSamenstelling(n);
+    golfTotaal = spawnRij.length;
+    if (direct) {   // wave 1: meteen in de arena (zodat je ze op het startscherm al ziet)
+        spawnRij.forEach(soort => spawnRobot(soort, (Math.random() - 0.5) * (ARENA_GROOTTE - 6), 4 - Math.random() * (half + 7), false));
+        spawnRij = [];
+    } else {
+        spawnTimer = 1;
+        if (BAAS_GOLVEN.includes(n)) { toonBanner('⚠ BOSS WAVE ⚠', `WAVE ${n}`, true); bobZegt(willekeurig(BOB_ZINNEN.baas), true); }
+        else { toonBanner(`WAVE ${n}`, `${golfTotaal} ROBOTS INCOMING`); bobZegt(willekeurig(BOB_ZINNEN.golf), true); }
+    }
+    updateInfo();
+}
+
+function toonBanner(groot, klein, baas = false) {
+    const banner = document.getElementById('banner');
+    document.getElementById('bannerGroot').textContent = groot;
+    document.getElementById('bannerKlein').textContent = klein;
+    banner.classList.toggle('baas', baas);
+    banner.classList.add('zichtbaar');
+    clearTimeout(toonBanner.t);
+    toonBanner.t = setTimeout(() => banner.classList.remove('zichtbaar'), 2600);
+}
+
+/** Wave klaar: pauze, leven terug, en dan de volgende. Na de laatste wave: gewonnen! */
+function golfKlaar() {
+    if (golf >= AANTAL_GOLVEN) { winnen(); return; }
+    golfPauze = GOLF_PAUZE;
+    leven = Math.min(SPELER_LEVENS, leven + GOLF_HERSTEL);
+    toonLeven();
+    toonBanner(`WAVE ${golf} CLEAR`, `+${GOLF_HERSTEL} HEALTH • NEXT WAVE IN ${GOLF_PAUZE}s`);
+    setTimeout(() => bobZegt(willekeurig(BOB_ZINNEN.klaar), true), 900);
+    geluid('golf');
+}
+
+// =====================================================================
+// 🎁 POWER-UPS: soms laat een kapotte robot er een vallen. Loop erdoorheen om hem te pakken.
+// =====================================================================
+const POWERUP_SOORTEN = {
+    leven:   { icoon: '❤️', naam: 'HEALTH',        kleur: '#22c55e' },
+    snel:    { icoon: '⚡', naam: 'RAPID FIRE',    kleur: '#facc15' },
+    kracht:  { icoon: '💥', naam: 'DOUBLE DAMAGE', kleur: '#ef4444' },
+    opladen: { icoon: '🔋', naam: 'RECHARGE',      kleur: '#22d3ee' }
+};
+const powerups = [];
+const buffs = { snel: 0, kracht: 0 };   // hoeveel seconden een power-up nog werkt
+
+function maakPowerUp(plek) {
+    const soorten = Object.keys(POWERUP_SOORTEN);
+    const soort = soorten[Math.floor(Math.random() * soorten.length)];
+    const kleur = POWERUP_SOORTEN[soort].kleur;
+    const groep = new THREE.Group();
+    groep.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.32), neon(kleur)));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.03, 6, 24), neon(kleur));
+    ring.rotation.x = Math.PI / 2;
+    groep.add(ring);
+    groep.position.set(Math.max(-half + 1.5, Math.min(half - 1.5, plek.x)), 1, Math.max(-half + 1.5, Math.min(half - 1.5, plek.z)));
+    scene.add(groep);
+    powerups.push({ mesh: groep, soort, tijd: 15 });
+}
+
+function pakPowerUp(p) {
+    const info = POWERUP_SOORTEN[p.soort];
+    if (p.soort === 'leven') { leven = Math.min(SPELER_LEVENS, leven + 35); toonLeven(); }
+    if (p.soort === 'snel') buffs.snel = POWERUP_TIJD;
+    if (p.soort === 'kracht') buffs.kracht = POWERUP_TIJD;
+    if (p.soort === 'opladen') Object.keys(opladen).forEach(k => { opladen[k] = 0; });
+    toonPopup(`${info.icoon} ${info.naam}`, info.kleur);
+    if (Math.random() < 0.5) bobZegt(willekeurig(BOB_ZINNEN.powerup));
+    vonken(p.mesh.position.clone(), info.kleur, 16, 4);
+    geluid('powerup');
+}
+
+function toonPopup(tekst, kleur = '#fde047') {
+    const popup = document.getElementById('popup');
+    popup.textContent = tekst;
+    popup.style.color = kleur;
+    popup.style.opacity = 1;
+    clearTimeout(toonPopup.t);
+    toonPopup.t = setTimeout(() => { popup.style.opacity = 0; }, 900);
+}
+
+// =====================================================================
+// 📡 RADAR: jij in het midden, robots als gekleurde stipjes (vooruit = boven)
+// =====================================================================
+const radar = document.getElementById('radar');
+const rctx = radar.getContext('2d');
+function tekenRadar() {
+    const w = radar.width, m = w / 2, schaal = (m - 12) / 28;   // 28 meter past in de radar
+    rctx.clearRect(0, 0, w, w);
+    rctx.fillStyle = 'rgba(8, 15, 30, 0.75)';
+    rctx.beginPath(); rctx.arc(m, m, m - 2, 0, Math.PI * 2); rctx.fill();
+    rctx.strokeStyle = 'rgba(34, 211, 238, 0.45)'; rctx.lineWidth = 2;
+    [1, 0.66, 0.33].forEach(f => { rctx.beginPath(); rctx.arc(m, m, (m - 4) * f, 0, Math.PI * 2); rctx.stroke(); });
+    const sin = Math.sin(draaiing), cos = Math.cos(draaiing);
+    const opRadar = (x, z) => {   // wereld-plek → plek op de radar (gedraaid met jouw kijkrichting)
+        const dx = x - camera.position.x, dz = z - camera.position.z;
+        const rechts = dx * cos - dz * sin, vooruit = -dx * sin - dz * cos;
+        const d = Math.hypot(rechts, vooruit), max = (m - 10) / schaal;
+        const f = d > max ? max / d : 1;   // te ver weg? dan op de rand
+        return [m + rechts * f * schaal, m - vooruit * f * schaal];
+    };
+    powerups.forEach(p => { const [x, y] = opRadar(p.mesh.position.x, p.mesh.position.z); rctx.fillStyle = POWERUP_SOORTEN[p.soort].kleur; rctx.fillRect(x - 4, y - 4, 8, 8); });
+    vijanden.forEach(v => {
+        const [x, y] = opRadar(v.position.x, v.position.z);
+        rctx.fillStyle = v.userData.soort.kleur;
+        rctx.beginPath(); rctx.arc(x, y, v.userData.soort.naam === 'Mega Boss' ? 11 : 6, 0, Math.PI * 2); rctx.fill();
+    });
+    if (typeof spelers !== 'undefined') Object.values(spelers).forEach(sp => { const [x, y] = opRadar(sp.model.position.x, sp.model.position.z); rctx.fillStyle = SPELER_KLEUREN[sp.n]; rctx.beginPath(); rctx.arc(x, y, 7, 0, Math.PI * 2); rctx.fill(); });
+    if (BOB_MEE && !versus) { const [bx, by] = opRadar(bob.position.x, bob.position.z); rctx.strokeStyle = '#4ade80'; rctx.lineWidth = 3; rctx.beginPath(); rctx.arc(bx, by, 6, 0, Math.PI * 2); rctx.stroke(); }
+    rctx.fillStyle = '#ffffff';   // jij: een driehoekje dat naar boven wijst
+    rctx.beginPath(); rctx.moveTo(m, m - 10); rctx.lineTo(m - 7, m + 7); rctx.lineTo(m + 7, m + 7); rctx.closePath(); rctx.fill();
+}
+
+// =====================================================================
+// 🔊 GELUID: gemaakt met de computer zelf (een oscillator = een toongenerator)
+// =====================================================================
+let audio = null;
+function geluid(soort) {
+    try {
+        if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+        const t = audio.currentTime;
+        const volume = audio.createGain();
+        volume.connect(audio.destination);
+        if (soort === 'ontploffing' || soort === 'schok') {
+            // ruis = "ssssjjj", door een filter wordt het een dikke BOEM
+            const lengte = soort === 'schok' ? 0.6 : 0.9;
+            const buffer = audio.createBuffer(1, audio.sampleRate * lengte, audio.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 2);
+            const bron = audio.createBufferSource(); bron.buffer = buffer;
+            const filter = audio.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = soort === 'schok' ? 400 : 900;
+            bron.connect(filter); filter.connect(volume);
+            volume.gain.setValueAtTime(0.5, t);
+            bron.start(t);
+            return;
+        }
+        const instellingen = {
+            laser: ['square', 880, 220, 0.12, 0.08], raak: ['triangle', 1200, 1600, 0.06, 0.1],
+            raket: ['sawtooth', 160, 60, 0.35, 0.12], megalaser: ['sawtooth', 300, 1200, 0.4, 0.12], spring: ['sine', 300, 600, 0.15, 0.1],
+            vijandschot: ['square', 420, 160, 0.15, 0.04], auw: ['sawtooth', 220, 80, 0.25, 0.15],
+            powerup: ['triangle', 500, 1500, 0.25, 0.12], golf: ['sine', 400, 900, 0.5, 0.12]
+        }[soort];
+        if (!instellingen) return;
+        const [vorm, van, naar, duur, hard] = instellingen;
+        const osc = audio.createOscillator();
+        osc.connect(volume);
+        osc.type = vorm;
+        osc.frequency.setValueAtTime(van, t);
+        osc.frequency.exponentialRampToValueAtTime(naar, t + duur);
+        volume.gain.setValueAtTime(hard, t);
+        volume.gain.exponentialRampToValueAtTime(0.001, t + duur);
+        osc.start(t); osc.stop(t + duur);
+    } catch (e) { /* geen geluid: niet erg */ }
+}
+
+// =====================================================================
+// 🎮 BESTURING
+// =====================================================================
+const toetsen = {};
+addEventListener('keydown', e => { toetsen[e.code] = true; });
+addEventListener('keyup', e => { toetsen[e.code] = false; });
+
+let draaiing = 0, kanteling = 0;
+const scherm = document.getElementById('scherm');
+let spelBezig = false, gestart = false, gewonnen = false;
+document.getElementById('startKnop').addEventListener('click', e => { e.stopPropagation(); renderer.domElement.requestPointerLock(); });
+// 🗂️ TABBLADEN: één tab tegelijk zichtbaar (het menu is ook een "tab")
+function toonTab(naam) {
+    ['menu', 'online', 'controls', 'enemies', 'attacks'].forEach(t => document.getElementById('tab-' + t).classList.toggle('verborgen', t !== naam));
+}
+document.querySelectorAll('[data-tab]').forEach(knop => knop.addEventListener('click', e => { e.stopPropagation(); toonTab(knop.dataset.tab); geluid('raak'); }));
+// 🤖 de vijand-kaartjes maken we uit de lijst ROBOT_SOORTEN (zo kloppen ze altijd met het spel!)
+const VIJAND_UITLEG = { scout: 'Wanders around. Does not attack.', schutter: 'Keeps its distance and shoots red bullets.', rusher: 'Small and fast. Runs at you and hits hard.',
+    tank: 'Big and slow, lots of HP, shoots big bullets.', drone: 'Flies above you and shoots from the air.', baas: 'Wave 5 and 10. Bullet fans, ground stomps and it calls for help!' };
+document.getElementById('vijandKaartjes').innerHTML = Object.entries(ROBOT_SOORTEN).map(([id, r]) =>
+    `<div class="kaartje"><div class="stip" style="background:${r.kleur};box-shadow:0 0 8px ${r.kleur}"></div><div><b>${r.naam.toUpperCase()} • ${r.levens} HP</b><span>${VIJAND_UITLEG[id] || ''}</span></div></div>`).join('')
+    + `<div class="kaartje"><div class="stip" style="background:#22c55e;box-shadow:0 0 8px #22c55e"></div><div><b>BOB • YOUR BUDDY</b><span>Flies next to you, shoots robots and talks. 🤖💚</span></div></div>`;
+document.getElementById('besteScore').textContent = beste ? `🏆 HIGH SCORE: ${beste}` : '';
+function begin() {   // het spel begint: de camera gaat naar jouw plek
+    gestart = true;
+    if (!versus) { camera.position.set(0, 1.6, 12); draaiing = 0; }   // in versus kies je zelf je startplek
+    kanteling = 0;
+    startTijd = performance.now();
+    ['info', 'tijd', 'specials', 'leven', 'helm', 'scanlijnen', 'kompas', 'graden', 'systeem', 'radar'].forEach(id => document.getElementById(id).classList.remove('verborgen'));
+    if (versus) document.getElementById('info').classList.add('verborgen');   // in versus geen robot-teller
+    if (!versus) setTimeout(() => { toonBanner(`WAVE 1`, 'GET READY'); bobZegt('Hi friend! Bob here. Let\'s smash some robots! 🤖💚', true); }, 1800);
+    opstarten();
+}
+document.addEventListener('pointerlockchange', () => {
+    spelBezig = document.pointerLockElement === renderer.domElement;
+    if (spelBezig && !gestart) begin();
+    if (!gewonnen && !dood) {   // het game over- of winscherm blijft staan
+        scherm.classList.toggle('verborgen', spelBezig);
+        const knop = document.getElementById('startKnop');
+        if (gestart && knop) knop.textContent = '▶ RESUME';
+        if (!spelBezig) toonTab('menu');   // pauze: terug naar het menu (met RESUME)
+    }
+});
+document.addEventListener('mousemove', e => {
+    if (!spelBezig) return;
+    draaiing -= e.movementX * MUIS_GEVOELIGHEID;
+    kanteling -= e.movementY * MUIS_GEVOELIGHEID;
+    kanteling = Math.max(-1.3, Math.min(1.3, kanteling));
+});
+
+// =====================================================================
+// 🔫 SCHIETEN
+// =====================================================================
+const straal = new THREE.Raycaster();
+const kogels = [];     // laserstralen die even zichtbaar zijn
+const stukjes = [];    // brokstukken, vonken en rook
+const lichten = [];    // lichtflitsen van ontploffingen
+const ringen = [];     // ontploffingsbollen en schokgolven
+let schoten = 0, raakSchoten = 0, startTijd = 0, schud = 0;
+
+function loopPunt(kant = 1) {   // waar de laser uit je kanon komt (kant 1 = rechts, -1 = links)
+    camera.updateMatrixWorld();
+    if (derdePersoon) {
+        spelerRobot.updateMatrixWorld();
+        return new THREE.Vector3(kant * 0.66, 1.2, -0.7).applyMatrix4(spelerRobot.matrixWorld);
+    }
+    return new THREE.Vector3(0.32 * kant, -0.25, -1.2).applyMatrix4(camera.matrixWorld);
+}
+
+function laserStraal(start, eind, kleur, dikte, tijd) {
+    const lengte = start.distanceTo(eind);
+    const buis = new THREE.Mesh(new THREE.CylinderGeometry(dikte, dikte, lengte, 8, 1, true), new THREE.MeshBasicMaterial({ color: kleur, transparent: true, opacity: 0.9 }));
+    buis.position.copy(start).lerp(eind, 0.5);
+    buis.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), eind.clone().sub(start).normalize());
+    scene.add(buis);
+    kogels.push({ mesh: buis, tijd, max: tijd });
+}
+
+function vonken(plek, kleur, aantal = 10, kracht = 4) {
+    for (let i = 0; i < aantal; i++) {
+        const v = new THREE.Mesh(new THREE.SphereGeometry(0.04, 4, 4), neon(kleur));
+        v.position.copy(plek);
+        scene.add(v);
+        stukjes.push({ mesh: v, snelheid: new THREE.Vector3((Math.random() - 0.5) * kracht, Math.random() * kracht, (Math.random() - 0.5) * kracht), tijd: 0.4 + Math.random() * 0.3 });
+    }
+}
+
+function toonHit(dood) {
+    const hit = document.getElementById('hit');
+    hit.classList.toggle('dood', dood);
+    hit.style.opacity = 1;
+    clearTimeout(toonHit.t);
+    toonHit.t = setTimeout(() => { hit.style.opacity = 0; }, dood ? 300 : 120);
+}
+
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+// 🔫 AUTOMATISCH SCHIETEN: zolang je de linkermuisknop ingedrukt houdt, blijf je schieten
+let muisIngedrukt = false, vuurTimer = 0;
+renderer.domElement.addEventListener('mousedown', e => {
+    if (!spelBezig || dood) return;
+    if (e.button === 2) { vuurRaket(); return; }
+    muisIngedrukt = true;
+    if (vuurTimer <= 0) { schieten(); vuurTimer = VUUR_SNELHEID * (buffs.snel > 0 ? 0.5 : 1); }
+});
+addEventListener('mouseup', e => { if (e.button === 0) muisIngedrukt = false; });
+
+function schieten() {
+    schoten++;
+    const arm = armen[volgendeArm];          // om de beurt: rechts, links, rechts...
+    volgendeArm = 1 - volgendeArm;
+    arm.terugslag = 1;
+    arm.flits.visible = true; flitsLicht.intensity = 3;
+    flitsLicht.position.x = 0.32 * arm.kant;
+    setTimeout(() => { arm.flits.visible = false; flitsLicht.intensity = 0; }, 50);
+    const vizier = document.getElementById('vizier');
+    vizier.style.setProperty('--open', '14px');
+    setTimeout(() => vizier.style.setProperty('--open', '7px'), 90);
+    geluid('laser');
+
+    straal.setFromCamera(new THREE.Vector2(0, 0), camera);
+    const raak = straal.intersectObjects([...vijanden, ...kisten, ...(versus ? versusHitboxen() : [])], true)[0];
+    const eind = raak ? raak.point : straal.ray.at(60, new THREE.Vector3());
+    laserStraal(loopPunt(arm.kant), eind, arm.kant > 0 ? '#67e8f9' : '#f9a8d4', 0.025, 0.09);
+    if (versus) versusSchot(loopPunt(arm.kant), eind, '', raak && raak.object.userData.speler ? raak.object : null);   // 🌐 de anderen zien je schot
+    if (!raak) return;
+    let ding = raak.object;
+    while (ding && !vijanden.includes(ding)) ding = ding.parent;
+    vonken(raak.point, ding ? '#fde047' : '#67e8f9', ding ? 12 : 6);
+    if (ding) { raakSchoten++; raakRobot(ding); }
+}
+
+function raakRobot(robot, schade = 1) {
+    if (!vijanden.includes(robot)) return;
+    if (buffs.kracht > 0) schade *= 2;   // 💥 Double Damage
+    robot.userData.levens -= schade;
+    robot.userData.flits = 0.12;
+    geluid('raak');
+    const dood = robot.userData.levens <= 0;
+    toonHit(dood);
+    if (dood) ontplof(robot);
+}
+
+function ontplof(robot) {
+    scene.remove(robot);
+    vijanden.splice(vijanden.indexOf(robot), 1);
+    const balk = levensBalken.find(b => b.userData.robot === robot);
+    scene.remove(balk); levensBalken.splice(levensBalken.indexOf(balk), 1);
+    const plek = robot.position.clone().add(new THREE.Vector3(0, 1.3, 0));
+    // brokstukken (in de kleuren van de robot)
+    for (let i = 0; i < 26; i++) {
+        const mat = i % 3 === 0 ? robot.userData.materialen[1] : robot.userData.materialen[0];
+        const stuk = new THREE.Mesh(new THREE.BoxGeometry(0.15 + Math.random() * 0.2, 0.15 + Math.random() * 0.2, 0.15 + Math.random() * 0.2), mat);
+        stuk.position.copy(plek);
+        stuk.castShadow = true;
+        scene.add(stuk);
+        stukjes.push({ mesh: stuk, snelheid: new THREE.Vector3((Math.random() - 0.5) * 10, Math.random() * 8 + 2, (Math.random() - 0.5) * 10),
+            draai: new THREE.Vector3(Math.random() * 10, Math.random() * 10, 0), tijd: 2.5 });
+    }
+    vonken(plek, '#fb923c', 30, 9);
+    ontploffingsEffect(plek, 3.5, '#fb923c');
+    // rookwolkjes
+    for (let i = 0; i < 8; i++) {
+        const rook = new THREE.Mesh(new THREE.SphereGeometry(0.4, 8, 8), new THREE.MeshStandardMaterial({ color: '#475569', transparent: true, opacity: 0.6 }));
+        rook.position.copy(plek).add(new THREE.Vector3((Math.random() - 0.5) * 1.2, Math.random() * 0.5, (Math.random() - 0.5) * 1.2));
+        scene.add(rook);
+        stukjes.push({ mesh: rook, snelheid: new THREE.Vector3(0, 1 + Math.random(), 0), tijd: 1.8, rook: true });
+    }
+    geluid('ontploffing');
+    schud = Math.max(schud, 0.35);
+    // 🏆 punten + combo: snel achter elkaar robots kapotmaken = hogere vermenigvuldiger
+    const soort = robot.userData.soort;
+    combo = comboTijd > 0 ? Math.min(5, combo + 1) : 1;
+    comboTijd = 3;
+    const punten = (soort.punten || 100) * combo;
+    score += punten;
+    verslagen++;
+    toonPopup(`+${punten}${combo > 1 ? ` x${combo}` : ''}`);
+    // 🎁 power-up laten vallen (de baas laat er altijd 3 vallen)
+    const aantalDrops = soort.naam === 'Mega Boss' ? 3 : Math.random() < POWERUP_KANS ? 1 : 0;
+    for (let i = 0; i < aantalDrops; i++) maakPowerUp(robot.position.clone().add(new THREE.Vector3((i - 1) * 1.6, 0, 0)));
+    updateInfo();
+}
+
+// een felle bol + lichtflits (bij ontploffingen en raketten)
+function ontploffingsEffect(plek, grootte, kleur) {
+    const bol = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 20), new THREE.MeshBasicMaterial({ color: kleur, transparent: true, opacity: 0.85 }));
+    bol.position.copy(plek);
+    scene.add(bol);
+    ringen.push({ mesh: bol, groei: grootte, tijd: 0.35, max: 0.35 });
+    const licht = new THREE.PointLight(kleur, 6, 14);
+    licht.position.copy(plek);
+    scene.add(licht);
+    lichten.push({ licht, tijd: 0.4, max: 0.4 });
+}
+
+// =====================================================================
+// 💥 SPECIAL ATTACKS: elk heeft een oplaad-timer. Pas bij 0 mag je hem weer gebruiken.
+// =====================================================================
+const opladen = { raket: 0, schok: 0, laser: 0, granaat: 0, schild: 0, dash: 0, ijs: 0 };
+const granaten = [];
+let schildTijd = 0, dashTijd = 0;
+const raketten = [];
+
+addEventListener('keydown', e => {
+    if (!spelBezig) return;
+    if (e.code === 'KeyE') vuurRaket();
+    if (e.code === 'KeyQ') schokgolf();
+    if (e.code === 'KeyF') megaLaser();
+    if (e.code === 'KeyG') gooiGranaat();
+    if (e.code === 'KeyV') schild();
+    if (e.code === 'KeyC') dash();
+    if (e.code === 'KeyZ') ijsstraal();
+    if (e.code === SPRING_TOETS) { e.preventDefault(); springen(); }
+    if (e.code === 'Tab') e.preventDefault();
+});
+
+function vuurRaket() {
+    if (opladen.raket > 0) return;
+    opladen.raket = RAKET_OPLADEN;
+    terugslagAlles(1.6);
+    geluid('raket');
+    const richting = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+    const raket = new THREE.Group();
+    const lijf = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.45, 8), new THREE.MeshStandardMaterial({ color: '#e2e8f0', metalness: 0.6 }));
+    lijf.rotation.x = Math.PI / 2;
+    const vuur = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), neon('#f97316'));
+    vuur.position.z = 0.28;
+    raket.add(lijf, vuur, new THREE.PointLight('#f97316', 2, 5));
+    raket.position.copy(loopPunt());
+    raket.quaternion.copy(camera.quaternion);
+    scene.add(raket);
+    raketten.push({ mesh: raket, richting, tijd: 3 });
+}
+
+function ontploffing(plek, straalGrootte, schade) {
+    if (versus) versusBoem(plek, straalGrootte, schade >= 3 ? VERSUS_SCHADE.granaat : VERSUS_SCHADE.raket);   // 🌐
+    ontploffingsEffect(plek, straalGrootte, '#fb923c');
+    vonken(plek, '#fde047', 20, 8);
+    geluid('ontploffing');
+    if (plek.distanceTo(camera.position) < 12) schud = Math.max(schud, 0.25);
+    vijanden.slice().forEach(robot => {
+        if (robot.position.distanceTo(new THREE.Vector3(plek.x, robot.position.y, plek.z)) < straalGrootte) raakRobot(robot, schade);
+    });
+}
+
+function schokgolf() {
+    if (opladen.schok > 0) return;
+    opladen.schok = SCHOKGOLF_OPLADEN;
+    geluid('schok');
+    if (versus) versusBoem(new THREE.Vector3(camera.position.x, 0.5, camera.position.z), 8, VERSUS_SCHADE.schok);   // 🌐
+    schud = Math.max(schud, 0.2);
+    [0, 80, 160].forEach((vertraging, i) => setTimeout(() => {
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 64), new THREE.MeshBasicMaterial({ color: i === 1 ? '#a78bfa' : '#22d3ee', transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(camera.position.x, 0.15 + i * 0.3, camera.position.z);
+        scene.add(ring);
+        ringen.push({ mesh: ring, groei: 8, tijd: 0.5, max: 0.5 });
+    }, vertraging));
+    vijanden.slice().forEach(robot => {
+        if (robot.position.distanceTo(new THREE.Vector3(camera.position.x, robot.position.y, camera.position.z)) < 8) raakRobot(robot, 2);
+    });
+}
+
+function megaLaser() {
+    if (opladen.laser > 0) return;
+    opladen.laser = MEGALASER_OPLADEN;
+    terugslagAlles(2);
+    geluid('megalaser');
+    straal.setFromCamera(new THREE.Vector2(0, 0), camera);
+    const geraakt = new Set();   // een Set = een lijst waar elk ding maar één keer in kan
+    straal.intersectObjects(vijanden, true).forEach(hit => {
+        let ding = hit.object;
+        while (ding && !vijanden.includes(ding)) ding = ding.parent;
+        if (ding) geraakt.add(ding);
+    });
+    const start = loopPunt(), eind = straal.ray.at(60, new THREE.Vector3());
+    laserStraal(start, eind, '#ef4444', 0.16, 0.35);
+    laserStraal(start, eind, '#fecaca', 0.05, 0.35);   // een witte kern in het midden
+    if (versus) versusMegaLaser(start, eind);   // 🌐
+    geraakt.forEach(robot => { vonken(robot.position.clone().add(new THREE.Vector3(0, 1.3, 0)), '#ef4444', 14, 6); raakRobot(robot, 3); });
+}
+
+// =====================================================================
+// ❤️ JOUW LEVEN en 🔴 VIJANDELIJKE KOGELS
+// =====================================================================
+let leven = SPELER_LEVENS, dood = false, laatstGeraakt = 0;
+function toonLeven() {
+    document.getElementById('levenGetal').textContent = Math.ceil(leven);
+    const vul = document.getElementById('levenVul');
+    vul.style.width = `${(leven / SPELER_LEVENS) * 100}%`;
+    vul.style.background = leven > 50 ? 'linear-gradient(90deg, #22c55e, #4ade80)' : leven > 25 ? 'linear-gradient(90deg, #eab308, #facc15)' : 'linear-gradient(90deg, #dc2626, #ef4444)';
+}
+const vijandKogels = [];
+
+function auw(schade) {
+    if (dood || gewonnen) return;
+    if (schildTijd > 0) { geluid('raak'); return; }   // 🛡️ het schild vangt alles op
+    leven = Math.max(0, leven - schade * VIJAND_SCHADE);
+    laatstGeraakt = performance.now();
+    document.getElementById('levenGetal').textContent = Math.ceil(leven);
+    const vul = document.getElementById('levenVul');
+    vul.style.width = `${(leven / SPELER_LEVENS) * 100}%`;
+    vul.style.background = leven > 50 ? 'linear-gradient(90deg, #22c55e, #4ade80)' : leven > 25 ? 'linear-gradient(90deg, #eab308, #facc15)' : 'linear-gradient(90deg, #dc2626, #ef4444)';
+    const rood = document.getElementById('rood');
+    rood.style.opacity = 1;
+    setTimeout(() => { rood.style.opacity = leven < 25 ? 0.35 : 0; }, 180);
+    schud = Math.max(schud, 0.25);
+    document.body.classList.remove('glitch'); void document.body.offsetWidth; document.body.classList.add('glitch');   // 📺 beeld hapert
+    geluid('auw');
+    if (leven <= 0) { if (versus) versusDood(); else gameOver(); }
+    else if (leven < 35 && Math.random() < 0.35) bobZegt(willekeurig(BOB_ZINNEN.laag));
+}
+
+function gameOver() {
+    dood = true;
+    const nieuwRecord = bewaarBeste();
+    const sec = Math.floor((performance.now() - startTijd) / 1000);
+    setTimeout(() => {
+        scherm.innerHTML = `<h1 style="background: linear-gradient(90deg, #ef4444, #f97316); -webkit-background-clip: text; background-clip: text;">GAME OVER</h1>
+            <div class="sub">The robots were too strong... try again!${nieuwRecord ? ' 🏆 NEW HIGH SCORE!' : ''}</div>
+            <div class="stats">
+                <div class="stat paneel"><div class="label">WAVE</div><div class="getal">${golf}/${AANTAL_GOLVEN}</div></div>
+                <div class="stat paneel"><div class="label">SCORE</div><div class="getal">${score}</div></div>
+                <div class="stat paneel"><div class="label">BEST</div><div class="getal">${beste}</div></div>
+                <div class="stat paneel"><div class="label">DESTROYED</div><div class="getal">${verslagen}</div></div>
+            </div>
+            <button class="knop" onclick="location.reload()">↻ PLAY AGAIN</button>`;
+        scherm.classList.remove('verborgen');
+        document.exitPointerLock();
+    }, 700);
+}
+
+/** Kan deze robot jou zien? (staat er geen container tussen?) */
+const zicht = new THREE.Raycaster();
+function kanZien(robot) {
+    const van = robot.position.clone().add(new THREE.Vector3(0, 1.8 * robot.userData.soort.schaal, 0));
+    const naar = camera.position.clone().sub(van);
+    const afstand = naar.length();
+    zicht.set(van, naar.normalize());
+    const hit = zicht.intersectObjects(kisten, true)[0];
+    return !hit || hit.distance > afstand;
+}
+
+/** Een robot schiet een gloeiende bol naar jou. */
+function vijandSchiet(robot, hoek = 0) {
+    const s = robot.userData.soort;
+    const van = robot.position.clone().add(new THREE.Vector3(0, 0.95 * s.schaal, 0));
+    const richting = camera.position.clone().sub(van).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), hoek);   // hoek: voor de waaier van de baas
+    van.addScaledVector(richting, 0.8);
+    const bol = new THREE.Mesh(new THREE.SphereGeometry(s.kogel, 10, 10), neon(s.naam === 'Tank' ? '#e879f9' : s.naam === 'Mega Boss' ? '#fb923c' : '#ff3b3b'));
+    bol.position.copy(van);
+    scene.add(bol);
+    vijandKogels.push({ mesh: bol, snelheid: richting.multiplyScalar(s.kogelSnelheid), schade: s.schade, grootte: s.kogel, tijd: 5 });
+    geluid('vijandschot');
+}
+
+/** 🧠 Het brein van een robot: lopen en aanvallen, afhankelijk van zijn soort. */
+function robotDenkt(robot, dt) {
+    const u = robot.userData, s = u.soort;
+    if (u.bevroren > 0) { u.bevroren -= dt; return; }   // ❄️ bevroren: niks doen
+    const dx = camera.position.x - robot.position.x, dz = camera.position.z - robot.position.z;
+    const afstand = Math.sqrt(dx * dx + dz * dz) || 0.001;
+    const naarJou = { x: dx / afstand, z: dz / afstand };
+    let beweeg = { x: 0, z: 0 };
+    u.herlaad -= dt;
+
+    if (s.aanval === 'ram') {
+        // 🟠 RUSHER: recht op je af rennen, en een klap geven als hij dichtbij is
+        if (afstand > 1.3) beweeg = naarJou;
+        if (afstand < 1.7 && u.herlaad <= 0) {
+            u.herlaad = s.herlaad;
+            auw(s.schade);
+            camera.position.x += naarJou.x * 1.2;   // je wordt een stukje weggeduwd
+            camera.position.z += naarJou.z * 1.2;
+        }
+    } else if (s.aanval === 'baas') {
+        // 👑 BAAS: drie aanvallen, elk met een eigen timer
+        if (afstand > s.afstand) beweeg = naarJou;
+        else beweeg = { x: -naarJou.z * u.kant * 0.5, z: naarJou.x * u.kant * 0.5 };
+        // 1. een waaier van 7 kogels
+        if (u.herlaad <= 0 && kanZien(robot)) {
+            u.herlaad = s.herlaad;
+            for (let i = -3; i <= 3; i++) vijandSchiet(robot, i * 0.16);
+        }
+        // 2. STAMPEN: een schokgolf over de grond (spring eroverheen!)
+        u.stamp = (u.stamp ?? 5) - dt;
+        if (u.stamp <= 0 && afstand < 8) {
+            u.stamp = 6;
+            const ring = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 64), new THREE.MeshBasicMaterial({ color: '#f97316', transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
+            ring.rotation.x = -Math.PI / 2; ring.position.set(robot.position.x, 0.15, robot.position.z);
+            scene.add(ring);
+            ringen.push({ mesh: ring, groei: 8, tijd: 0.6, max: 0.6 });
+            schud = Math.max(schud, 0.4);
+            geluid('schok');
+            if (camera.position.y < ooghoogte + 0.4) auw(18);   // in de lucht = veilig!
+        }
+        // 3. HULP ROEPEN: twee rushers
+        u.oproep = (u.oproep ?? 10) - dt;
+        if (u.oproep <= 0) {
+            u.oproep = 13;
+            [-1, 1].forEach(k => spawnRobot('rusher', robot.position.x + k * 3, robot.position.z + 1.5));
+            toonPopup('👑 THE BOSS CALLS FOR HELP!', '#fca5a5');
+            updateInfo();
+        }
+    } else if (s.aanval === 'schiet') {
+        // 🔴🟣 SCHUTTER / TANK: op afstand blijven, zijwaarts bewegen, en schieten als hij je ziet
+        if (afstand > s.afstand + 2) beweeg = naarJou;
+        else if (afstand < s.afstand - 3) beweeg = { x: -naarJou.x, z: -naarJou.z };
+        else beweeg = { x: -naarJou.z * u.kant * 0.7, z: naarJou.x * u.kant * 0.7 };   // zijwaarts = 90 graden gedraaid
+        if (Math.random() < dt * 0.3) u.kant *= -1;   // soms de andere kant op
+        if (u.herlaad <= 0 && afstand < 24 && kanZien(robot)) { u.herlaad = s.herlaad * (0.8 + Math.random() * 0.4); vijandSchiet(robot); }
+    } else {
+        // 🟡 SCOUT: dwaalt rond naar willekeurige plekken
+        if (!u.doel || Math.hypot(u.doel.x - robot.position.x, u.doel.z - robot.position.z) < 1) {
+            u.doel = { x: (Math.random() - 0.5) * (ARENA_GROOTTE - 4), z: (Math.random() - 0.5) * (ARENA_GROOTTE - 4) };
+        }
+        const ddx = u.doel.x - robot.position.x, ddz = u.doel.z - robot.position.z, dd = Math.hypot(ddx, ddz) || 1;
+        beweeg = { x: ddx / dd, z: ddz / dd };
+    }
+    robot.position.x += beweeg.x * s.snelheid * dt;
+    robot.position.z += beweeg.z * s.snelheid * dt;
+    // niet door muren, containers of andere robots
+    const r = 0.7 * s.schaal;
+    robot.position.x = Math.max(-half + 1.2, Math.min(half - 1.2, robot.position.x));
+    robot.position.z = Math.max(-half + 1.2, Math.min(half - 1.2, robot.position.z));
+    kisten.forEach(kist => {
+        const kx = robot.position.x - kist.position.x, kz = robot.position.z - kist.position.z, rand = 1 + r;
+        if (Math.abs(kx) < rand && Math.abs(kz) < rand) {
+            if (Math.abs(kx) > Math.abs(kz)) robot.position.x = kist.position.x + Math.sign(kx) * rand;
+            else robot.position.z = kist.position.z + Math.sign(kz) * rand;
+        }
+    });
+    vijanden.forEach(ander => {
+        if (ander === robot) return;
+        const ax = robot.position.x - ander.position.x, az = robot.position.z - ander.position.z, ad = Math.hypot(ax, az);
+        if (ad > 0 && ad < 1.6) { robot.position.x += (ax / ad) * (1.6 - ad) * 0.5; robot.position.z += (az / ad) * (1.6 - ad) * 0.5; }
+    });
+}
+
+// 🦘 SPRINGEN en 🧎 BUKKEN: je ooghoogte is 1.6 (staan) of 1.0 (bukken)
+// 💣 GRANAAT: vliegt in een boog (zwaartekracht!), stuitert, en ontploft na 1,5 seconde
+function gooiGranaat() {
+    if (opladen.granaat > 0) return;
+    opladen.granaat = GRANAAT_OPLADEN;
+    const richting = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+    const bol = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), new THREE.MeshStandardMaterial({ color: '#365314', metalness: 0.5, roughness: 0.4 }));
+    const lampje = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), neon('#84cc16'));
+    lampje.position.y = 0.12; bol.add(lampje);
+    bol.position.copy(loopPunt(-1));
+    bol.castShadow = true;
+    scene.add(bol);
+    granaten.push({ mesh: bol, lampje, snelheid: richting.multiplyScalar(13).add(new THREE.Vector3(0, 4, 0)), tijd: 1.5 });
+    geluid('spring');
+}
+
+// 🛡️ SCHILD: een tijdje kun je niet geraakt worden
+function schild() {
+    if (opladen.schild > 0) return;
+    opladen.schild = SCHILD_OPLADEN;
+    schildTijd = SCHILD_TIJD;
+    geluid('megalaser');
+}
+
+// 💨 DASH: in een flits een stuk naar voren (in de richting waarin je loopt, of anders vooruit)
+function dash() {
+    if (opladen.dash > 0) return;
+    opladen.dash = DASH_OPLADEN;
+    dashTijd = 0.18;
+    geluid('raket');
+}
+
+// ❄️ IJSSTRAAL: alle robots vóór je (in een "kegel") bevriezen
+function ijsstraal() {
+    if (opladen.ijs > 0) return;
+    opladen.ijs = IJS_OPLADEN;
+    geluid('schok');
+    const vooruit = new THREE.Vector3(-Math.sin(draaiing), 0, -Math.cos(draaiing));
+    if (versus) versusIjs(vooruit);   // 🌐
+    vijanden.forEach(robot => {
+        const naarRobot = new THREE.Vector3(robot.position.x - camera.position.x, 0, robot.position.z - camera.position.z);
+        const afstand = naarRobot.length();
+        // vooruit.dot(...) = hoe "recht voor je" de robot staat (1 = precies voor je, 0 = opzij)
+        if (afstand < 14 && vooruit.dot(naarRobot.normalize()) > 0.7) {
+            robot.userData.bevroren = BEVRIES_TIJD;
+            vonken(robot.position.clone().add(new THREE.Vector3(0, 1.3, 0)), '#bae6fd', 14, 4);
+        }
+    });
+    // een blauwe kegel van ijs die even zichtbaar is
+    const kegel = new THREE.Mesh(new THREE.ConeGeometry(4, 14, 24, 1, true), new THREE.MeshBasicMaterial({ color: '#7dd3fc', transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
+    kegel.position.copy(camera.position).add(vooruit.clone().multiplyScalar(7)).add(new THREE.Vector3(0, -0.4, 0));
+    kegel.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), vooruit);
+    scene.add(kegel);
+    kogels.push({ mesh: kegel, tijd: 0.4, max: 0.4 });
+}
+
+let valSnelheid = 0, ooghoogte = 1.6;
+const bukt = () => toetsen[BUKKEN_TOETS] || (BUKKEN_TOETS === 'ShiftLeft' && toetsen['ShiftRight']);
+function springen() {
+    if (camera.position.y > ooghoogte + 0.01 || bukt()) return;   // niet springen in de lucht of tijdens bukken
+    valSnelheid = SPRING_KRACHT;
+    geluid('spring');
+}
+
+// 💻 opstarten: tekst die regel voor regel verschijnt, net als een computer die aangaat
+function opstarten() {
+    const boot = document.getElementById('boot');
+    const regels = ['ROBOT OS v2.0', '▸ systems check ....... OK', '▸ arm cannon ......... ONLINE', '▸ targeting .......... ONLINE',
+        `▸ waves incoming ..... ${AANTAL_GOLVEN}`, `▸ high score ......... ${beste}`, '▸ MISSION: SURVIVE'];
+    boot.innerHTML = '';
+    boot.classList.remove('verborgen', 'weg');
+    regels.forEach((r, i) => setTimeout(() => { boot.innerHTML += `<div>${r}</div>`; }, i * 220));
+    setTimeout(() => boot.classList.add('weg'), regels.length * 220 + 300);
+    setTimeout(() => boot.classList.add('verborgen'), regels.length * 220 + 800);
+}
+
+// 🧭 kompas: een strook met N, O, Z, W die meeschuift als je draait
+const kompasStrook = document.getElementById('kompasStrook');
+const RICHTINGEN = ['N', '·', 'NE', '·', 'E', '·', 'SE', '·', 'S', '·', 'SW', '·', 'W', '·', 'NW', '·'];
+kompasStrook.innerHTML = [...RICHTINGEN, ...RICHTINGEN, ...RICHTINGEN].map(r => `<span>${r}</span>`).join('');
+function updateKompas() {
+    const graden = ((-draaiing * 180 / Math.PI) % 360 + 360) % 360;   // 0 = noord
+    const stapBreedte = 40, perStap = 360 / RICHTINGEN.length;
+    kompasStrook.style.transform = `translateX(${160 - (RICHTINGEN.length + graden / perStap) * stapBreedte - stapBreedte / 2}px)`;
+    document.getElementById('graden').textContent = `${String(Math.round(graden) % 360).padStart(3, '0')}°`;
+}
+
+// 🎯 doel-scanner: waar je op richt, zie je info over
+const scanStraal = new THREE.Raycaster();
+function updateScanner() {
+    const info = document.getElementById('doelInfo');
+    scanStraal.setFromCamera(new THREE.Vector2(0, 0), camera);
+    const hit = scanStraal.intersectObjects(vijanden, true)[0];
+    let robot = hit && hit.object;
+    while (robot && !vijanden.includes(robot)) robot = robot.parent;
+    if (!robot) { info.style.opacity = 0; return; }
+    const u = robot.userData;
+    info.innerHTML = `<div class="naam">${u.soort.naam.toUpperCase()}</div>DIST ${hit.distance.toFixed(1)}m<br>HP ${Math.max(0, Math.ceil(u.levens))}/${u.maxLevens}`;
+    info.style.opacity = 1;
+}
+
+function updateInfo() {
+    const over = vijanden.length + spawnRij.length;
+    document.getElementById('robotGetal').textContent = over;
+    document.getElementById('bolletjes').innerHTML = Array.from({ length: Math.max(golfTotaal, over) }, (_, i) => `<span class="${i < over ? '' : 'weg'}"></span>`).join('');
+    const golfVak = document.getElementById('golfGetal');
+    if (golfVak) golfVak.textContent = `${golf}/${AANTAL_GOLVEN}`;
+    if (over === 0 && gestart && !gewonnen && !dood && golfPauze <= 0 && !versus) golfKlaar();
+}
+
+function bewaarBeste() {
+    const nieuw = score > beste;
+    if (nieuw) { beste = score; try { localStorage.setItem('robotarena_beste', String(score)); } catch (e) { /* */ } }
+    return nieuw;
+}
+
+function winnen() {
+    {
+        gewonnen = true;
+        const nieuwRecord = bewaarBeste();
+        const sec = Math.floor((performance.now() - startTijd) / 1000);
+        const precisie = schoten ? Math.round((raakSchoten / schoten) * 100) : 100;
+        setTimeout(() => {
+            scherm.innerHTML = `<h1>VICTORY</h1><div class="sub">You survived all ${AANTAL_GOLVEN} waves and beat the bosses!${nieuwRecord ? ' 🏆 NEW HIGH SCORE!' : ''}</div>
+                <div class="stats">
+                    <div class="stat paneel"><div class="label">SCORE</div><div class="getal">${score}</div></div>
+                    <div class="stat paneel"><div class="label">BEST</div><div class="getal">${beste}</div></div>
+                    <div class="stat paneel"><div class="label">TIME</div><div class="getal">${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}</div></div>
+                    <div class="stat paneel"><div class="label">ACCURACY</div><div class="getal">${precisie}%</div></div>
+                </div>
+                <button class="knop" onclick="location.reload()">↻ PLAY AGAIN</button>`;
+            scherm.classList.remove('verborgen');
+            document.exitPointerLock();
+        }, 900);
+    }
+}
+startGolf(1, true);   // 🌊 wave 1 staat meteen in de arena
+
+// =====================================================================
+// 🔁 DE GAME LOOP: dit gebeurt elke frame opnieuw (ongeveer 60 keer per seconde)
+// =====================================================================
+const klok = new THREE.Clock();
+function gameLoop() {
+    requestAnimationFrame(gameLoop);
+    const dt = Math.min(0.05, klok.getDelta());
+    const tijd = klok.elapsedTime;
+
+    if (!gestart) {
+        // 🎬 startscherm: de camera draait langzaam rond de arena
+        camera.position.set(Math.sin(tijd * 0.15) * 13, 5.5, Math.cos(tijd * 0.15) * 13);
+        camera.lookAt(0, 1, 0);
+    } else {
+        // 🙃 FIX: z altijd 0, anders kan het beeld scheef of op z'n kop staan (na het rondjes draaien op het startscherm)
+        camera.rotation.set(kanteling, draaiing, 0, 'YXZ');
+    }
+
+    if (spelBezig && !dood && !(versus && versusBevroren())) {   // ❄️ bevroren in versus = niet lopen
+        const vooruit = (toetsen['KeyW'] || toetsen['ArrowUp'] ? 1 : 0) - (toetsen['KeyS'] || toetsen['ArrowDown'] ? 1 : 0);
+        const opzij = (toetsen['KeyD'] || toetsen['ArrowRight'] ? 1 : 0) - (toetsen['KeyA'] || toetsen['ArrowLeft'] ? 1 : 0);
+        const snelheid = LOOP_SNELHEID * (bukt() ? 0.5 : toetsen[SPRINT_TOETS] ? SPRINT : 1);   // bukken = langzamer, sprinten = sneller
+        camera.position.x += (-Math.sin(draaiing) * vooruit + Math.cos(draaiing) * opzij) * snelheid * dt;
+        camera.position.z += (-Math.cos(draaiing) * vooruit - Math.sin(draaiing) * opzij) * snelheid * dt;
+        // niet door de muren lopen
+        camera.position.x = Math.max(-half + 1, Math.min(half - 1, camera.position.x));
+        camera.position.z = Math.max(-half + 1, Math.min(half - 1, camera.position.z));
+        // niet door de kisten lopen: sta je erin, dan duwen we je er aan de dichtstbijzijnde kant uit
+        kisten.forEach(kist => {
+            const dx = camera.position.x - kist.position.x, dz = camera.position.z - kist.position.z;
+            const rand = 1.5;
+            if (Math.abs(dx) < rand && Math.abs(dz) < rand && camera.position.y < 3.2) {
+                if (Math.abs(dx) > Math.abs(dz)) camera.position.x = kist.position.x + Math.sign(dx) * rand;
+                else camera.position.z = kist.position.z + Math.sign(dz) * rand;
+            }
+        });
+        // 🚶 het wapen wiebelt een beetje als je loopt
+        const loopt = vooruit || opzij;
+        armen.forEach(a => {
+            a.arm.position.x = 0.32 * a.kant + (loopt ? Math.sin(tijd * 10) * 0.012 * a.kant : 0);
+            a.arm.position.y = -0.28 + (loopt ? Math.abs(Math.cos(tijd * 10 + a.kant)) * 0.012 : Math.sin(tijd * 2 + a.kant) * 0.004);
+        });
+        // 💨 dash: heel snel vooruit (in de richting waarin je loopt)
+        if (dashTijd > 0) {
+            dashTijd -= dt;
+            const dx = vooruit || opzij ? (-Math.sin(draaiing) * vooruit + Math.cos(draaiing) * opzij) : -Math.sin(draaiing);
+            const dz = vooruit || opzij ? (-Math.cos(draaiing) * vooruit - Math.sin(draaiing) * opzij) : -Math.cos(draaiing);
+            const len = Math.hypot(dx, dz) || 1;
+            camera.position.x += (dx / len) * 35 * dt;
+            camera.position.z += (dz / len) * 35 * dt;
+        }
+        // 🌊 robots komen één voor één door een portaal binnen
+        if (spawnRij.length && performance.now() - startTijd > WACHTTIJD * 1000) {
+            spawnTimer -= dt;
+            if (spawnTimer <= 0) {
+                spawnTimer = 0.8;
+                const [px, pz] = verPortaal();
+                spawnRobot(spawnRij.shift(), px + (Math.random() - 0.5) * 2, pz + (Math.random() - 0.5) * 2);
+                updateInfo();
+            }
+        }
+        // ⏸️ pauze tussen waves
+        if (golfPauze > 0) {
+            golfPauze -= dt;
+            if (golfPauze <= 0) startGolf(golf + 1);
+        }
+        // 🏆 score en combo
+        comboTijd -= dt;
+        if (comboTijd <= 0) combo = 1;
+        if (!versus) {   // in versus staat hier het scorebord
+            document.getElementById('scoreGetal').textContent = score;
+            document.getElementById('comboGetal').textContent = combo > 1 ? `COMBO x${combo}` : '';
+        }
+        // 🎁 power-ups draaien, zweven en worden opgepakt
+        for (let i = powerups.length - 1; i >= 0; i--) {
+            const pu = powerups[i];
+            pu.mesh.rotation.y += dt * 2;
+            pu.mesh.position.y = 1 + Math.sin(tijd * 3 + i) * 0.15;
+            pu.tijd -= dt;
+            pu.mesh.visible = pu.tijd > 3 || Math.sin(tijd * 15) > 0;   // knippert als hij bijna verdwijnt
+            if (Math.hypot(pu.mesh.position.x - camera.position.x, pu.mesh.position.z - camera.position.z) < 1.3) { pakPowerUp(pu); pu.tijd = 0; }
+            if (pu.tijd <= 0) { scene.remove(pu.mesh); powerups.splice(i, 1); }
+        }
+        buffs.snel = Math.max(0, buffs.snel - dt);
+        buffs.kracht = Math.max(0, buffs.kracht - dt);
+        document.getElementById('buffs').innerHTML = (buffs.snel > 0 ? `<div style="border-color:#facc15;color:#fde047">⚡ RAPID FIRE ${Math.ceil(buffs.snel)}s</div>` : '')
+            + (buffs.kracht > 0 ? `<div style="border-color:#ef4444;color:#fca5a5">💥 DOUBLE DAMAGE ${Math.ceil(buffs.kracht)}s</div>` : '');
+    }
+    // 🔫 blijven schieten zolang de muis ingedrukt is
+    vuurTimer -= dt;
+    if (muisIngedrukt && spelBezig && !dood && vuurTimer <= 0) { schieten(); vuurTimer = VUUR_SNELHEID * (buffs.snel > 0 ? 0.5 : 1); }   // ⚡ Rapid Fire = 2x zo snel
+    if (!spelBezig) muisIngedrukt = false;
+    // ❤️ langzaam herstellen als je even niet geraakt bent
+    if (spelBezig && !dood && leven < SPELER_LEVENS && performance.now() - laatstGeraakt > 4000) {
+        leven = Math.min(SPELER_LEVENS, leven + HERSTEL * dt);
+        toonLeven();
+        if (leven >= 25) document.getElementById('rood').style.opacity = 0;
+    }
+
+    // 🤖 Bob en 🌐 de andere spelers
+    if (gestart) updateBob(dt, tijd);
+    if (typeof updateVersus === 'function') updateVersus(dt);
+    armen.forEach(a => { a.arm.visible = gestart && !derdePersoon; });   // je armen pas zien als je speelt
+
+    // 👑 baas-levensbalk + 📡 radar
+    const baas = vijanden.find(v => v.userData.soort.naam === 'Mega Boss');
+    document.getElementById('baasBalk').classList.toggle('verborgen', !baas || !gestart);
+    if (baas) document.getElementById('baasVul').style.width = `${Math.max(0, baas.userData.levens / baas.userData.maxLevens) * 100}%`;
+    if (gestart) tekenRadar();
+
+    // 🤖 robot-zicht bijwerken
+    if (gestart) {
+        updateKompas();
+        if (spelBezig) updateScanner();
+        document.getElementById('waarschuwing').classList.toggle('verborgen', !(leven < 25 && !dood && gestart));
+        document.getElementById('pwr').textContent = Math.ceil(leven);
+        armen.forEach(a => a.kern.scale.setScalar(1 + Math.sin(tijd * 6 + a.kant) * 0.25));   // de energiekernen pulseren
+        // 🛡️ schild
+        if (schildTijd > 0) schildTijd -= dt;
+        document.getElementById('schildRand').style.opacity = schildTijd > 0 ? (schildTijd < 1 ? (Math.sin(tijd * 20) > 0 ? 1 : 0.3) : 1) : 0;
+    }
+
+    // terugslag van het wapen: het schiet naar achteren en komt langzaam terug
+    armen.forEach(a => {
+        a.terugslag = Math.max(0, a.terugslag - dt * 8);
+        a.arm.position.z = -0.55 + a.terugslag * 0.08;
+        a.arm.rotation.x = a.terugslag * 0.12;
+    });
+    // 💣 granaten: boog + stuiteren, dan BOEM
+    for (let i = granaten.length - 1; i >= 0; i--) {
+        const g = granaten[i];
+        g.snelheid.y -= 15 * dt;
+        g.mesh.position.addScaledVector(g.snelheid, dt);
+        if (g.mesh.position.y < 0.14) { g.mesh.position.y = 0.14; g.snelheid.y = Math.abs(g.snelheid.y) * 0.45; g.snelheid.x *= 0.7; g.snelheid.z *= 0.7; }
+        g.mesh.position.x = Math.max(-half + 0.8, Math.min(half - 0.8, g.mesh.position.x));
+        g.mesh.position.z = Math.max(-half + 0.8, Math.min(half - 0.8, g.mesh.position.z));
+        g.tijd -= dt;
+        g.lampje.visible = Math.sin(g.tijd * (g.tijd < 0.5 ? 60 : 20)) > 0;   // knippert sneller vlak voor de ontploffing
+        if (g.tijd <= 0) { ontploffing(g.mesh.position.clone(), 5, 3); scene.remove(g.mesh); granaten.splice(i, 1); }
+    }
+
+    // 🦘 springen en vallen (zwaartekracht)
+    if (gestart) {
+        const doelHoogte = spelBezig && bukt() ? 1.0 : 1.6;
+        ooghoogte += (doelHoogte - ooghoogte) * Math.min(1, dt * 12);   // rustig zakken en weer opstaan
+        valSnelheid -= 20 * dt;
+        camera.position.y += valSnelheid * dt;
+        if (camera.position.y < ooghoogte) { camera.position.y = ooghoogte; valSnelheid = 0; }
+    }
+
+    // 📳 het scherm schudt bij ontploffingen
+    if (schud > 0 && gestart) {
+        schud = Math.max(0, schud - dt);
+        camera.position.x += (Math.random() - 0.5) * schud * 0.4;
+        camera.position.y += (Math.random() - 0.5) * schud * 0.4;
+    }
+
+    // ⏳ special attacks opladen
+    [['raket', RAKET_OPLADEN], ['schok', SCHOKGOLF_OPLADEN], ['laser', MEGALASER_OPLADEN], ['granaat', GRANAAT_OPLADEN],
+     ['schild', SCHILD_OPLADEN], ['dash', DASH_OPLADEN], ['ijs', IJS_OPLADEN]].forEach(([naam, totaal]) => {
+        opladen[naam] = Math.max(0, opladen[naam] - dt);
+        const knop = document.getElementById('sp-' + naam);
+        knop.querySelector('.laad').style.height = `${(1 - opladen[naam] / totaal) * 100}%`;
+        knop.classList.toggle('klaar', opladen[naam] === 0);
+    });
+
+    // 🚀 raketten vliegen (met een rookspoor) en ontploffen als ze iets raken
+    for (let i = raketten.length - 1; i >= 0; i--) {
+        const r = raketten[i];
+        r.mesh.position.addScaledVector(r.richting, 24 * dt);
+        r.tijd -= dt;
+        if (Math.random() < 0.7) {
+            const rook = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), new THREE.MeshBasicMaterial({ color: '#94a3b8', transparent: true, opacity: 0.5 }));
+            rook.position.copy(r.mesh.position);
+            scene.add(rook);
+            stukjes.push({ mesh: rook, snelheid: new THREE.Vector3(0, 0.3, 0), tijd: 0.6, rook: true });
+        }
+        const p = r.mesh.position;
+        const raakVijand = vijanden.some(v => Math.abs(v.position.x - p.x) < 0.9 * v.userData.soort.schaal + 0.3 && Math.abs(v.position.z - p.z) < 0.9 * v.userData.soort.schaal + 0.3
+            && p.y > v.position.y - 0.5 && p.y < v.position.y + 2.9 * v.userData.soort.schaal);
+        const raakKist = kisten.some(k => Math.abs(k.position.x - p.x) < 1.1 && Math.abs(k.position.z - p.z) < 1.1 && p.y < 2.1);
+        const raakMuur = Math.abs(p.x) > half - 0.6 || Math.abs(p.z) > half - 0.6 || p.y < 0.1;
+        if (raakVijand || raakKist || raakMuur || r.tijd <= 0) {
+            ontploffing(p.clone(), 4, 2);
+            scene.remove(r.mesh);
+            raketten.splice(i, 1);
+        }
+    }
+    // 💥 ontploffingen en schokgolven worden groter en vervagen
+    for (let i = ringen.length - 1; i >= 0; i--) {
+        const g = ringen[i];
+        g.tijd -= dt;
+        const p = 1 - g.tijd / g.max;
+        g.mesh.scale.setScalar(0.3 + p * g.groei);
+        g.mesh.material.opacity = 0.85 * (1 - p);
+        if (g.tijd <= 0) { scene.remove(g.mesh); ringen.splice(i, 1); }
+    }
+    for (let i = lichten.length - 1; i >= 0; i--) {
+        const l = lichten[i];
+        l.tijd -= dt;
+        l.licht.intensity = 6 * Math.max(0, l.tijd / l.max);
+        if (l.tijd <= 0) { scene.remove(l.licht); lichten.splice(i, 1); }
+    }
+
+    // 🔴 vijandelijke kogels vliegen naar je toe
+    if (spelBezig && !dood) {
+        for (let i = vijandKogels.length - 1; i >= 0; i--) {
+            const k = vijandKogels[i];
+            k.mesh.position.addScaledVector(k.snelheid, dt);
+            k.tijd -= dt;
+            const p = k.mesh.position;
+            const raakJou = p.distanceTo(camera.position) < 0.55 + k.grootte;
+            const raakKist = kisten.some(kist => Math.abs(kist.position.x - p.x) < 1.05 && Math.abs(kist.position.z - p.z) < 1.05 && p.y < 2.05);
+            const weg = Math.abs(p.x) > half - 0.5 || Math.abs(p.z) > half - 0.5 || p.y < 0 || k.tijd <= 0;
+            if (raakJou) auw(k.schade);
+            if (raakJou || raakKist || weg) {
+                if (raakKist) vonken(p.clone(), '#ff6b6b', 8, 4);
+                scene.remove(k.mesh);
+                vijandKogels.splice(i, 1);
+            }
+        }
+    }
+
+    // 🤖 robots: denken (lopen + aanvallen), zweven, naar jou kijken, antenne knippert, wit flitsen als ze geraakt worden
+    vijanden.forEach(robot => {
+        const u = robot.userData;
+        if (spelBezig && !dood && !gewonnen && performance.now() - startTijd > WACHTTIJD * 1000) robotDenkt(robot, dt);
+        robot.position.y = (u.soort.vlieg || 0.25) + Math.sin(tijd * 2 + u.fase) * (u.soort.vlieg ? 0.4 : 0.15);   // 🛸 drones vliegen hoog
+        robot.lookAt(camera.position.x, robot.position.y, camera.position.z);
+        u.antenneLamp.visible = Math.sin(tijd * 6 + u.fase) > -0.3;
+        u.motorGloed.scale.y = 0.8 + Math.sin(tijd * 20 + u.fase) * 0.2;
+        u.flits -= dt;
+        u.materialen.forEach(m => m.emissive.set(u.flits > 0 ? '#5b5b5b' : u.bevroren > 0 ? '#0369a1' : '#000000'));   // zacht flitsen (fel wit verblindt door de gloed)   // ❄️ blauw als hij bevroren is
+    });
+    // levensbalken boven de robots, altijd naar jou gedraaid
+    levensBalken.forEach(balk => {
+        const robot = balk.userData.robot;
+        balk.position.set(robot.position.x, robot.position.y + 3.15 * robot.userData.soort.schaal, robot.position.z);
+        balk.quaternion.copy(camera.quaternion);
+        const deel = Math.max(0, robot.userData.levens / robot.userData.maxLevens);
+        balk.userData.vul.scale.x = Math.max(0.001, deel);
+        balk.userData.vul.position.x = -0.52 * (1 - deel);
+        balk.userData.vul.material.color.set(deel > 0.6 ? '#22c55e' : deel > 0.3 ? '#facc15' : '#ef4444');
+    });
+
+    // 🔫 laserstralen vervagen
+    for (let i = kogels.length - 1; i >= 0; i--) {
+        const k = kogels[i];
+        k.tijd -= dt;
+        k.mesh.material.opacity = 0.9 * Math.max(0, k.tijd / k.max);
+        if (k.tijd <= 0) { scene.remove(k.mesh); kogels.splice(i, 1); }
+    }
+    // 💥 brokstukken (stuiteren!), vonken en rook
+    for (let i = stukjes.length - 1; i >= 0; i--) {
+        const s = stukjes[i];
+        if (s.rook) {
+            s.mesh.position.addScaledVector(s.snelheid, dt);
+            s.mesh.scale.multiplyScalar(1 + dt * 1.5);
+            s.mesh.material.opacity = Math.max(0, s.mesh.material.opacity - dt * 0.4);
+        } else {
+            s.snelheid.y -= 15 * dt;
+            s.mesh.position.addScaledVector(s.snelheid, dt);
+            if (s.draai) { s.mesh.rotation.x += s.draai.x * dt; s.mesh.rotation.y += s.draai.y * dt; }
+            if (s.mesh.position.y < 0.1) {   // stuiteren op de vloer
+                s.mesh.position.y = 0.1;
+                s.snelheid.multiplyScalar(0.3);
+                s.snelheid.y = Math.abs(s.snelheid.y);
+                if (s.draai) s.draai.multiplyScalar(0.5);
+            }
+        }
+        s.tijd -= dt;
+        if (s.tijd <= 0) { scene.remove(s.mesh); stukjes.splice(i, 1); }
+    }
+
+    // ✨ de arena leeft: stof zweeft, de middenring pulseert
+    stof.rotation.y += dt * 0.02;
+    middenRing.material.opacity = 0.45 + Math.sin(tijd * 2) * 0.25;
+
+    // 👁️ THIRD PERSON: we zetten de camera even achter je robot om te tekenen, en daarna weer terug in je hoofd
+    const oog = camera.position.clone();
+    spelerRobot.visible = derdePersoon && gestart;
+    if (spelerRobot.visible) {
+        spelerRobot.position.set(oog.x, oog.y - ooghoogte, oog.z);
+        spelerRobot.rotation.y = draaiing;
+        spelerRobot.scale.set(1, ooghoogte / 1.6, 1);   // bukken = kleiner
+        armen.forEach((a, i) => { spelerKanonnen[i].position.z = -0.3 + a.terugslag * 0.12; });
+        const achter = new THREE.Vector3(0, 0, 1).applyQuaternion(camera.quaternion);
+        const rechts = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+        camera.position.addScaledVector(achter, 4).addScaledVector(rechts, 0.9).add(new THREE.Vector3(0, 0.9, 0));
+        camera.position.x = Math.max(-half + 0.7, Math.min(half - 0.7, camera.position.x));   // niet door de muur kijken
+        camera.position.z = Math.max(-half + 0.7, Math.min(half - 0.7, camera.position.z));
+        camera.position.y = Math.max(0.6, camera.position.y);
+    }
+    if (composer) composer.render(); else renderer.render(scene, camera);
+    camera.position.copy(oog);
+}
+gameLoop();
+
+addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    if (composer) composer.setSize(innerWidth, innerHeight);
+});
+</script>
+<script src="online.js"></script>
+</body>
+</html>
