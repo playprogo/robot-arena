@@ -240,9 +240,9 @@ function spelerVanObject(obj) {
 // ---------------------------------------------------------------------
 // 🔫 aanvallen tegen spelers (deze functies worden vanuit het spel aangeroepen)
 // ---------------------------------------------------------------------
-function versusSchot(van, naar, kleur, geraaktObject) {
+function versusSchot(van, naar, kleur, geraaktObject, schade = VERSUS_SCHADE.laser) {
     const wie = geraaktObject ? spelerVanObject(geraaktObject) : '';
-    stuur('schot', { x: van.x, y: van.y, z: van.z, a: naar.x, b: naar.y, c: naar.z, to: wie, dmg: wie ? VERSUS_SCHADE.laser : 0 });
+    stuur('schot', { x: van.x, y: van.y, z: van.z, a: naar.x, b: naar.y, c: naar.z, to: wie, dmg: wie ? schade : 0 });
     if (wie) toonHit(false);
 }
 function versusBoem(plek, straal, schade) {

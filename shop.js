@@ -57,6 +57,7 @@ function bewaar() { try { localStorage.setItem('robotarena_shop', JSON.stringify
 
 // ⚙️ verdienen (wordt vanuit het spel aangeroepen)
 function verdien(bolts, xp) {
+    if (typeof moei === 'function') bolts = Math.round(bolts * moei().bolts);   // ⚙️ moeilijker = meer bolts
     opslag.bolts += bolts;
     opslag.pas.xp += xp;
     pasBeloningen();
