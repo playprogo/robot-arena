@@ -48,6 +48,13 @@
     .special .naam { font-size: 9px; letter-spacing: 1px; color: #64748b; position: relative; }
     .special .laad { position: absolute; left: 0; bottom: 0; width: 100%; background: linear-gradient(to top, rgba(34, 211, 238, 0.35), rgba(34, 211, 238, 0.05)); }
     .special.klaar { border-color: var(--cyaan); box-shadow: 0 0 18px rgba(34, 211, 238, 0.5); }
+    .special { cursor: pointer; }
+    /* ⏱️ ronde oplaad-klok (zoals in echte games) met de seconden erin */
+    .special .klok { position: absolute; inset: 0; pointer-events: none; }
+    .special .sec { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'Orbitron'; font-weight: 900;
+                    font-size: 22px; color: #fff; text-shadow: 0 0 6px #000, 0 0 2px #000; pointer-events: none; }
+    .special.pulse { animation: klaarPuls 0.45s ease-out; }
+    @keyframes klaarPuls { 0% { transform: scale(1.18); box-shadow: 0 0 34px var(--cyaan); } 100% { transform: scale(1); } }
     .special.klaar .icoon { filter: none; }
     .special.klaar .toets { color: #fff; }
 
@@ -158,6 +165,53 @@
                 background: rgba(5, 46, 22, 0.88); border: 2px solid #4ade80; color: #dcfce7; font-family: 'Rajdhani'; font-weight: 700; font-size: 16px;
                 white-space: nowrap; box-shadow: 0 0 14px rgba(74, 222, 128, 0.5); opacity: 0; transition: opacity 0.2s; }
     #bobPraat::before { content: '🤖 BOB'; display: block; font-family: 'Orbitron'; font-size: 10px; letter-spacing: 2px; color: #4ade80; }
+    /* 📱 TELEFOON: joystick, knoppen en een kleinere HUD */
+    #touchUI { position: fixed; inset: 0; pointer-events: none; }
+    #touchUI > * { pointer-events: auto; touch-action: none; }
+    #kijkZone { position: fixed; top: 0; right: 0; width: 60vw; height: 100vh; }
+    #stickZone { position: fixed; left: 0; bottom: 0; width: 40vw; height: 60vh; }
+    #stickBasis { position: absolute; left: 30px; bottom: 30px; width: 130px; height: 130px; border-radius: 50%; border: 2px solid rgba(34, 211, 238, 0.5);
+                  background: radial-gradient(circle, rgba(34, 211, 238, 0.12), rgba(8, 15, 30, 0.4)); }
+    #stickKnop { position: absolute; left: 40px; top: 40px; width: 50px; height: 50px; border-radius: 50%; background: rgba(34, 211, 238, 0.55); box-shadow: 0 0 14px var(--cyaan); }
+    .tKnop { position: fixed; border-radius: 50%; border: 2px solid rgba(34, 211, 238, 0.55); background: rgba(8, 15, 30, 0.55); color: #fff;
+             font-size: 22px; display: flex; align-items: center; justify-content: center; user-select: none; -webkit-user-select: none; }
+    .tKnop:active, .tKnop.aan { background: rgba(34, 211, 238, 0.35); }
+    #tVuur { right: 26px; bottom: 34px; width: 92px; height: 92px; font-size: 34px; border-color: #ef4444; box-shadow: 0 0 16px rgba(239, 68, 68, 0.5); }
+    #tSpring { right: 130px; bottom: 30px; width: 60px; height: 60px; }
+    #tBuk { right: 130px; bottom: 100px; width: 52px; height: 52px; font-size: 18px; }
+    #tZicht { right: 40px; bottom: 140px; width: 46px; height: 46px; font-size: 18px; }
+    #tPauze { left: 50%; top: 64px; transform: translateX(-50%); width: 44px; height: 44px; font-size: 18px; }
+    body.touch { touch-action: none; }
+    body.touch #systeem, body.touch #graden, body.touch #helm, body.touch #scanlijnen { display: none !important; }
+    body.touch #info { top: 8px; left: 8px; padding: 6px 10px; }
+    body.touch #info .getal { font-size: 20px; }
+    body.touch #tijd { top: 8px; right: 8px; padding: 6px 10px; }
+    body.touch #tijd .getal { font-size: 18px; }
+    body.touch #leven { top: 92px; left: 8px; bottom: auto; width: 150px; padding: 6px 10px; }
+    body.touch #kompas { top: 8px; width: 200px; }
+    body.touch #radar { width: 86px; height: 86px; top: 112px; right: 10px; bottom: auto; }
+    body.touch #specials { bottom: 6px; display: grid; grid-template-columns: repeat(5, 44px); gap: 5px; }
+    body.touch .special { width: 44px; height: 44px; border-radius: 10px; }
+    body.touch .special .icoon { font-size: 18px; }
+    body.touch .special .toets, body.touch .special .naam { display: none; }
+    body.touch .special .sec { font-size: 15px; }
+    body.touch #buffs { top: 150px; }
+    body.touch #baasBalk { top: 46px; }
+    @media (max-height: 520px) {
+        #scherm h1 { font-size: 34px; }
+        #scherm .sub { font-size: 13px; margin: 2px 0 10px; }
+        #besteScore { margin: -4px 0 8px; font-size: 12px; }
+        .menu { gap: 6px; }
+        .menuKnop { padding: 8px 0; font-size: 13px; }
+        .menu .knop { padding: 10px 0; font-size: 16px; }
+        .tab h2 { font-size: 18px; margin-bottom: 6px; }
+        .tabInhoud { padding: 10px 14px; font-size: 14px; max-height: 52vh; }
+    }
+    #draaiMelding { position: fixed; inset: 0; z-index: 99; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+                    background: #020617; color: #fff; font-family: 'Orbitron'; font-size: 18px; letter-spacing: 2px; text-align: center; padding: 30px; }
+    #draaiMelding .ico { font-size: 64px; animation: draai 1.6s ease-in-out infinite; }
+    @keyframes draai { 50% { transform: rotate(90deg); } }
+    @media (orientation: portrait) { body.touch #draaiMelding { display: flex; } }
     .verborgen { display: none !important; }
 </style>
 </head>
@@ -205,6 +259,16 @@
 <div id="buffs"></div>
 <div id="popup"></div>
 <div id="bobPraat"></div>
+<div id="touchUI" class="verborgen">
+    <div id="kijkZone"></div>
+    <div id="stickZone"><div id="stickBasis"><div id="stickKnop"></div></div></div>
+    <div class="tKnop" id="tVuur"><svg width="46" height="46" viewBox="0 0 46 46" fill="none" stroke="#fecaca" stroke-width="3"><circle cx="23" cy="23" r="14"/><circle cx="23" cy="23" r="3" fill="#fecaca"/><path d="M23 2v10M23 34v10M2 23h10M34 23h10"/></svg></div>
+    <div class="tKnop" id="tSpring">⤒</div>
+    <div class="tKnop" id="tBuk">⤓</div>
+    <div class="tKnop" id="tZicht">👁</div>
+    <div class="tKnop" id="tPauze">⏸</div>
+</div>
+<div id="draaiMelding"><div class="ico">📱</div>Turn your phone sideways<br>to play Robot Arena</div>
 <div id="killFeed"></div>
 <div id="rood"></div>
 <div id="schildRand"></div>
@@ -220,6 +284,9 @@
     <div class="special" id="sp-schild"><div class="laad"></div><span class="icoon">🛡️</span><span class="toets">V</span><span class="naam">SHIELD</span></div>
     <div class="special" id="sp-dash"><div class="laad"></div><span class="icoon">💨</span><span class="toets">C</span><span class="naam">DASH</span></div>
     <div class="special" id="sp-ijs"><div class="laad"></div><span class="icoon">❄️</span><span class="toets">Z</span><span class="naam">ICE BEAM</span></div>
+    <div class="special" id="sp-bliksem"><div class="laad"></div><span class="icoon">⚡</span><span class="toets">X</span><span class="naam">CHAIN</span></div>
+    <div class="special" id="sp-orbitaal"><div class="laad"></div><span class="icoon">🛰️</span><span class="toets">B</span><span class="naam">ORBITAL</span></div>
+    <div class="special" id="sp-gat"><div class="laad"></div><span class="icoon">🌀</span><span class="toets">H</span><span class="naam">BLACK HOLE</span></div>
 </div>
 
 <div id="scherm">
@@ -273,7 +340,11 @@
         <div class="k"><kbd>V</kbd></div><div>🛡️ shield</div>
         <div class="k"><kbd>C</kbd></div><div>💨 dash</div>
         <div class="k"><kbd>Z</kbd></div><div>❄️ ice beam</div>
+        <div class="k"><kbd>X</kbd></div><div>⚡ chain lightning</div>
+        <div class="k"><kbd>B</kbd></div><div>🛰️ orbital strike</div>
+        <div class="k"><kbd>H</kbd></div><div>🌀 black hole</div>
         <div class="k"><kbd>T</kbd></div><div>👁️ first / third person</div>
+        <div class="k"><kbd>📱</kbd></div><div>phone: joystick left, drag right to look</div>
         <div class="k"><kbd>ESC</kbd></div><div>pause</div>
     </div>
     <button class="terug" data-tab="menu">◀ BACK</button>
@@ -298,6 +369,9 @@
             <div class="kaartje"><div class="ico">🛡️</div><div><b>SHIELD • V</b><span>5 seconds of no damage at all.</span></div></div>
             <div class="kaartje"><div class="ico">💨</div><div><b>DASH • C</b><span>Zoom forward to dodge bullets.</span></div></div>
             <div class="kaartje"><div class="ico">❄️</div><div><b>ICE BEAM • Z</b><span>Freezes robots in front of you for 3 seconds.</span></div></div>
+            <div class="kaartje"><div class="ico">⚡</div><div><b>CHAIN LIGHTNING • X</b><span>A lightning bolt that jumps from robot to robot (up to 5).</span></div></div>
+            <div class="kaartje"><div class="ico">🛰️</div><div><b>ORBITAL STRIKE • B</b><span>Mark a spot... a laser from space blasts it a second later.</span></div></div>
+            <div class="kaartje"><div class="ico">🌀</div><div><b>BLACK HOLE • H</b><span>Sucks robots in, then implodes. BOOM.</span></div></div>
             <div class="kaartje"><div class="ico">🎁</div><div><b>POWER-UPS</b><span>Robots drop ❤️ health, ⚡ rapid fire, 💥 double damage and 🔋 recharge.</span></div></div>
         </div>
         <button class="terug" data-tab="menu">◀ BACK</button>
@@ -364,7 +438,13 @@ const ROBOT_SOORTEN = {
 const PORTALEN = [[-11, -11], [11, -11], [-12, 0], [12, 0], [0, -12]];
 // 🎨 design
 const GLOED = 1.1;               // hoe sterk alles gloeit (0 = geen gloed)
-const SCHADUWEN = true;          // echte schaduwen aan/uit
+const SCHADUWEN = true;          // echte schaduwen aan/uit (op een telefoon staan ze altijd uit, voor snelheid)
+const BLIKSEM_OPLADEN = 7;
+const ORBITAAL_OPLADEN = 14;
+const ZWARTGAT_OPLADEN = 16;
+// 📱 is dit een telefoon of tablet? (een vinger in plaats van een muis)
+const TOUCH = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+if (TOUCH) document.body.classList.add('touch');
 let versus = null;               // 🌐 online versus (wordt gevuld door online.js)
 
 // =====================================================================
@@ -380,8 +460,8 @@ scene.add(camera);   // de camera zit in de scène, zodat we er een wapen aan ku
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.shadowMap.enabled = SCHADUWEN;
+renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.5 : 2));   // telefoon: iets minder pixels = soepeler
+renderer.shadowMap.enabled = SCHADUWEN && !TOUCH;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.prepend(renderer.domElement);
 
@@ -397,7 +477,7 @@ if (THREE.EffectComposer && THREE.UnrealBloomPass && GLOED > 0) {
 scene.add(new THREE.HemisphereLight('#7dd3fc', '#0f172a', 0.55));
 const zon = new THREE.DirectionalLight('#e0f2fe', 0.9);
 zon.position.set(12, 25, 8);
-zon.castShadow = SCHADUWEN;
+zon.castShadow = SCHADUWEN && !TOUCH;
 zon.shadow.mapSize.set(2048, 2048);
 Object.assign(zon.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 70 });
 scene.add(zon);
@@ -894,7 +974,8 @@ function geluid(soort) {
             laser: ['square', 880, 220, 0.12, 0.08], raak: ['triangle', 1200, 1600, 0.06, 0.1],
             raket: ['sawtooth', 160, 60, 0.35, 0.12], megalaser: ['sawtooth', 300, 1200, 0.4, 0.12], spring: ['sine', 300, 600, 0.15, 0.1],
             vijandschot: ['square', 420, 160, 0.15, 0.04], auw: ['sawtooth', 220, 80, 0.25, 0.15],
-            powerup: ['triangle', 500, 1500, 0.25, 0.12], golf: ['sine', 400, 900, 0.5, 0.12]
+            powerup: ['triangle', 500, 1500, 0.25, 0.12], golf: ['sine', 400, 900, 0.5, 0.12],
+            bliksem: ['sawtooth', 1800, 200, 0.3, 0.1], orbitaal: ['sine', 900, 1400, 1.1, 0.08], zwartgat: ['sine', 120, 40, 1.2, 0.2], klaar: ['triangle', 900, 1300, 0.08, 0.05]
         }[soort];
         if (!instellingen) return;
         const [vorm, van, naar, duur, hard] = instellingen;
@@ -919,7 +1000,29 @@ addEventListener('keyup', e => { toetsen[e.code] = false; });
 let draaiing = 0, kanteling = 0;
 const scherm = document.getElementById('scherm');
 let spelBezig = false, gestart = false, gewonnen = false;
-document.getElementById('startKnop').addEventListener('click', e => { e.stopPropagation(); renderer.domElement.requestPointerLock(); });
+// ▶ spelen: op de computer zetten we de muis vast, op een telefoon tonen we de aanraak-knoppen
+function startSpelen() {
+    if (!TOUCH) { renderer.domElement.requestPointerLock(); return; }
+    spelBezig = true;
+    if (!gestart) begin();
+    scherm.classList.add('verborgen');
+    document.getElementById('touchUI').classList.remove('verborgen');
+    try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); } catch (e) { /* */ }
+}
+function stopSpelen() {
+    if (!TOUCH) { document.exitPointerLock(); return; }
+    spelBezig = false;
+    muisIngedrukt = false;
+    document.getElementById('touchUI').classList.add('verborgen');
+}
+function pauze() {   // ⏸ (telefoon): terug naar het menu
+    stopSpelen();
+    if (gewonnen || dood) return;
+    scherm.classList.remove('verborgen');
+    toonTab('menu');
+    document.getElementById('startKnop').textContent = '▶ RESUME';
+}
+document.getElementById('startKnop').addEventListener('click', e => { e.stopPropagation(); startSpelen(); });
 // 🗂️ TABBLADEN: één tab tegelijk zichtbaar (het menu is ook een "tab")
 function toonTab(naam) {
     ['menu', 'online', 'controls', 'enemies', 'attacks'].forEach(t => document.getElementById('tab-' + t).classList.toggle('verborgen', t !== naam));
@@ -960,6 +1063,48 @@ document.addEventListener('mousemove', e => {
 });
 
 // =====================================================================
+// 📱 AANRAKEN: joystick (links), kijken (rechts slepen) en knoppen
+// =====================================================================
+const stick = { x: 0, y: 0, id: null };   // stick.x = opzij, stick.y = vooruit/achteruit (-1 tot 1)
+let kijkVinger = null, touchBukt = false;
+if (TOUCH) {
+    const basis = document.getElementById('stickBasis'), knop = document.getElementById('stickKnop');
+    const zone = document.getElementById('stickZone');
+    const zetStick = t => {
+        const r = basis.getBoundingClientRect();
+        let dx = t.clientX - (r.left + r.width / 2), dy = t.clientY - (r.top + r.height / 2);
+        const d = Math.hypot(dx, dy), max = r.width / 2;
+        if (d > max) { dx *= max / d; dy *= max / d; }   // niet verder dan de rand
+        stick.x = dx / max; stick.y = dy / max;
+        knop.style.transform = `translate(${dx}px, ${dy}px)`;
+    };
+    zone.addEventListener('touchstart', e => { e.preventDefault(); const t = e.changedTouches[0]; stick.id = t.identifier; zetStick(t); });
+    zone.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === stick.id) zetStick(t); });
+    const losStick = e => { for (const t of e.changedTouches) if (t.identifier === stick.id) { stick.id = null; stick.x = 0; stick.y = 0; knop.style.transform = ''; } };
+    zone.addEventListener('touchend', losStick); zone.addEventListener('touchcancel', losStick);
+    // rechts slepen = rondkijken
+    const kijk = document.getElementById('kijkZone');
+    kijk.addEventListener('touchstart', e => { e.preventDefault(); const t = e.changedTouches[0]; kijkVinger = { id: t.identifier, x: t.clientX, y: t.clientY }; });
+    kijk.addEventListener('touchmove', e => {
+        e.preventDefault();
+        for (const t of e.changedTouches) if (kijkVinger && t.identifier === kijkVinger.id) {
+            draaiing -= (t.clientX - kijkVinger.x) * 0.006;
+            kanteling = Math.max(-1.3, Math.min(1.3, kanteling - (t.clientY - kijkVinger.y) * 0.006));
+            kijkVinger.x = t.clientX; kijkVinger.y = t.clientY;
+        }
+    });
+    kijk.addEventListener('touchend', () => { kijkVinger = null; });
+    // knoppen
+    const vuur = document.getElementById('tVuur');
+    vuur.addEventListener('touchstart', e => { e.preventDefault(); muisIngedrukt = true; if (vuurTimer <= 0) { schieten(); vuurTimer = VUUR_SNELHEID; } });
+    vuur.addEventListener('touchend', e => { e.preventDefault(); muisIngedrukt = false; });
+    document.getElementById('tSpring').addEventListener('touchstart', e => { e.preventDefault(); springen(); });
+    document.getElementById('tBuk').addEventListener('touchstart', e => { e.preventDefault(); touchBukt = !touchBukt; e.currentTarget.classList.toggle('aan', touchBukt); });
+    document.getElementById('tZicht').addEventListener('touchstart', e => { e.preventDefault(); dispatchEvent(new KeyboardEvent('keydown', { code: DERDE_PERSOON_TOETS })); });
+    document.getElementById('tPauze').addEventListener('touchstart', e => { e.preventDefault(); pauze(); });
+}
+
+// =====================================================================
 // 🔫 SCHIETEN
 // =====================================================================
 const straal = new THREE.Raycaster();
@@ -980,7 +1125,9 @@ function loopPunt(kant = 1) {   // waar de laser uit je kanon komt (kant 1 = rec
 
 function laserStraal(start, eind, kleur, dikte, tijd) {
     const lengte = start.distanceTo(eind);
-    const buis = new THREE.Mesh(new THREE.CylinderGeometry(dikte, dikte, lengte, 8, 1, true), new THREE.MeshBasicMaterial({ color: kleur, transparent: true, opacity: 0.9 }));
+    // "additive" = de kleur wordt bij het licht erachter OPGETELD: zo gloeit een laser echt, net als in grote games
+    const buis = new THREE.Mesh(new THREE.CylinderGeometry(dikte, dikte, lengte, 8, 1, true),
+        new THREE.MeshBasicMaterial({ color: kleur, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
     buis.position.copy(start).lerp(eind, 0.5);
     buis.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), eind.clone().sub(start).normalize());
     scene.add(buis);
@@ -1094,10 +1241,18 @@ function ontplof(robot) {
 
 // een felle bol + lichtflits (bij ontploffingen en raketten)
 function ontploffingsEffect(plek, grootte, kleur) {
-    const bol = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 20), new THREE.MeshBasicMaterial({ color: kleur, transparent: true, opacity: 0.85 }));
+    const bol = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 20), new THREE.MeshBasicMaterial({ color: kleur, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
     bol.position.copy(plek);
     scene.add(bol);
     ringen.push({ mesh: bol, groei: grootte, tijd: 0.35, max: 0.35 });
+    // een witte kern en een schokgolf-ring over de grond
+    const kern = new THREE.Mesh(new THREE.SphereGeometry(0.6, 12, 12), new THREE.MeshBasicMaterial({ color: '#fff7ed', transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false }));
+    kern.position.copy(plek); scene.add(kern);
+    ringen.push({ mesh: kern, groei: grootte * 0.5, tijd: 0.18, max: 0.18 });
+    const grondRing = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 48), new THREE.MeshBasicMaterial({ color: kleur, transparent: true, opacity: 0.9, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+    grondRing.rotation.x = -Math.PI / 2; grondRing.position.set(plek.x, 0.06, plek.z); scene.add(grondRing);
+    ringen.push({ mesh: grondRing, groei: grootte * 1.6, tijd: 0.45, max: 0.45 });
+    if (plek.distanceTo(camera.position) < 16) fovSchok = Math.max(fovSchok, 4 * grootte / 4);   // 📸 de camera "schrikt" even
     const licht = new THREE.PointLight(kleur, 6, 14);
     licht.position.copy(plek);
     scene.add(licht);
@@ -1107,7 +1262,11 @@ function ontploffingsEffect(plek, grootte, kleur) {
 // =====================================================================
 // 💥 SPECIAL ATTACKS: elk heeft een oplaad-timer. Pas bij 0 mag je hem weer gebruiken.
 // =====================================================================
-const opladen = { raket: 0, schok: 0, laser: 0, granaat: 0, schild: 0, dash: 0, ijs: 0 };
+const opladen = { raket: 0, schok: 0, laser: 0, granaat: 0, schild: 0, dash: 0, ijs: 0, bliksem: 0, orbitaal: 0, gat: 0 };
+const OPLAAD_TIJDEN = { raket: RAKET_OPLADEN, schok: SCHOKGOLF_OPLADEN, laser: MEGALASER_OPLADEN, granaat: GRANAAT_OPLADEN, schild: SCHILD_OPLADEN,
+                        dash: DASH_OPLADEN, ijs: IJS_OPLADEN, bliksem: BLIKSEM_OPLADEN, orbitaal: ORBITAAL_OPLADEN, gat: ZWARTGAT_OPLADEN };
+const orbitaleAanvallen = [], zwarteGaten = [];
+let fovSchok = 0;   // 📸 hoeveel graden de camera even "uitzoomt" bij een zware klap
 const granaten = [];
 let schildTijd = 0, dashTijd = 0;
 const raketten = [];
@@ -1121,6 +1280,9 @@ addEventListener('keydown', e => {
     if (e.code === 'KeyV') schild();
     if (e.code === 'KeyC') dash();
     if (e.code === 'KeyZ') ijsstraal();
+    if (e.code === 'KeyX') kettingBliksem();
+    if (e.code === 'KeyB') orbitaleAanval();
+    if (e.code === 'KeyH') zwartGat();
     if (e.code === SPRING_TOETS) { e.preventDefault(); springen(); }
     if (e.code === 'Tab') e.preventDefault();
 });
@@ -1176,6 +1338,7 @@ function megaLaser() {
     if (opladen.laser > 0) return;
     opladen.laser = MEGALASER_OPLADEN;
     terugslagAlles(2);
+    fovSchok = Math.max(fovSchok, 5);
     geluid('megalaser');
     straal.setFromCamera(new THREE.Vector2(0, 0), camera);
     const geraakt = new Set();   // een Set = een lijst waar elk ding maar één keer in kan
@@ -1237,7 +1400,7 @@ function gameOver() {
             </div>
             <button class="knop" onclick="location.reload()">↻ PLAY AGAIN</button>`;
         scherm.classList.remove('verborgen');
-        document.exitPointerLock();
+        stopSpelen();
     }, 700);
 }
 
@@ -1404,8 +1567,109 @@ function ijsstraal() {
     kogels.push({ mesh: kegel, tijd: 0.4, max: 0.4 });
 }
 
+// 👆 special attacks ook door op de kaartjes te klikken/tikken (handig op een telefoon!)
+const AANVAL_FUNCTIES = { raket: () => vuurRaket(), schok: () => schokgolf(), laser: () => megaLaser(), granaat: () => gooiGranaat(), schild: () => schild(),
+    dash: () => dash(), ijs: () => ijsstraal(), bliksem: () => kettingBliksem(), orbitaal: () => orbitaleAanval(), gat: () => zwartGat() };
+Object.keys(AANVAL_FUNCTIES).forEach(naam => {
+    const kaart = document.getElementById('sp-' + naam);
+    kaart.insertAdjacentHTML('beforeend', '<div class="klok"></div><div class="sec"></div>');
+    const doe = e => { e.preventDefault(); e.stopPropagation(); if (spelBezig && !dood) AANVAL_FUNCTIES[naam](); };
+    kaart.addEventListener('touchstart', doe);
+    kaart.addEventListener('mousedown', doe);
+});
+
+/** Waar richt je op? (de vloer of een container), maximaal `max` meter ver */
+function richtPunt(max = 30) {
+    straal.setFromCamera(new THREE.Vector2(0, 0), camera);
+    const hit = straal.intersectObjects([vloer, ...kisten], true)[0];
+    const p = hit && hit.distance < max ? hit.point.clone() : straal.ray.at(Math.min(max, 18), new THREE.Vector3());
+    p.x = Math.max(-half + 1, Math.min(half - 1, p.x)); p.z = Math.max(-half + 1, Math.min(half - 1, p.z)); p.y = 0;
+    return p;
+}
+
+/** Een zigzag-bliksem van a naar b (stukjes laser die een beetje opzij springen). */
+function bliksemStraal(a, b) {
+    const stukjes = 7;
+    let vorige = a.clone();
+    for (let i = 1; i <= stukjes; i++) {
+        const volgende = a.clone().lerp(b, i / stukjes);
+        if (i < stukjes) volgende.add(new THREE.Vector3((Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6));
+        laserStraal(vorige, volgende, '#a5f3fc', 0.06, 0.22);
+        laserStraal(vorige, volgende, '#ffffff', 0.02, 0.22);
+        vorige = volgende;
+    }
+}
+
+// ⚡ CHAIN LIGHTNING: raakt de robot het dichtst bij je vizier, en springt dan door naar maximaal 4 andere
+function kettingBliksem() {
+    if (opladen.bliksem > 0) return;
+    const vooruit = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+    const doelen = [...vijanden.map(v => ({ v, plek: v.position.clone().add(new THREE.Vector3(0, 1.2 * v.userData.soort.schaal, 0)) })),
+                    ...(versus ? Object.entries(spelers).filter(([, sp]) => sp.model.visible).map(([id, sp]) => ({ id, plek: sp.model.position.clone().add(new THREE.Vector3(0, 1.1, 0)) })) : [])];
+    let eerste = null, besteHoek = 0.88;
+    doelen.forEach(d => {
+        const naar = d.plek.clone().sub(camera.position);
+        if (naar.length() > 26) return;
+        const hoek = vooruit.dot(naar.normalize());
+        if (hoek > besteHoek) { besteHoek = hoek; eerste = d; }
+    });
+    if (!eerste) { toonPopup('⚡ NO TARGET', '#a5f3fc'); return; }
+    opladen.bliksem = BLIKSEM_OPLADEN;
+    geluid('bliksem');
+    fovSchok = Math.max(fovSchok, 3);
+    const geraakt = [eerste];
+    let van = loopPunt(1), huidig = eerste;
+    bliksemStraal(van, huidig.plek);
+    for (let i = 0; i < 4; i++) {
+        const volgende = doelen.filter(d => !geraakt.includes(d)).sort((a, b) => a.plek.distanceTo(huidig.plek) - b.plek.distanceTo(huidig.plek))[0];
+        if (!volgende || volgende.plek.distanceTo(huidig.plek) > 9) break;
+        bliksemStraal(huidig.plek, volgende.plek);
+        geraakt.push(volgende); huidig = volgende;
+    }
+    geraakt.forEach(d => {
+        vonken(d.plek, '#a5f3fc', 12, 5);
+        if (d.v) raakRobot(d.v, 2);
+        if (d.id) stuur('raak', { to: d.id, dmg: 25 });
+    });
+    const licht = new THREE.PointLight('#a5f3fc', 5, 16); licht.position.copy(eerste.plek); scene.add(licht); lichten.push({ licht, tijd: 0.3, max: 0.3 });
+}
+
+// 🛰️ ORBITAL STRIKE: markeer een plek, en na 1,2 seconde komt er een laser uit de ruimte
+function orbitaleAanval() {
+    if (opladen.orbitaal > 0) return;
+    opladen.orbitaal = ORBITAAL_OPLADEN;
+    const plek = richtPunt(32);
+    const markering = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.RingGeometry(5.6, 6, 64), new THREE.MeshBasicMaterial({ color: '#ef4444', transparent: true, opacity: 0.8, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const kruis = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.5, 4), ring.material);
+    [ring, kruis].forEach(m => { m.rotation.x = -Math.PI / 2; markering.add(m); });
+    markering.position.set(plek.x, 0.08, plek.z);
+    scene.add(markering);
+    orbitaleAanvallen.push({ plek, markering, ring, tijd: 1.2 });
+    geluid('orbitaal');
+    toonPopup('🛰️ ORBITAL STRIKE INCOMING', '#fca5a5');
+}
+
+// 🌀 BLACK HOLE: zuigt robots naar zich toe en implodeert na 3 seconden
+function zwartGat() {
+    if (opladen.gat > 0) return;
+    opladen.gat = ZWARTGAT_OPLADEN;
+    const plek = richtPunt(20);
+    plek.y = 1.4;
+    const groep = new THREE.Group();
+    groep.add(new THREE.Mesh(new THREE.SphereGeometry(0.7, 24, 24), new THREE.MeshBasicMaterial({ color: '#000000' })));
+    const schijf = new THREE.Mesh(new THREE.RingGeometry(0.8, 2.4, 64), new THREE.MeshBasicMaterial({ color: '#a855f7', transparent: true, opacity: 0.75, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+    schijf.rotation.x = -Math.PI / 2 + 0.35;
+    groep.add(schijf);
+    const licht = new THREE.PointLight('#a855f7', 3, 12); groep.add(licht);
+    groep.position.copy(plek);
+    scene.add(groep);
+    zwarteGaten.push({ plek, groep, schijf, tijd: 3 });
+    geluid('zwartgat');
+}
+
 let valSnelheid = 0, ooghoogte = 1.6;
-const bukt = () => toetsen[BUKKEN_TOETS] || (BUKKEN_TOETS === 'ShiftLeft' && toetsen['ShiftRight']);
+const bukt = () => toetsen[BUKKEN_TOETS] || (BUKKEN_TOETS === 'ShiftLeft' && toetsen['ShiftRight']) || touchBukt;
 function springen() {
     if (camera.position.y > ooghoogte + 0.01 || bukt()) return;   // niet springen in de lucht of tijdens bukken
     valSnelheid = SPRING_KRACHT;
@@ -1480,7 +1744,7 @@ function winnen() {
                 </div>
                 <button class="knop" onclick="location.reload()">↻ PLAY AGAIN</button>`;
             scherm.classList.remove('verborgen');
-            document.exitPointerLock();
+            stopSpelen();
         }, 900);
     }
 }
@@ -1505,8 +1769,9 @@ function gameLoop() {
     }
 
     if (spelBezig && !dood && !(versus && versusBevroren())) {   // ❄️ bevroren in versus = niet lopen
-        const vooruit = (toetsen['KeyW'] || toetsen['ArrowUp'] ? 1 : 0) - (toetsen['KeyS'] || toetsen['ArrowDown'] ? 1 : 0);
-        const opzij = (toetsen['KeyD'] || toetsen['ArrowRight'] ? 1 : 0) - (toetsen['KeyA'] || toetsen['ArrowLeft'] ? 1 : 0);
+        // toetsen (W A S D / pijltjes) of de joystick op je telefoon (stick)
+        const vooruit = Math.max(-1, Math.min(1, (toetsen['KeyW'] || toetsen['ArrowUp'] ? 1 : 0) - (toetsen['KeyS'] || toetsen['ArrowDown'] ? 1 : 0) - stick.y));
+        const opzij = Math.max(-1, Math.min(1, (toetsen['KeyD'] || toetsen['ArrowRight'] ? 1 : 0) - (toetsen['KeyA'] || toetsen['ArrowLeft'] ? 1 : 0) + stick.x));
         const snelheid = LOOP_SNELHEID * (bukt() ? 0.5 : toetsen[SPRINT_TOETS] ? SPRINT : 1);   // bukken = langzamer, sprinten = sneller
         camera.position.x += (-Math.sin(draaiing) * vooruit + Math.cos(draaiing) * opzij) * snelheid * dt;
         camera.position.z += (-Math.cos(draaiing) * vooruit - Math.sin(draaiing) * opzij) * snelheid * dt;
@@ -1644,13 +1909,67 @@ function gameLoop() {
     }
 
     // ⏳ special attacks opladen
-    [['raket', RAKET_OPLADEN], ['schok', SCHOKGOLF_OPLADEN], ['laser', MEGALASER_OPLADEN], ['granaat', GRANAAT_OPLADEN],
-     ['schild', SCHILD_OPLADEN], ['dash', DASH_OPLADEN], ['ijs', IJS_OPLADEN]].forEach(([naam, totaal]) => {
+    Object.entries(OPLAAD_TIJDEN).forEach(([naam, totaal]) => {
+        const was = opladen[naam];
         opladen[naam] = Math.max(0, opladen[naam] - dt);
         const knop = document.getElementById('sp-' + naam);
-        knop.querySelector('.laad').style.height = `${(1 - opladen[naam] / totaal) * 100}%`;
+        const deel = opladen[naam] / totaal;   // 1 = net gebruikt, 0 = klaar
+        knop.querySelector('.laad').style.height = `${(1 - deel) * 100}%`;
+        // ronde klok: een donker taartstuk dat steeds kleiner wordt
+        knop.querySelector('.klok').style.background = deel > 0 ? `conic-gradient(rgba(2, 6, 23, 0.72) ${deel * 360}deg, transparent 0)` : 'none';
+        knop.querySelector('.sec').textContent = opladen[naam] > 0 ? Math.ceil(opladen[naam]) : '';
         knop.classList.toggle('klaar', opladen[naam] === 0);
+        if (was > 0 && opladen[naam] === 0 && gestart) {   // net weer klaar: even oplichten
+            knop.classList.remove('pulse'); void knop.offsetWidth; knop.classList.add('pulse');
+            geluid('klaar');
+        }
     });
+    // 🛰️ orbital strikes: de markering pulseert, en dan... BOEM uit de ruimte
+    for (let i = orbitaleAanvallen.length - 1; i >= 0; i--) {
+        const o = orbitaleAanvallen[i];
+        o.tijd -= dt;
+        o.ring.material.opacity = 0.4 + Math.abs(Math.sin(tijd * 14)) * 0.5;
+        o.markering.rotation.y += dt * 3;
+        if (o.tijd <= 0) {
+            scene.remove(o.markering);
+            orbitaleAanvallen.splice(i, 1);
+            laserStraal(new THREE.Vector3(o.plek.x, 60, o.plek.z), o.plek.clone(), '#ef4444', 1.4, 0.5);
+            laserStraal(new THREE.Vector3(o.plek.x, 60, o.plek.z), o.plek.clone(), '#fff1f2', 0.5, 0.5);
+            ontploffing(new THREE.Vector3(o.plek.x, 0.6, o.plek.z), 6, 5);
+            vonken(new THREE.Vector3(o.plek.x, 0.5, o.plek.z), '#fca5a5', 40, 12);
+            schud = Math.max(schud, 0.6);
+            fovSchok = Math.max(fovSchok, 8);
+        }
+    }
+    // 🌀 zwarte gaten: robots worden naar binnen gezogen, en dan implodeert het
+    for (let i = zwarteGaten.length - 1; i >= 0; i--) {
+        const g = zwarteGaten[i];
+        g.tijd -= dt;
+        g.schijf.rotation.z += dt * 6;
+        g.groep.scale.setScalar(g.tijd > 0.3 ? 1 + Math.sin(tijd * 8) * 0.05 : g.tijd / 0.3);
+        if (spelBezig) vijanden.forEach(v => {
+            const dx = g.plek.x - v.position.x, dz = g.plek.z - v.position.z, d = Math.hypot(dx, dz);
+            if (d < 10 && d > 0.6) {
+                const kracht = (v.userData.soort.naam === 'Mega Boss' ? 1.5 : 6) * dt;   // de baas is te zwaar om goed op te zuigen
+                v.position.x += (dx / d) * kracht; v.position.z += (dz / d) * kracht;
+            }
+        });
+        if (Math.random() < 0.6) vonken(g.plek.clone().add(new THREE.Vector3((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 6)), '#c084fc', 1, 0.5);
+        if (g.tijd <= 0) {
+            scene.remove(g.groep);
+            zwarteGaten.splice(i, 1);
+            ontploffing(g.plek.clone(), 5, 4);
+            ontploffingsEffect(g.plek.clone(), 4, '#a855f7');
+            fovSchok = Math.max(fovSchok, 6);
+        }
+    }
+    // 📸 FOV-schok: bij een zware klap zoomt de camera heel even uit, en veert terug
+    if (fovSchok > 0.01 || camera.fov !== 72) {
+        fovSchok *= Math.pow(0.02, dt);
+        if (fovSchok < 0.01) fovSchok = 0;
+        camera.fov = 72 + fovSchok;
+        camera.updateProjectionMatrix();
+    }
 
     // 🚀 raketten vliegen (met een rookspoor) en ontploffen als ze iets raken
     for (let i = raketten.length - 1; i >= 0; i--) {

@@ -178,7 +178,7 @@ function startVersus() {
     Object.entries(laatsteSpelers).forEach(([id, s]) => { if (id !== mijnId) spelerBijwerken(id, s); });
     toonBanner('⚔ VERSUS ⚔', `FIRST TO ${VERSUS_KILLS} KILLS WINS`);
     scorebord();
-    renderer.domElement.requestPointerLock();
+    startSpelen();
 }
 
 // een andere speler: een robot in zijn kleur, met een onzichtbaar "raak-blok" om op te schieten
@@ -352,7 +352,7 @@ function eindScherm(winnaar, reden = '') {
             </div>
             <button class="knop" onclick="location.reload()">↻ MENU</button>`;
         scherm.classList.remove('verborgen');
-        document.exitPointerLock();
+        stopSpelen();
         if (isHost) setTimeout(() => kamerRef && kamerRef.remove().catch(() => {}), 15000);   // de kamer opruimen
     }, 800);
 }
