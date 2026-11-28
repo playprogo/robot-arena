@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Robot Arena</title>
+<style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #0f172a; font-family: system-ui, sans-serif; }
+    /* het vizier in het midden van het scherm */
+    #vizier { position: fixed; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; pointer-events: none; }
+    #vizier::before, #vizier::after { content: ''; position: absolute; background: #fde047; }
+    #vizier::before { left: 10px; top: 0; width: 2px; height: 22px; }
+    #vizier::after { top: 10px; left: 0; width: 22px; height: 2px; }
+    #info { position: fixed; top: 12px; left: 12px; color: #f8fafc; font-weight: 800; font-size: 20px; text-shadow: 0 2px 4px #000; }
+    #scherm { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+              background: rgba(15, 23, 42, 0.85); color: #f8fafc; text-align: center; cursor: pointer; }
+    #scherm h1 { font-size: 48px; margin: 0 0 10px; color: #fde047; }
+    #scherm p { font-size: 18px; margin: 4px; }
+    #scherm table { margin: 10px auto; border-collapse: collapse; font-size: 16px; }
+    #scherm td { padding: 3px 12px; text-align: left; }
+    #scherm td:first-child { color: #fde047; font-weight: 800; text-align: right; }
+    /* de special attacks onderin: een balkje dat vol loopt = opgeladen */
+    #specials { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; }
+    .special { width: 74px; height: 66px; border-radius: 12px; background: #1e293b; border: 2px solid #475569; color: #f8fafc;
+               display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; position: relative; overflow: hidden; }
+    .special .icoon { font-size: 24px; }
+    .special .laad { position: absolute; left: 0; bottom: 0; height: 5px; background: #22c55e; }
+    .special.klaar { border-color: #22c55e; box-shadow: 0 0 12px #22c55e88; }
+</style>
+</head>
+<body>
+<div id="vizier"></div>
+<div id="info">🤖 Robots: 3</div>
+<div id="specials">
+    <div class="special" id="sp-raket"><span class="icoon">🚀</span>E<div class="laad"></div></div>
+    <div class="special" id="sp-schok"><span class="icoon">⚡</span>Q<div class="laad"></div></div>
+    <div class="special" id="sp-laser"><span class="icoon">🔴</span>F<div class="laad"></div></div>
+</div>
+<div id="scherm">
+    <h1>🤖 ROBOT ARENA</h1>
+    <p>Versla alle vijandige robots!</p>
+    <table>
+        <tr><td>🖱️ Muis</td><td>rondkijken</td></tr>
+        <tr><td>W A S D / ⬆️⬇️⬅️➡️</td><td>lopen</td></tr>
+        <tr><td>Spatie</td><td>springen 🦘</td></tr>
+        <tr><td>Shift</td><td>sprinten 🏃</td></tr>
+        <tr><td>Klik</td><td>laser schieten</td></tr>
+        <tr><td>E / rechtermuisknop</td><td>🚀 raket (ontploft!)</td></tr>
+        <tr><td>Q</td><td>⚡ schokgolf om je heen</td></tr>
+        <tr><td>F</td><td>🔴 mega laser (door alles heen)</td></tr>
+        <tr><td>Esc</td><td>pauze</td></tr>
+    </table>
+    <p><strong>Klik om te beginnen</strong></p>
+</div>
+
+<!-- Three.js: het hulpmiddel dat 3D tekent -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// =====================================================================
+// 🎛️ INSTELLINGEN: verander deze getallen om het spel anders te maken!
+// =====================================================================
+const LOOP_SNELHEID = 8;        // hoe snel jouw robot loopt
+const AANTAL_VIJANDEN = 3;      // hoeveel vijandige robots er zijn
+const VIJAND_LEVENS = 3;        // hoe vaak je een robot moet raken
+const ARENA_GROOTTE = 30;       // hoe groot de arena is
+const MUIS_GEVOELIGHEID = 0.004; // hoe snel je rondkijkt met de muis (hoger = sneller)
+const SPRINT = 1.7;             // hoeveel sneller je loopt met Shift
+const SPRING_KRACHT = 7;        // hoe hoog je springt
+// special attacks: hoeveel seconden opladen
+const RAKET_OPLADEN = 3;
+const SCHOKGOLF_OPLADEN = 6;
+const MEGALASER_OPLADEN = 5;
+
+// =====================================================================
+// 🎬 DE 3D-WERELD: een scène (de wereld), een camera (jouw ogen) en een renderer (die tekent)
+// =====================================================================
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#1e293b');
+scene.fog = new THREE.Fog('#1e293b', 20, 60);   // mist in de verte, dat ziet er mooi uit
+
+// de camera = de ogen van jouw robot. 75 = hoe breed je kijkt.
+const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 200);
+camera.position.set(0, 1.6, 12);   // x = links/rechts, y = hoogte, z = voor/achter
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+// licht: zonder licht is alles zwart!
+scene.add(new THREE.HemisphereLight('#ffffff', '#475569', 1.1));
+const zon = new THREE.DirectionalLight('#ffffff', 0.8);
+zon.position.set(10, 20, 5);
+scene.add(zon);
+
+// =====================================================================
+// 🏟️ DE ARENA: vloer, muren en kisten (allemaal "meshes" = vorm + materiaal)
+// =====================================================================
+const vloer = new THREE.Mesh(
+    new THREE.PlaneGeometry(ARENA_GROOTTE, ARENA_GROOTTE, 30, 30),
+    new THREE.MeshStandardMaterial({ color: '#334155', wireframe: false })
+);
+vloer.rotation.x = -Math.PI / 2;   // een vlak staat rechtop, dus we leggen hem plat
+scene.add(vloer);
+// lijntjes op de vloer, zodat je ziet dat je beweegt
+const raster = new THREE.GridHelper(ARENA_GROOTTE, 30, '#38bdf8', '#475569');
+raster.position.y = 0.01;
+scene.add(raster);
+
+// 4 muren rondom
+const half = ARENA_GROOTTE / 2;
+[[0, -half, ARENA_GROOTTE, 1], [0, half, ARENA_GROOTTE, 1], [-half, 0, 1, ARENA_GROOTTE], [half, 0, 1, ARENA_GROOTTE]].forEach(([x, z, w, d]) => {
+    const muur = new THREE.Mesh(new THREE.BoxGeometry(w, 3, d), new THREE.MeshStandardMaterial({ color: '#64748b' }));
+    muur.position.set(x, 1.5, z);
+    scene.add(muur);
+});
+
+// een paar kisten om achter te schuilen
+const kisten = [];
+[[-6, -4], [5, -7], [-3, 4], [7, 3], [0, -10]].forEach(([x, z]) => {
+    const kist = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshStandardMaterial({ color: '#a16207' }));
+    kist.position.set(x, 1, z);
+    scene.add(kist);
+    kisten.push(kist);
+});
+
+// =====================================================================
+// 🤖 VIJANDIGE ROBOTS: gemaakt van blokken (lijf, hoofd, rode ogen)
+// =====================================================================
+const vijanden = [];   // een lijst met alle robots
+
+function maakRobot(x, z) {
+    const robot = new THREE.Group();   // een groep = meerdere vormen die samen bewegen
+    const metaal = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.2, roughness: 0.5 });   // lichtgrijs metaal
+    const lijf = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.4, 0.8), metaal);
+    lijf.position.y = 1.1;
+    const hoofd = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.6, 0.7), metaal);
+    hoofd.position.y = 2.1;
+    const oogMateriaal = new THREE.MeshBasicMaterial({ color: '#ef4444' });   // "Basic" = gloeit, licht maakt niet uit
+    const oog1 = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.1, 0.05), oogMateriaal);
+    oog1.position.set(-0.18, 2.15, 0.36);
+    const oog2 = oog1.clone();
+    oog2.position.x = 0.18;
+    const been1 = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.5, 0.3), metaal);
+    been1.position.set(-0.3, 0.25, 0);
+    const been2 = been1.clone();
+    been2.position.x = 0.3;
+    robot.add(lijf, hoofd, oog1, oog2, been1, been2);
+    robot.position.set(x, 0, z);
+    robot.userData = { levens: VIJAND_LEVENS, flits: 0, metaal };   // userData = een doosje met eigen info
+    scene.add(robot);
+    vijanden.push(robot);
+}
+
+// zet de robots op een willekeurige plek, niet te dicht bij jou
+for (let i = 0; i < AANTAL_VIJANDEN; i++) {
+    maakRobot((Math.random() - 0.5) * (ARENA_GROOTTE - 6), -Math.random() * (half - 3));
+}
+
+// =====================================================================
+// 🎮 BESTURING: toetsenbord en muis (events = "als dit gebeurt, doe dan...")
+// =====================================================================
+const toetsen = {};   // welke toetsen zijn ingedrukt? bijv. toetsen['KeyW'] = true
+addEventListener('keydown', e => { toetsen[e.code] = true; });
+addEventListener('keyup', e => { toetsen[e.code] = false; });
+
+let draaiing = 0;   // naar links/rechts kijken (de hoek)
+let kanteling = 0;  // naar boven/beneden kijken
+
+// de muis "vastzetten" in het spel, zodat bewegen = rondkijken
+const scherm = document.getElementById('scherm');
+let spelBezig = false;
+scherm.addEventListener('click', () => renderer.domElement.requestPointerLock());
+document.addEventListener('pointerlockchange', () => {
+    spelBezig = document.pointerLockElement === renderer.domElement;
+    if (!gewonnen) scherm.style.display = spelBezig ? 'none' : 'flex';
+});
+document.addEventListener('mousemove', e => {
+    if (!spelBezig) return;
+    draaiing -= e.movementX * MUIS_GEVOELIGHEID;
+    kanteling -= e.movementY * MUIS_GEVOELIGHEID;
+    kanteling = Math.max(-1.3, Math.min(1.3, kanteling));   // niet verder dan recht omhoog/omlaag (Math.max/min!)
+});
+
+// =====================================================================
+// 🔫 SCHIETEN: een onzichtbare straal vanuit het midden van je ogen (raycaster)
+// =====================================================================
+const straal = new THREE.Raycaster();
+const kogels = [];   // laserstraaltjes die even zichtbaar zijn
+const stukjes = [];  // brokstukken van ontplofte robots
+
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());   // geen menu bij rechtermuisknop
+renderer.domElement.addEventListener('mousedown', e => {
+    if (!spelBezig) return;
+    if (e.button === 2) { vuurRaket(); return; }   // rechtermuisknop = raket
+    straal.setFromCamera(new THREE.Vector2(0, 0), camera);   // (0, 0) = het midden van het scherm
+    const raak = straal.intersectObjects([...vijanden, ...kisten], true)[0];   // het eerste wat de straal raakt
+
+    // een laserstraal tekenen van jou naar waar je schiet
+    const eind = raak ? raak.point : straal.ray.at(50, new THREE.Vector3());
+    const start = camera.position.clone().add(new THREE.Vector3(0.3, -0.3, 0).applyQuaternion(camera.quaternion));
+    const laser = new THREE.Line(new THREE.BufferGeometry().setFromPoints([start, eind]), new THREE.LineBasicMaterial({ color: '#fde047' }));
+    scene.add(laser);
+    kogels.push({ mesh: laser, tijd: 0.08 });
+
+    if (!raak) return;
+    // welke robot is geraakt? (de straal raakt een onderdeel, dus we zoeken de groep erboven)
+    let ding = raak.object;
+    while (ding && !vijanden.includes(ding)) ding = ding.parent;
+    if (ding) raakRobot(ding);
+});
+
+function raakRobot(robot, schade = 1) {
+    if (!vijanden.includes(robot)) return;   // al ontploft
+    robot.userData.levens -= schade;
+    robot.userData.flits = 0.12;   // even wit oplichten
+    if (robot.userData.levens <= 0) ontplof(robot);
+}
+
+function ontplof(robot) {
+    // 💥 robot weg, en een hoop brokstukken die wegvliegen
+    scene.remove(robot);
+    vijanden.splice(vijanden.indexOf(robot), 1);
+    for (let i = 0; i < 20; i++) {
+        const stuk = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), new THREE.MeshStandardMaterial({ color: i % 3 ? '#94a3b8' : '#f97316' }));
+        stuk.position.copy(robot.position).add(new THREE.Vector3(0, 1.2, 0));
+        const snelheid = new THREE.Vector3((Math.random() - 0.5) * 8, Math.random() * 7 + 2, (Math.random() - 0.5) * 8);
+        scene.add(stuk);
+        stukjes.push({ mesh: stuk, snelheid, tijd: 1.5 });
+    }
+    updateInfo();
+}
+
+// =====================================================================
+// 💥 SPECIAL ATTACKS: elk heeft een "oplaad-timer". Pas als die op 0 staat mag je hem weer gebruiken.
+// =====================================================================
+const opladen = { raket: 0, schok: 0, laser: 0 };   // seconden tot hij weer klaar is
+const raketten = [];
+const ringen = [];
+
+addEventListener('keydown', e => {
+    if (!spelBezig) return;
+    if (e.code === 'KeyE') vuurRaket();
+    if (e.code === 'KeyQ') schokgolf();
+    if (e.code === 'KeyF') megaLaser();
+    if (e.code === 'Space') { e.preventDefault(); springen(); }
+});
+
+// 🚀 RAKET: vliegt rechtdoor, en ontploft bij de eerste robot, kist of muur die hij raakt
+function vuurRaket() {
+    if (opladen.raket > 0) return;
+    opladen.raket = RAKET_OPLADEN;
+    const richting = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);   // de kant waar je naar kijkt
+    const raket = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 10), new THREE.MeshBasicMaterial({ color: '#f97316' }));
+    raket.position.copy(camera.position).add(richting.clone().multiplyScalar(0.8));
+    scene.add(raket);
+    raketten.push({ mesh: raket, richting, tijd: 3 });
+}
+
+function ontploffing(plek, straal, schade) {
+    // een oranje bol die snel groter wordt en verdwijnt
+    const bol = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 16), new THREE.MeshBasicMaterial({ color: '#fb923c', transparent: true, opacity: 0.7 }));
+    bol.position.copy(plek);
+    scene.add(bol);
+    ringen.push({ mesh: bol, groei: straal, tijd: 0.35, max: 0.35 });
+    // alle robots dichtbij krijgen schade
+    vijanden.slice().forEach(robot => {
+        if (robot.position.distanceTo(new THREE.Vector3(plek.x, 0, plek.z)) < straal) raakRobot(robot, schade);
+    });
+}
+
+// ⚡ SCHOKGOLF: een ring om je heen, alle robots binnen 8 meter krijgen 2 schade
+function schokgolf() {
+    if (opladen.schok > 0) return;
+    opladen.schok = SCHOKGOLF_OPLADEN;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 48), new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(camera.position.x, 0.2, camera.position.z);
+    scene.add(ring);
+    ringen.push({ mesh: ring, groei: 8, tijd: 0.5, max: 0.5 });
+    vijanden.slice().forEach(robot => {
+        if (robot.position.distanceTo(new THREE.Vector3(camera.position.x, 0, camera.position.z)) < 8) raakRobot(robot, 2);
+    });
+}
+
+// 🔴 MEGA LASER: een dikke laser die door ALLES heen gaat en elke robot op de lijn raakt
+function megaLaser() {
+    if (opladen.laser > 0) return;
+    opladen.laser = MEGALASER_OPLADEN;
+    straal.setFromCamera(new THREE.Vector2(0, 0), camera);
+    const geraakt = new Set();   // een Set = een lijst waar elk ding maar één keer in kan
+    straal.intersectObjects(vijanden, true).forEach(hit => {
+        let ding = hit.object;
+        while (ding && !vijanden.includes(ding)) ding = ding.parent;
+        if (ding) geraakt.add(ding);
+    });
+    geraakt.forEach(robot => raakRobot(robot, 3));
+    // een dikke rode buis als laserstraal
+    const start = camera.position.clone().add(new THREE.Vector3(0.3, -0.3, 0).applyQuaternion(camera.quaternion));
+    const eind = straal.ray.at(60, new THREE.Vector3());
+    const lengte = start.distanceTo(eind);
+    const buis = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, lengte, 8), new THREE.MeshBasicMaterial({ color: '#ef4444', transparent: true, opacity: 0.85 }));
+    buis.position.copy(start).lerp(eind, 0.5);
+    buis.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), eind.clone().sub(start).normalize());
+    scene.add(buis);
+    kogels.push({ mesh: buis, tijd: 0.25 });
+}
+
+// 🦘 SPRINGEN: omhoog, en de zwaartekracht trekt je weer naar beneden
+let valSnelheid = 0;
+function springen() {
+    if (camera.position.y > 1.61) return;   // je kunt niet in de lucht nog eens springen
+    valSnelheid = SPRING_KRACHT;
+}
+
+let gewonnen = false;
+function updateInfo() {
+    document.getElementById('info').textContent = `🤖 Robots: ${vijanden.length}`;
+    if (vijanden.length === 0) {   // alle robots weg? Gewonnen!
+        gewonnen = true;
+        scherm.innerHTML = '<h1>🏆 YOU WIN!</h1><p>Alle robots zijn verslagen!</p><p><strong>Klik om opnieuw te spelen</strong></p>';
+        scherm.style.display = 'flex';
+        scherm.onclick = () => location.reload();
+        document.exitPointerLock();
+    }
+}
+
+// =====================================================================
+// 🔁 DE GAME LOOP: dit gebeurt elke frame opnieuw (ongeveer 60 keer per seconde)
+// =====================================================================
+const klok = new THREE.Clock();
+function gameLoop() {
+    requestAnimationFrame(gameLoop);   // "doe dit straks nog een keer"
+    const dt = Math.min(0.05, klok.getDelta());   // hoeveel tijd er voorbij is sinds de vorige frame
+    const tijd = klok.elapsedTime;
+
+    // 👀 rondkijken: de camera draait mee met de muis
+    camera.rotation.order = 'YXZ';
+    camera.rotation.y = draaiing;
+    camera.rotation.x = kanteling;
+
+    // 🚶 lopen: vooruit = de kant waar je naar kijkt
+    if (spelBezig) {
+        // W of pijltje omhoog = vooruit, S of pijltje omlaag = achteruit, enzovoort
+        const vooruit = (toetsen['KeyW'] || toetsen['ArrowUp'] ? 1 : 0) - (toetsen['KeyS'] || toetsen['ArrowDown'] ? 1 : 0);
+        const opzij = (toetsen['KeyD'] || toetsen['ArrowRight'] ? 1 : 0) - (toetsen['KeyA'] || toetsen['ArrowLeft'] ? 1 : 0);
+        const snelheid = LOOP_SNELHEID * (toetsen['ShiftLeft'] || toetsen['ShiftRight'] ? SPRINT : 1);   // Shift = sprinten
+        camera.position.x += (-Math.sin(draaiing) * vooruit + Math.cos(draaiing) * opzij) * snelheid * dt;
+        camera.position.z += (-Math.cos(draaiing) * vooruit - Math.sin(draaiing) * opzij) * snelheid * dt;
+        // niet door de muren lopen
+        camera.position.x = Math.max(-half + 1, Math.min(half - 1, camera.position.x));
+        camera.position.z = Math.max(-half + 1, Math.min(half - 1, camera.position.z));
+        // niet door de kisten lopen: sta je ín een kist? Dan duwen we je er aan de dichtstbijzijnde kant weer uit
+        // (spring je hoog genoeg, dan kun je er OP staan... dat komt in een volgende versie 😉)
+        kisten.forEach(kist => {
+            const dx = camera.position.x - kist.position.x, dz = camera.position.z - kist.position.z;
+            const rand = 1.5;   // halve kist (1) + een beetje ruimte voor jou (0.5)
+            if (Math.abs(dx) < rand && Math.abs(dz) < rand && camera.position.y < 3.2) {
+                if (Math.abs(dx) > Math.abs(dz)) camera.position.x = kist.position.x + Math.sign(dx) * rand;
+                else camera.position.z = kist.position.z + Math.sign(dz) * rand;
+            }
+        });
+    }
+
+    // 🦘 springen en vallen
+    valSnelheid -= 20 * dt;                       // zwaartekracht
+    camera.position.y += valSnelheid * dt;
+    if (camera.position.y < 1.6) { camera.position.y = 1.6; valSnelheid = 0; }   // weer op de grond
+
+    // ⏳ special attacks opladen + de balkjes onderin bijwerken
+    [['raket', RAKET_OPLADEN], ['schok', SCHOKGOLF_OPLADEN], ['laser', MEGALASER_OPLADEN]].forEach(([naam, totaal]) => {
+        opladen[naam] = Math.max(0, opladen[naam] - dt);
+        const knop = document.getElementById('sp-' + naam);
+        knop.querySelector('.laad').style.width = `${(1 - opladen[naam] / totaal) * 100}%`;
+        knop.classList.toggle('klaar', opladen[naam] === 0);
+    });
+
+    // 🚀 raketten vliegen, en ontploffen als ze iets raken
+    for (let i = raketten.length - 1; i >= 0; i--) {
+        const r = raketten[i];
+        r.mesh.position.addScaledVector(r.richting, 22 * dt);
+        r.tijd -= dt;
+        const p = r.mesh.position;
+        const raakRobot2 = vijanden.some(v => Math.abs(v.position.x - p.x) < 0.9 && Math.abs(v.position.z - p.z) < 0.9 && p.y < 2.6);
+        const raakKist = kisten.some(k => Math.abs(k.position.x - p.x) < 1.1 && Math.abs(k.position.z - p.z) < 1.1 && p.y < 2.1);
+        const raakMuur = Math.abs(p.x) > half - 0.6 || Math.abs(p.z) > half - 0.6 || p.y < 0.1;
+        if (raakRobot2 || raakKist || raakMuur || r.tijd <= 0) {
+            ontploffing(p.clone(), 4, 2);
+            scene.remove(r.mesh);
+            raketten.splice(i, 1);
+        }
+    }
+    // 💥⚡ ontploffingen en schokgolven worden groter en verdwijnen
+    for (let i = ringen.length - 1; i >= 0; i--) {
+        const g = ringen[i];
+        g.tijd -= dt;
+        const p = 1 - g.tijd / g.max;   // van 0 naar 1
+        g.mesh.scale.setScalar(0.3 + p * g.groei);
+        g.mesh.material.opacity = 0.8 * (1 - p);
+        if (g.tijd <= 0) { scene.remove(g.mesh); ringen.splice(i, 1); }
+    }
+
+    // 🤖 de robots: een beetje op en neer zweven, en naar jou kijken
+    vijanden.forEach((robot, i) => {
+        robot.position.y = Math.sin(tijd * 2 + i) * 0.1;
+        robot.lookAt(camera.position.x, 0, camera.position.z);
+        robot.userData.flits -= dt;
+        robot.userData.metaal.emissive.set(robot.userData.flits > 0 ? '#ffffff' : '#000000');   // wit flitsen als je raak schiet
+    });
+
+    // 🔫 laserstralen verdwijnen na heel even
+    for (let i = kogels.length - 1; i >= 0; i--) {
+        kogels[i].tijd -= dt;
+        if (kogels[i].tijd <= 0) { scene.remove(kogels[i].mesh); kogels.splice(i, 1); }
+    }
+    // 💥 brokstukken vallen naar beneden (zwaartekracht!)
+    for (let i = stukjes.length - 1; i >= 0; i--) {
+        const s = stukjes[i];
+        s.snelheid.y -= 15 * dt;                         // zwaartekracht trekt naar beneden
+        s.mesh.position.addScaledVector(s.snelheid, dt);
+        if (s.mesh.position.y < 0.1) { s.mesh.position.y = 0.1; s.snelheid.set(0, 0, 0); }
+        s.tijd -= dt;
+        if (s.tijd <= 0) { scene.remove(s.mesh); stukjes.splice(i, 1); }
+    }
+
+    renderer.render(scene, camera);   // teken alles!
+}
+gameLoop();
+
+// als het venster groter of kleiner wordt
+addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
