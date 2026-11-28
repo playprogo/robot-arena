@@ -337,6 +337,7 @@
             <button class="menuKnop" id="dailyKnop">📅 DAILY</button>
         </div>
         <div id="dailyInfo"></div>
+        <button class="menuKnop" id="bobKnop">💚 BOB: ON</button>
         <button class="menuKnop" data-tab="shop">🛒 SHOP</button>
         <button class="menuKnop" data-tab="online">🌐 ONLINE VERSUS</button>
         <button class="menuKnop" data-tab="controls">🎮 CONTROLS</button>
@@ -1066,13 +1067,23 @@ const bobMat = {
 })();
 bob.scale.setScalar(0.85);
 bob.position.set(2, 0.4, 13);
-bob.visible = BOB_MEE;
+// 💚 Bob aan of uit (de knop in het menu); het spel onthoudt je keuze
+let bobAan = BOB_MEE;
+try { if (localStorage.getItem('robotarena_bob') === 'uit') bobAan = false; } catch (e) { /* */ }
+bob.visible = bobAan;
+function zetBob(aan) {
+    bobAan = aan;
+    bob.visible = aan;
+    if (!aan) document.getElementById('bobPraat').style.opacity = 0;
+    try { localStorage.setItem('robotarena_bob', aan ? 'aan' : 'uit'); } catch (e) { /* */ }
+    document.getElementById('bobKnop').textContent = aan ? '💚 BOB: ON' : '🤍 BOB: OFF';
+}
 scene.add(bob);
 let bobHerlaad = 1, bobPraatTijd = 0, bobGeraakt = false, bobVolgendePraat = 8;
 
 /** Bob zegt iets in een tekstwolkje boven zijn hoofd. */
 function bobZegt(tekst, prioriteit = false) {
-    if (!BOB_MEE || (bobPraatTijd > 0.8 && !prioriteit)) return;
+    if (!bobAan || (bobPraatTijd > 0.8 && !prioriteit)) return;
     const wolk = document.getElementById('bobPraat');
     wolk.textContent = tekst;
     bobPraatTijd = 2.6;
@@ -1090,7 +1101,7 @@ const willekeurig = lijst => lijst[Math.floor(Math.random() * lijst.length)];
 
 /** Bob vliegt mee en schiet (wordt elke frame aangeroepen). */
 function updateBob(dt, tijd) {
-    if (!BOB_MEE || versus) return;   // in versus doet Bob niet mee
+    if (!bobAan || versus) return;   // in versus doet Bob niet mee
     // 1. waar zweeft Bob?
     if (!derdePersoon) {
         // 👀 FIRST PERSON: rechtsboven in je beeld (een vaste plek vóór de camera, die met je meedraait)
@@ -1299,7 +1310,7 @@ function tekenRadar() {
         rctx.beginPath(); rctx.arc(x, y, v.userData.soort.naam === 'Mega Boss' ? 11 : 6, 0, Math.PI * 2); rctx.fill();
     });
     if (typeof spelers !== 'undefined') Object.values(spelers).forEach(sp => { const [x, y] = opRadar(sp.model.position.x, sp.model.position.z); rctx.fillStyle = SPELER_KLEUREN[sp.n]; rctx.beginPath(); rctx.arc(x, y, 7, 0, Math.PI * 2); rctx.fill(); });
-    if (BOB_MEE && !versus) { const [bx, by] = opRadar(bob.position.x, bob.position.z); rctx.strokeStyle = '#4ade80'; rctx.lineWidth = 3; rctx.beginPath(); rctx.arc(bx, by, 6, 0, Math.PI * 2); rctx.stroke(); }
+    if (bobAan && !versus) { const [bx, by] = opRadar(bob.position.x, bob.position.z); rctx.strokeStyle = '#4ade80'; rctx.lineWidth = 3; rctx.beginPath(); rctx.arc(bx, by, 6, 0, Math.PI * 2); rctx.stroke(); }
     rctx.fillStyle = '#ffffff';   // jij: een driehoekje dat naar boven wijst
     rctx.beginPath(); rctx.moveTo(m, m - 10); rctx.lineTo(m - 7, m + 7); rctx.lineTo(m + 7, m + 7); rctx.closePath(); rctx.fill();
 }
@@ -1412,6 +1423,8 @@ function tekenArenaKeuze() {
     }));
 }
 tekenArenaKeuze();
+document.getElementById('bobKnop').addEventListener('click', e => { e.stopPropagation(); zetBob(!bobAan); geluid('raak'); });
+zetBob(bobAan);
 document.getElementById('dailyInfo').textContent = `📅 Today: ${regelVanVandaag().naam} — ${regelVanVandaag().uitleg}`;
 // 🗂️ TABBLADEN: één tab tegelijk zichtbaar (het menu is ook een "tab")
 function toonTab(naam) {
