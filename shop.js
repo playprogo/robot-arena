@@ -20,6 +20,7 @@ const SPELER_SKINS = {
     magma:     { naam: 'Magma',    pas: 8,      metaal: '#1c1917', donker: '#0c0a09', accent: '#f97316', accent2: '#ef4444', kleur: '#c2410c', fel: '#fdba74' },
     diamant:   { naam: 'Diamond',  pas: 10,     metaal: '#cffafe', donker: '#155e75', accent: '#ffffff', accent2: '#67e8f9', kleur: '#06b6d4', fel: '#ecfeff' },
     // 🏰 COLAB met Kingdom Defense: win de Kingdom-arena!
+    admin:     { naam: 'ADMIN', adminWereld: true, metaal: '#1c1917', donker: '#0c0a09', accent: '#f43f5e', accent2: '#fde047', kleur: '#9f1239', fel: '#fb7185' },
     kingdom:   { naam: 'Kingdom Knight', colab: true, metaal: '#d1d5db', donker: '#1e3a8a', accent: '#facc15', accent2: '#22c55e', kleur: '#1d4ed8', fel: '#fde047' }
 };
 // 💚 skins voor Bob
@@ -79,6 +80,7 @@ function bewaar() { try { localStorage.setItem('robotarena_shop', JSON.stringify
 function verdien(bolts, xp) {
     if (typeof moei === 'function') bolts = Math.round(bolts * moei().bolts);   // ⚙️ moeilijker = meer bolts
     if (typeof dubbelTot !== 'undefined' && Date.now() < dubbelTot) { bolts *= 2; xp *= 2; }   // 📡 admin event: Double XP
+    if (typeof modus !== 'undefined' && modus === 'admin') bolts *= 2;   // 📡 Admin World: dubbele bolts
     opslag.bolts += bolts;
     opslag.pas.xp += xp;
     pasBeloningen();
@@ -165,6 +167,7 @@ function tekenShop() {
             if (heb) knop = gekozen === id ? `<button class="skinKnop kies" disabled>✅ EQUIPPED</button>` : `<button class="skinKnop kies" data-kies="${id}">EQUIP</button>`;
             else if (k.pas) knop = `<button class="skinKnop kies" disabled>🎟️ PASS LEVEL ${k.pas}</button>`;
             else if (k.colab) knop = `<button class="skinKnop kies" disabled>🏰 WIN KINGDOM ARENA</button>`;
+            else if (k.adminWereld) knop = `<button class="skinKnop kies" disabled>📡 WAVE 10 IN ADMIN WORLD</button>`;
             else knop = `<button class="skinKnop koop" data-koop="${id}" ${opslag.bolts < k.prijs ? 'disabled' : ''}>⚙️ ${k.prijs}</button>`;
             return `<div class="skinKaart ${heb && gekozen === id ? 'gekozen' : ''} ${k.pas ? 'pas' : ''}"><div class="skinVoorbeeld" style="${voorbeeld}</div><b>${k.naam}</b>${knop}</div>`;
         }).join('') + `</div>`;
@@ -212,7 +215,7 @@ function koop(id) {
     const lijst = shopTab === 'robot' ? SPELER_SKINS : BOB_SKINS;
     const bezit = shopTab === 'robot' ? opslag.spelerSkins : opslag.bobSkins;
     const k = lijst[id];
-    if (!k || k.pas || k.colab || bezit.includes(id) || opslag.bolts < k.prijs) return;
+    if (!k || k.pas || k.colab || k.adminWereld || bezit.includes(id) || opslag.bolts < k.prijs) return;
     opslag.bolts -= k.prijs;
     bezit.push(id);
     bewaar();
@@ -276,6 +279,13 @@ function koopPas() {
     tekenShop();
 }
 
+/** 📡 Admin-skin: wave 10 halen in een Admin World */
+function ontgrendelAdminSkin() {
+    if (opslag.spelerSkins.includes('admin')) return;
+    opslag.spelerSkins.push('admin');
+    bewaar();
+    setTimeout(() => toonPopup('📡 EXCLUSIVE SKIN UNLOCKED: ADMIN!', '#f43f5e'), 700);
+}
 /** 👑 colab-skin vrijspelen (als je de Kingdom-arena wint) */
 function ontgrendelColab() {
     if (opslag.spelerSkins.includes('kingdom')) return;

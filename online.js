@@ -20,6 +20,29 @@ const FIREBASE_CONFIG = {
     appId: '1:1015479466658:web:458271fb753c5b1d4375fb'
 };
 const VERSUS_KILLS = 10;          // wie eerst zoveel kills heeft, wint
+// 🎮 SPELMODI (de host kiest)
+const VERSUS_MODI = [
+    { id: 'ffa',  naam: '⚔ FREE FOR ALL', uitleg: 'Everybody against everybody. First to 10 kills wins!' },
+    { id: 'team', naam: '👥 2 VS 2',       uitleg: 'Team BLUE (P1 + P3) against team RED (P2 + P4). Your team needs 10 kills. You can\'t hurt your teammate!' },
+    { id: 'koth', naam: '👑 KING OF THE HILL', uitleg: 'Stand in the golden circle in the middle. Alone in the circle = 1 point per second. First to 60 wins!' }
+];
+const KOTH_DOEL = 60;             // King of the Hill: zoveel seconden op de heuvel = winnen
+const HEUVEL_STRAAL = 4;          // hoe groot de gouden cirkel is
+const TEAM_KLEUR = { 1: '#3b82f6', 2: '#ef4444' };
+let versusModus = 'ffa', heuvelTijd = 0, heuvel = null;
+const teamVan = n => (n % 2 === 1 ? 1 : 2);   // P1 en P3 = team 1 (blauw), P2 en P4 = team 2 (rood)
+function tekenModusKeuze() {
+    const rij = document.getElementById('modusKeuze');
+    rij.innerHTML = VERSUS_MODI.map(m => `<button class="moeiKnop ${versusModus === m.id ? 'aan' : ''}" data-vmodus="${m.id}" ${isHost ? '' : 'disabled'}>${m.naam}</button>`).join('');
+    document.getElementById('modusUitleg').textContent = VERSUS_MODI.find(m => m.id === versusModus).uitleg + (isHost ? '' : ' (the host picks the mode)');
+    rij.querySelectorAll('[data-vmodus]').forEach(k => k.addEventListener('click', e => {
+        e.stopPropagation();
+        if (!isHost) return;
+        versusModus = k.dataset.vmodus;
+        stuur('modus', { a: VERSUS_MODI.findIndex(m => m.id === versusModus) });   // de anderen horen welke modus het wordt
+        tekenModusKeuze();
+    }));
+}
 const VERSUS_RESPAWN = 3;         // seconden voordat je terugkomt
 const VERSUS_SCHADE = { laser: 10, raket: 35, granaat: 40, schok: 25, mega: 40 };   // schade tegen spelers
 const SPELER_KLEUREN = { 1: '#3b82f6', 2: '#ef4444', 3: '#eab308', 4: '#22c55e' };
@@ -118,6 +141,7 @@ function stuur(type, data = {}) {
 // 🧑‍🤝‍🧑 lobby
 // ---------------------------------------------------------------------
 function toonLobby() {
+    tekenModusKeuze();
     document.getElementById('onlineKeuze').classList.add('verborgen');
     document.getElementById('lobby').classList.remove('verborgen');
     document.getElementById('kamerCode').textContent = kamerCode;
@@ -158,7 +182,8 @@ function metaBijwerken(meta) {
 
 function hostStart() {
     if (!isHost || Object.keys(laatsteSpelers).length < 2) return;
-    kamerRef.child('meta/state').set('play');
+    stuur('modus', { a: VERSUS_MODI.findIndex(m => m.id === versusModus) });   // nog één keer, voor wie later binnenkwam
+    setTimeout(() => kamerRef.child('meta/state').set('play'), 400);
 }
 
 // ---------------------------------------------------------------------
@@ -176,7 +201,9 @@ function startVersus() {
     camera.position.set(x, 1.6, z);
     draaiing = Math.atan2(x, z);   // kijk naar het midden
     Object.entries(laatsteSpelers).forEach(([id, s]) => { if (id !== mijnId) spelerBijwerken(id, s); });
-    toonBanner('⚔ VERSUS ⚔', `FIRST TO ${VERSUS_KILLS} KILLS WINS`);
+    if (versusModus === 'koth') { maakHeuvel(); toonBanner('👑 KING OF THE HILL', `STAND IN THE GOLDEN CIRCLE • FIRST TO ${KOTH_DOEL}`); }
+    else if (versusModus === 'team') toonBanner(`👥 TEAM ${teamVan(mijnNummer) === 1 ? 'BLUE' : 'RED'}`, `YOUR TEAMMATE IS P${mijnNummer <= 2 ? mijnNummer + 2 : mijnNummer - 2} • ${VERSUS_KILLS} TEAM KILLS WINS`);
+    else toonBanner('⚔ VERSUS ⚔', `FIRST TO ${VERSUS_KILLS} KILLS WINS`);
     scorebord();
     startSpelen();
 }
@@ -204,6 +231,11 @@ function maakSpelerModel(n) {
     c.font = 'bold 44px Orbitron, sans-serif'; c.textAlign = 'center'; c.fillStyle = kleur; c.fillText(`P${n}`, 64, 48);
     const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(doek), transparent: true }));
     label.scale.set(1, 0.5, 1); label.position.y = 2.5;
+    if (versusModus === 'team') {   // 👥 een gekleurde ring onder de robot: blauw of rood team
+        const teamRing = new THREE.Mesh(new THREE.RingGeometry(0.8, 1.0, 32), new THREE.MeshBasicMaterial({ color: TEAM_KLEUR[teamVan(n)], side: THREE.DoubleSide }));
+        teamRing.rotation.x = -Math.PI / 2; teamRing.position.y = 0.05;
+        model.add(teamRing);
+    }
     model.add(label);
     const hitbox = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.2, 1.0), new THREE.MeshBasicMaterial({ visible: false }));
     hitbox.position.y = 1.1;
@@ -266,6 +298,11 @@ function versusBevroren() { return Date.now() < bevrorenTot; }
 // 📨 er gebeurt iets (een event van een andere speler)
 // ---------------------------------------------------------------------
 function gebeurtenis(e) {
+    if (e && e.type === 'modus' && e.from !== mijnId && laatsteSpelers[e.from] && VERSUS_MODI[e.a]) {   // 🎮 de host koos een modus
+        versusModus = VERSUS_MODI[e.a].id;
+        if (!versus) tekenModusKeuze();
+        return;
+    }
     if (!e || !versus || e.from === mijnId) return;
     const kleur = SPELER_KLEUREN[(laatsteSpelers[e.from] || {}).n] || '#fff';
     if (e.type === 'schot') {
@@ -289,19 +326,26 @@ function gebeurtenis(e) {
     } else if (e.type === 'dood') {
         const doder = laatsteSpelers[e.to], slachtoffer = laatsteSpelers[e.from];
         if (doder && slachtoffer) killMelding(doder.n, slachtoffer.n);
-        if (e.to === mijnId) {   // 🏆 ik heb hem verslagen!
+        if (e.to === mijnId && versusModus === 'koth') {   // 👑 in King of the Hill tellen kills niet als punten
+            if (typeof verdien === 'function') verdien(30, 30);
+            toonPopup(`💥 YOU DESTROYED P${slachtoffer ? slachtoffer.n : '?'}!`, '#fde047');
+        } else if (e.to === mijnId && versusModus === 'team' && slachtoffer && teamVan(slachtoffer.n) === teamVan(mijnNummer)) {
+            // per ongeluk je teamgenoot? (kan eigenlijk niet) telt niet
+        } else if (e.to === mijnId) {   // 🏆 ik heb hem verslagen!
             mijnKills++;
             scorebord();
             if (typeof verdien === 'function') verdien(30, 30);   // ⚙️ kill in versus
             toonPopup(`💥 YOU DESTROYED P${slachtoffer ? slachtoffer.n : '?'}!`, '#fde047');
             stuurMijnStaat();
-            if (mijnKills >= VERSUS_KILLS) kamerRef.child('meta').update({ state: 'end', winner: mijnNummer });
+            if (versusModus === 'team') { if (teamKills(teamVan(mijnNummer)) >= VERSUS_KILLS) kamerRef.child('meta').update({ state: 'end', winner: mijnNummer }); }
+            else if (mijnKills >= VERSUS_KILLS) kamerRef.child('meta').update({ state: 'end', winner: mijnNummer });
         }
     }
 }
 
 function raakMij(schade, van) {
     if (dood || !schade) return;
+    if (versusModus === 'team' && laatsteSpelers[van] && teamVan(laatsteSpelers[van].n) === teamVan(mijnNummer)) return;   // 👥 teamgenoot: geen schade
     laatsteAanvaller = van;
     auw(schade);
 }
@@ -338,9 +382,21 @@ function killMelding(doderN, slachtofferN) {
     setTimeout(() => regel.remove(), 5000);
 }
 
+/** kills van een heel team bij elkaar (2v2) */
+function teamKills(team) {
+    let totaal = teamVan(mijnNummer) === team ? mijnKills : 0;
+    Object.entries(laatsteSpelers).forEach(([id, s]) => { if (id !== mijnId && teamVan(s.n) === team) totaal += s.k || 0; });
+    return totaal;
+}
 function scorebord() {
+    const vak = document.getElementById('tijd');
+    if (versusModus === 'team') {
+        vak.innerHTML = `<div class="label">TEAM • FIRST TO ${VERSUS_KILLS}</div>` + [1, 2].map(t =>
+            `<div class="scoreRij" style="color:${TEAM_KLEUR[t]}">${t === 1 ? 'BLUE' : 'RED'}${teamVan(mijnNummer) === t ? ' (YOU)' : ''}<b>${teamKills(t)}</b></div>`).join('');
+        return;
+    }
     const rijen = [{ n: mijnNummer, k: mijnKills, ik: true }, ...Object.values(spelers).map(sp => ({ n: sp.n, k: sp.k || 0 }))].sort((a, b) => b.k - a.k);
-    document.getElementById('tijd').innerHTML = `<div class="label">FIRST TO ${VERSUS_KILLS}</div>` + rijen.map(r =>
+    vak.innerHTML = `<div class="label">${versusModus === 'koth' ? `👑 HILL • FIRST TO ${KOTH_DOEL}` : `FIRST TO ${VERSUS_KILLS}`}</div>` + rijen.map(r =>
         `<div class="scoreRij" style="color:${SPELER_KLEUREN[r.n]}">P${r.n}${r.ik ? ' (YOU)' : ''}<b>${r.k}</b></div>`).join('');
 }
 
@@ -348,12 +404,12 @@ function eindScherm(winnaar, reden = '') {
     if (!versus) return;
     versus.klaar = true;
     dood = true;
-    const ikWin = winnaar === mijnNummer;
+    const ikWin = winnaar === mijnNummer || (versusModus === 'team' && winnaar && teamVan(winnaar) === teamVan(mijnNummer));
     if (ikWin && typeof verdien === 'function') verdien(200, 200);   // ⚙️ versus gewonnen
     if (ikWin && typeof prestatie === 'function') prestatie('versusWin');   // 🏆
     setTimeout(() => {
-        scherm.innerHTML = `<h1 style="${ikWin ? '' : 'background: linear-gradient(90deg, #94a3b8, #e2e8f0); -webkit-background-clip: text; background-clip: text;'}">${ikWin ? 'YOU WIN!' : winnaar ? `P${winnaar} WINS` : 'GAME OVER'}</h1>
-            <div class="sub">${reden || (ikWin ? `You were the first to ${VERSUS_KILLS} kills! 🏆` : 'Good fight! Try again!')}</div>
+        scherm.innerHTML = `<h1 style="${ikWin ? '' : 'background: linear-gradient(90deg, #94a3b8, #e2e8f0); -webkit-background-clip: text; background-clip: text;'}">${ikWin ? (versusModus === 'team' ? 'YOUR TEAM WINS!' : 'YOU WIN!') : winnaar ? (versusModus === 'team' ? `TEAM ${teamVan(winnaar) === 1 ? 'BLUE' : 'RED'} WINS` : `P${winnaar} WINS`) : 'GAME OVER'}</h1>
+            <div class="sub">${reden || (ikWin ? (versusModus === 'koth' ? 'You are the KING OF THE HILL! 👑' : versusModus === 'team' ? 'Great teamwork! 👥🏆' : `You were the first to ${VERSUS_KILLS} kills! 🏆`) : 'Good fight! Try again!')}</div>
             <div class="stats">
                 <div class="stat paneel"><div class="label">KILLS</div><div class="getal">${mijnKills}</div></div>
                 <div class="stat paneel"><div class="label">DEATHS</div><div class="getal">${mijnDoden}</div></div>
@@ -368,8 +424,39 @@ function eindScherm(winnaar, reden = '') {
 // ---------------------------------------------------------------------
 // 🔁 elke frame (wordt vanuit de game loop aangeroepen)
 // ---------------------------------------------------------------------
+/** 👑 de gouden heuvel in het midden */
+function maakHeuvel() {
+    heuvel = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.RingGeometry(HEUVEL_STRAAL - 0.25, HEUVEL_STRAAL, 64), new THREE.MeshBasicMaterial({ color: '#facc15', transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04;
+    const vloer = new THREE.Mesh(new THREE.CircleGeometry(HEUVEL_STRAAL - 0.25, 64), new THREE.MeshBasicMaterial({ color: '#facc15', transparent: true, opacity: 0.12, side: THREE.DoubleSide }));
+    vloer.rotation.x = -Math.PI / 2; vloer.position.y = 0.03;
+    const zuil = new THREE.Mesh(new THREE.CylinderGeometry(HEUVEL_STRAAL, HEUVEL_STRAAL, 10, 48, 1, true), new THREE.MeshBasicMaterial({ color: '#fde047', transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false }));
+    zuil.position.y = 5;
+    heuvel.add(ring, vloer, zuil);
+    heuvel.userData = { vloer };
+    scene.add(heuvel);
+}
+/** staat iemand (levend) in de cirkel? */
+const opHeuvel = (x, z) => Math.hypot(x, z) < HEUVEL_STRAAL;
+function updateHeuvel(dt) {
+    if (!heuvel || versus.klaar) return;
+    const ikErop = !dood && opHeuvel(camera.position.x, camera.position.z);
+    const anderErop = Object.entries(laatsteSpelers).some(([id, s]) => id !== mijnId && s.hp > 0 && opHeuvel(s.x, s.z));
+    heuvel.userData.vloer.material.color.set(ikErop && !anderErop ? '#22c55e' : ikErop && anderErop ? '#ef4444' : '#facc15');   // groen = jij scoort, rood = gevecht om de heuvel
+    if (ikErop && !anderErop) {
+        heuvelTijd += dt;
+        if (Math.floor(heuvelTijd) > mijnKills) {   // elke hele seconde een punt (we bewaren de punten in "k")
+            mijnKills = Math.min(99, Math.floor(heuvelTijd));
+            scorebord();
+            stuurMijnStaat();
+            if (mijnKills >= KOTH_DOEL) kamerRef.child('meta').update({ state: 'end', winner: mijnNummer });
+        }
+    }
+}
 function updateVersus(dt) {
     if (!versus) return;
+    if (versusModus === 'koth') updateHeuvel(dt);
     // andere spelers soepel naar hun nieuwe plek laten bewegen
     Object.values(spelers).forEach(sp => {
         sp.model.position.lerp(sp.doel, Math.min(1, dt * 12));
@@ -450,6 +537,7 @@ async function startLive() {
     try {
         await verbind();
         db.ref('.info/serverTimeOffset').on('value', snap => { liveVerschil = Number(snap.val()) || 0; });
+        db.ref('live/world').on('value', snap => ontvangAdminWereld(snap.val()), () => {});   // 🌍
         db.ref('live/event').on('value', snap => {
             const ev = snap.val();
             if (!ev || typeof ev !== 'object' || typeof ev.id !== 'string' || !RA_LIVE[ev.id]) return;
@@ -464,6 +552,44 @@ async function startLive() {
     } catch (e) { /* offline: dan gewoon geen live events */ }
 }
 setTimeout(startLive, 4000);
+
+// =====================================================================
+// 🌍 ADMIN WORLD: de admins openen een speciale wereld voor iedereen (kind: 'ra' = alleen Robot Arena)
+// =====================================================================
+const ADMIN_WERELD_LEVELS = { easy: { naam: '🌱 EASY', hp: 1 }, normal: { naam: '⚔️ NORMAL', hp: 1.35 }, hard: { naam: '💀 HARD', hp: 1.8 } };
+let adminWereld = null;
+function adminWereldKracht() { return adminWereld ? ADMIN_WERELD_LEVELS[adminWereld.level].hp : 1.35; }
+function ontvangAdminWereld(w) {
+    if (!w || typeof w !== 'object' || w.kind !== 'ra') return;   // een Kingdom Defense Admin World: die is niet voor ons
+    const open = w.active && Date.now() + liveVerschil - Number(w.at) < 30 * 60 * 1000 && ADMIN_WERELD_LEVELS[w.level];
+    const knop = document.getElementById('adminWereldKnop');
+    if (open) {
+        adminWereld = { level: w.level };
+        knop.textContent = `📡 ADMIN WORLD (${ADMIN_WERELD_LEVELS[w.level].naam}) IS OPEN! JOIN`;
+        knop.classList.toggle('verborgen', gestart);
+        if (gestart && modus !== 'admin') toonBanner('📡 ADMIN WORLD IS OPEN!', 'FINISH YOUR GAME AND JOIN FROM THE MENU');
+    } else {
+        knop.classList.add('verborgen');
+        if (adminWereld && gestart && modus === 'admin' && !dood && !gewonnen) {   // de admins sluiten de wereld: je spel stopt, met je score
+            toonBanner('📡 THE ADMINS CLOSED THE ADMIN WORLD', `YOU REACHED WAVE ${golf}!`);
+            setTimeout(() => { if (!dood) gameOver(); }, 2500);
+        }
+        adminWereld = null;
+    }
+}
+document.getElementById('adminWereldKnop').addEventListener('click', e => {
+    e.stopPropagation();
+    if (!adminWereld || gestart) return;
+    modus = 'admin';
+    zetArena('admin');
+    startSpelen();
+});
+async function zetAdminWereld(aan, level = 'normal') {
+    if (adminTest) { ontvangAdminWereld({ active: aan, kind: 'ra', level, at: Date.now() }); return '🧪 (test, only you)'; }
+    await verbind();
+    await db.ref('live/world').set({ active: aan, kind: 'ra', level, at: fb.database.ServerValue.TIMESTAMP });
+    return '✅';
+}
 
 function pasLiveToe(ev) {
     const e = RA_LIVE[ev.id];
@@ -507,6 +633,11 @@ function tekenAdmin() {
         vak.innerHTML = `<h2>🛡️ ADMIN EVENTS</h2><div class="paneel adminRaster">
             ${ADMIN_EVENTS.map(id => `<button class="moeiKnop" data-adminev="${id}">${RA_LIVE[id].naam}</button>`).join('')}
             <button class="moeiKnop" data-adminev="giveaway" data-bedrag="1000">🎁 GIVEAWAY (250 ⚙️ / 1000 MMC)</button></div>
+            <div class="paneel adminRaster" style="margin-top:4px">
+                <div style="grid-column:1/-1;font-family:Orbitron;letter-spacing:3px;color:#fb7185">🌍 ADMIN WORLD</div>
+                ${Object.entries(ADMIN_WERELD_LEVELS).map(([id, l]) => `<button class="moeiKnop" data-wereld="${id}">▶ OPEN ${l.naam}</button>`).join('')}
+                <button class="moeiKnop" data-wereld="stop">⏹ CLOSE ADMIN WORLD</button>
+            </div>
             <label class="adminTest"><input type="checkbox" id="adminTestBox" ${adminTest ? 'checked' : ''}> 🧪 Test mode (only on my screen)</label>
             <div id="adminStatus"></div>
             <button class="terug" id="adminDicht">◀ CLOSE</button>`;
@@ -529,6 +660,12 @@ function tekenAdmin() {
             }
         }));
     }
+    vak.querySelectorAll('[data-wereld]').forEach(k => k.addEventListener('click', async e => {
+        e.stopPropagation();
+        const status = vak.querySelector('#adminStatus'), stop = k.dataset.wereld === 'stop';
+        try { const ok = await zetAdminWereld(!stop, stop ? 'normal' : k.dataset.wereld); status.textContent = `${ok} Admin World ${stop ? 'closed' : 'opened'}`; }
+        catch (er) { status.textContent = '❌ Not allowed. Log in again with your live code.'; }
+    }));
     vak.querySelector('#adminDicht').addEventListener('click', e => { e.stopPropagation(); vak.classList.add('verborgen'); });
     vak.querySelectorAll('input').forEach(i => ['click', 'mousedown', 'keydown', 'touchstart'].forEach(t => i.addEventListener(t, e => e.stopPropagation())));
 }

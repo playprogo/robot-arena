@@ -101,6 +101,8 @@
         .menuTegels .tegel { font-size: 0; padding: 6px 12px; gap: 0; }
         .menuTegels .tegel span { font-size: 20px; }
     }
+    #adminWereldKnop { width: 100%; border-color: #f43f5e; color: #fecdd3; background: rgba(136, 19, 55, 0.5); animation: adminFlits 1s ease-in-out infinite; }
+    @keyframes adminFlits { 50% { box-shadow: 0 0 22px rgba(244, 63, 94, 0.8); } }
     /* 🛡️ admin-paneel */
     #adminVak { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
                 background: rgba(2, 6, 23, 0.92); font-family: 'Rajdhani', sans-serif; color: #e2e8f0; text-align: center; padding: 16px; }
@@ -437,6 +439,7 @@
     <div class="menu" id="tab-menu">
         <!-- links: spelen -->
         <div class="menuLinks paneel">
+            <button class="menuKnop verborgen" id="adminWereldKnop">📡 ADMIN WORLD IS OPEN! JOIN</button>
             <button class="knop" id="startKnop">▶ PLAY</button>
             <div class="modusRij">
                 <button class="menuKnop" id="endlessKnop">♾️ ENDLESS</button>
@@ -495,12 +498,15 @@
             <button class="knop" id="maakKamerKnop">🏠 CREATE ROOM</button>
             <div style="color:#94a3b8">or join a friend:</div>
             <div class="codeRij"><input id="codeInvoer" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false"><button class="menuKnop" style="width:auto;padding:0 20px" id="doeMeeKnop">JOIN</button></div>
-            <div style="color:#64748b;font-size:14px">2-4 players • first to 10 kills wins • no names, no chat</div>
+            <div style="color:#64748b;font-size:14px">2-4 players • Free for all, 2 vs 2 or King of the Hill • no names, no chat</div>
         </div>
         <div class="onlineVak paneel verborgen" id="lobby">
             <div style="color:#94a3b8;letter-spacing:4px">ROOM CODE</div>
             <div id="kamerCode">----</div>
             <div id="lobbySpelers"></div>
+            <div class="rijLabel">GAME MODE</div>
+            <div class="moeiRij" id="modusKeuze"></div>
+            <div id="modusUitleg" style="color:#94a3b8;font-size:14px;max-width:360px"></div>
             <button class="knop verborgen" id="lobbyStart">⚔ START</button>
             <button class="knop verborgen" id="lobbyVecht">⚔ CLICK TO FIGHT!</button>
         </div>
@@ -700,8 +706,8 @@ const regelVanVandaag = () => DAGELIJKSE_REGELS[vandaagNr() % DAGELIJKSE_REGELS.
 const dagRegel = id => modus === 'daily' && regelVanVandaag().id === id;
 const maxLeven = () => dagRegel('glas') ? 30 : SPELER_LEVENS;   // 📅 GLASS CANNON: maar 30 leven
 /** Hoeveel waves deze modus heeft. */
-function maxGolven() { return modus === 'endless' ? Infinity : modus === 'daily' ? 5 : AANTAL_GOLVEN; }
-function isBaasGolf(n) { return modus === 'endless' ? n % 5 === 0 : modus === 'daily' ? n === 5 : BAAS_GOLVEN.includes(n); }
+function maxGolven() { return modus === 'endless' || modus === 'admin' ? Infinity : modus === 'daily' ? 5 : AANTAL_GOLVEN; }
+function isBaasGolf(n) { return modus === 'admin' ? n % 3 === 0 : modus === 'endless' ? n % 5 === 0 : modus === 'daily' ? n === 5 : BAAS_GOLVEN.includes(n); }
 let actiefWapen = 'kanon', wapenWarm = 0, zoomt = false;
 let brandstof = JET_BRANDSTOF, jetAan = false, touchSpring = false;
 let grijp = null;   // { punt, tijd, touw } als de grijphaak bezig is
@@ -844,10 +850,11 @@ const ARENAS = {
     lava:   { naam: 'LAVA FACTORY',  icoon: '🌋', tip: 'Don\'t step in the lava!',    lucht: '#1a0602', mist: '#2a0a02', mistDik: 0.03,  vloer: '#1c1210', raster: '#f97316', muur: '#2a1410', licht: '#fdba74', stof: '#fb923c', val: 'lava' },
     ijs:    { naam: 'ICE ARENA',     icoon: '🧊', tip: 'Slippery floor: you slide!',   lucht: '#132a45', mist: '#1e3a5f', mistDik: 0.03,  vloer: '#a9d8ee', raster: '#e0f2fe', muur: '#5b7f99', licht: '#e0f2fe', stof: '#ffffff', val: 'stroom', glad: true },
     kasteel: { naam: 'KINGDOM CASTLE', icoon: '🏰', tip: 'Blobs from Kingdom Defense attack!', lucht: '#2d4a73', mist: '#3d5d88', mistDik: 0.022, vloer: '#2f5d2a', raster: '#a3e635', muur: '#6b7280', licht: '#fff7d6', stof: '#fef9c3', val: 'geen' },
+    admin:  { naam: 'ADMIN WORLD', icoon: '📡', tip: 'The admins opened this world!', lucht: '#14020a', mist: '#2a0612', mistDik: 0.026, vloer: '#1a0b12', raster: '#f43f5e', muur: '#2a0f1a', licht: '#fda4af', stof: '#fb7185', val: 'stroom', verborgen: true },
     ruimte: { naam: 'SPACE STATION', icoon: '🪐', tip: 'Low gravity: jump super high!', lucht: '#000000', mist: '#000000', mistDik: 0.012, vloer: '#1f2937', raster: '#a78bfa', muur: '#1e1b4b', licht: '#c4b5fd', stof: '#c4b5fd', val: 'stroom', zwaarte: 8 }
 };
 let arena = 'neon';
-try { if (ARENAS[localStorage.getItem('robotarena_arena')]) arena = localStorage.getItem('robotarena_arena'); } catch (e) { /* */ }
+try { if (ARENAS[localStorage.getItem('robotarena_arena')] && !ARENAS[localStorage.getItem('robotarena_arena')].verborgen) arena = localStorage.getItem('robotarena_arena'); } catch (e) { /* */ }
 const glijV = { x: 0, z: 0 };
 // =====================================================================
 // 🖥️ GRAPHICS: van LOW (snel, voor oude telefoons) tot HYPER REALISTIC (alles op max)
@@ -1227,7 +1234,7 @@ function maakRobot(x, z, soortNaam) {
     robot.scale.setScalar(soort.schaal);   // tanks zijn groter, rushers kleiner
     robot.position.set(x, 0, z);
     // ⚙️ moeilijkheid (en in endless worden robots na wave 10 steeds sterker)
-    const hpMaal = moei().hp * (modus === 'endless' && golf > 10 ? 1 + (golf - 10) * 0.12 : 1);
+    const hpMaal = moei().hp * (modus === 'endless' && golf > 10 ? 1 + (golf - 10) * 0.12 : 1) * (modus === 'admin' && typeof adminWereldKracht === 'function' ? adminWereldKracht() : 1);   // 📡 Admin World
     const levens = Math.max(1, Math.round(soort.levens * hpMaal * 2) / 2);
     if (dagRegel('hoofden')) { [hoofd, vizierDeel].forEach(m => { m.scale.setScalar(2.2); m.position.y += 0.4; }); }   // 📅 BIG HEADS
     robot.userData = { soort, levens, maxLevens: levens, flits: 0, materialen: slijm ? [slijm, slijm] : [metaal, kleurMat],
@@ -1474,6 +1481,7 @@ const BAAS_ROTATIE = ['spin', 'draak', 'baas', 'evilbob'];   // endless: elke 5 
 let golf5Baas = Math.random() < 0.5 ? 'spin' : 'draak';      // campaign wave 5: de spin OF de draak (elke keer anders)
 function welkeBaas(n) {
     if (modus === 'endless') return BAAS_ROTATIE[(n / 5 - 1) % BAAS_ROTATIE.length];
+    if (modus === 'admin') return BAAS_ROTATIE[(n / 3 - 1) % BAAS_ROTATIE.length];
     if (modus === 'daily') return BAAS_ROTATIE[vandaagNr() % BAAS_ROTATIE.length];
     return n >= 10 ? 'evilbob' : golf5Baas;   // wave 10 = de eindbaas: EVIL BOB 😈
 }
@@ -1534,6 +1542,7 @@ function toonBanner(groot, klein, baas = false) {
 /** Wave klaar: pauze, leven terug, en dan de volgende. Na de laatste wave: gewonnen! */
 function golfKlaar() {
     if (modus === 'endless' && golf >= 15 && typeof prestatie === 'function') prestatie('endless15');   // 🏆
+    if (modus === 'admin' && golf >= 10 && typeof ontgrendelAdminSkin === 'function') ontgrendelAdminSkin();   // 📡
     if (golf >= maxGolven()) { winnen(); return; }
     golfPauze = GOLF_PAUZE;
     if (typeof verdien === 'function') verdien(50, 60);   // ⚙️ wave gehaald
@@ -1721,7 +1730,7 @@ tekenMoeilijkheid();
 // 🗺️ arena kiezen
 function tekenArenaKeuze() {
     const rij = document.getElementById('arenaRij');
-    rij.innerHTML = Object.entries(ARENAS).map(([id, a]) => `<button class="moeiKnop ${arena === id ? 'aan' : ''}" data-arena="${id}" title="${a.tip}">${a.icoon} ${a.naam.split(' ')[0]}</button>`).join('');
+    rij.innerHTML = Object.entries(ARENAS).filter(([, a]) => !a.verborgen).map(([id, a]) => `<button class="moeiKnop ${arena === id ? 'aan' : ''}" data-arena="${id}" title="${a.tip}">${a.icoon} ${a.naam.split(' ')[0]}</button>`).join('');
     rij.querySelectorAll('[data-arena]').forEach(k => k.addEventListener('click', e => {
         e.stopPropagation();
         if (gestart) return;
@@ -1784,6 +1793,7 @@ function begin() {   // het spel begint: de camera gaat naar jouw plek
     if (dagRegel('glas')) { leven = 30; toonLeven(); }
     if (modus === 'daily') setTimeout(() => toonBanner(`📅 ${regelVanVandaag().naam}`, regelVanVandaag().uitleg), 4500);
     if (modus === 'endless') setTimeout(() => toonBanner('♾️ ENDLESS', 'HOW FAR CAN YOU GO?'), 4500);
+    if (modus === 'admin') setTimeout(() => toonBanner('📡 ADMIN WORLD', 'A BOSS EVERY 3 WAVES • DOUBLE BOLTS • WAVE 10 = ADMIN SKIN'), 4500);
     if (!versus && arena === 'kasteel') setTimeout(() => bobZegt('My old home! The blobs followed me here! 🏰', true), 6000);
     if (!versus && arena !== 'neon') setTimeout(() => toonPopup(`${ARENAS[arena].icoon} ${ARENAS[arena].naam} • ${ARENAS[arena].tip}`, ARENAS[arena].raster), 3300);
     updateInfo();
@@ -2253,7 +2263,7 @@ function gameOver() {
         scherm.innerHTML = `<h1 style="background: linear-gradient(90deg, #ef4444, #f97316); -webkit-background-clip: text; background-clip: text;">GAME OVER</h1>
             <div class="sub">The robots were too strong... try again!${nieuwRecord ? ' 🏆 NEW HIGH SCORE!' : ''}</div>
             <div class="stats">
-                <div class="stat paneel"><div class="label">WAVE</div><div class="getal">${golf}${modus === 'endless' ? '' : '/' + maxGolven()}</div></div>
+                <div class="stat paneel"><div class="label">WAVE</div><div class="getal">${golf}${modus === 'endless' || modus === 'admin' ? '' : '/' + maxGolven()}</div></div>
                 ${modus === 'endless' ? `<div class="stat paneel"><div class="label">BEST WAVE</div><div class="getal">${(() => { try { return localStorage.getItem('robotarena_endless') || golf; } catch (e) { return golf; } })()}</div></div>` : ''}
                 <div class="stat paneel"><div class="label">SCORE</div><div class="getal">${score}</div></div>
                 <div class="stat paneel"><div class="label">BEST</div><div class="getal">${beste}</div></div>
