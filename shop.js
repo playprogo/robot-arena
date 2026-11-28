@@ -18,7 +18,9 @@ const SPELER_SKINS = {
     // 🎟️ alleen via de Arena Pass:
     galaxy:    { naam: 'Galaxy',   pas: 4,      metaal: '#312e81', donker: '#1e1b4b', accent: '#c084fc', accent2: '#f472b6', kleur: '#6d28d9', fel: '#e9d5ff' },
     magma:     { naam: 'Magma',    pas: 8,      metaal: '#1c1917', donker: '#0c0a09', accent: '#f97316', accent2: '#ef4444', kleur: '#c2410c', fel: '#fdba74' },
-    diamant:   { naam: 'Diamond',  pas: 10,     metaal: '#cffafe', donker: '#155e75', accent: '#ffffff', accent2: '#67e8f9', kleur: '#06b6d4', fel: '#ecfeff' }
+    diamant:   { naam: 'Diamond',  pas: 10,     metaal: '#cffafe', donker: '#155e75', accent: '#ffffff', accent2: '#67e8f9', kleur: '#06b6d4', fel: '#ecfeff' },
+    // 🏰 COLAB met Kingdom Defense: win de Kingdom-arena!
+    kingdom:   { naam: 'Kingdom Knight', colab: true, metaal: '#d1d5db', donker: '#1e3a8a', accent: '#facc15', accent2: '#22c55e', kleur: '#1d4ed8', fel: '#fde047' }
 };
 // 💚 skins voor Bob
 const BOB_SKINS = {
@@ -141,6 +143,7 @@ function tekenShop() {
             let knop;
             if (heb) knop = gekozen === id ? `<button class="skinKnop kies" disabled>✅ EQUIPPED</button>` : `<button class="skinKnop kies" data-kies="${id}">EQUIP</button>`;
             else if (k.pas) knop = `<button class="skinKnop kies" disabled>🎟️ PASS LEVEL ${k.pas}</button>`;
+            else if (k.colab) knop = `<button class="skinKnop kies" disabled>🏰 WIN KINGDOM ARENA</button>`;
             else knop = `<button class="skinKnop koop" data-koop="${id}" ${opslag.bolts < k.prijs ? 'disabled' : ''}>⚙️ ${k.prijs}</button>`;
             return `<div class="skinKaart ${heb && gekozen === id ? 'gekozen' : ''} ${k.pas ? 'pas' : ''}"><div class="skinVoorbeeld" style="${voorbeeld}</div><b>${k.naam}</b>${knop}</div>`;
         }).join('') + `</div>`;
@@ -174,7 +177,7 @@ function koop(id) {
     const lijst = shopTab === 'robot' ? SPELER_SKINS : BOB_SKINS;
     const bezit = shopTab === 'robot' ? opslag.spelerSkins : opslag.bobSkins;
     const k = lijst[id];
-    if (!k || k.pas || bezit.includes(id) || opslag.bolts < k.prijs) return;
+    if (!k || k.pas || k.colab || bezit.includes(id) || opslag.bolts < k.prijs) return;
     opslag.bolts -= k.prijs;
     bezit.push(id);
     bewaar();
@@ -195,6 +198,14 @@ function koopPas() {
     bewaar();
     geluid('golf');
     tekenShop();
+}
+
+/** 👑 colab-skin vrijspelen (als je de Kingdom-arena wint) */
+function ontgrendelColab() {
+    if (opslag.spelerSkins.includes('kingdom')) return;
+    opslag.spelerSkins.push('kingdom');
+    bewaar();
+    setTimeout(() => toonPopup('👑 COLAB SKIN UNLOCKED: KINGDOM KNIGHT!', '#facc15'), 700);
 }
 
 // de shop opnieuw tekenen als je hem opent (zodat je bolts kloppen)
