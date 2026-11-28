@@ -69,11 +69,32 @@
     @keyframes zweef { 50% { transform: translateY(-8px); } }
     /* 🎬 STARTMENU: knoppen onder elkaar, en tabbladen (controls / enemies / attacks) */
     .menu { display: flex; flex-direction: column; gap: 12px; align-items: center; margin-top: 8px; }
+    /* 🏠 het nieuwe menu: links spelen, rechts tegels */
+    #tab-menu { flex-direction: row; align-items: stretch; gap: 18px; }
+    .menuLinks { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 22px; min-width: 340px; }
+    .rijLabel { font-family: 'Orbitron'; font-size: 11px; letter-spacing: 4px; color: #64748b; margin: 6px 0 4px; }
+    #keuzes { display: flex; flex-direction: column; align-items: center; }
+    .menuTegels { display: grid; grid-template-columns: repeat(2, 128px); grid-auto-rows: 1fr; gap: 10px; }
+    .tegel { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-family: 'Orbitron'; font-weight: 700; font-size: 13px; letter-spacing: 2px;
+             color: #e2e8f0; background: var(--paneel); border: 1px solid rgba(34, 211, 238, 0.35); border-radius: 14px; cursor: pointer; padding: 12px 6px;
+             transition: transform 0.15s, background 0.15s, box-shadow 0.15s; }
+    .tegel span { font-size: 30px; }
+    .tegel:hover { transform: translateY(-4px); background: rgba(34, 211, 238, 0.14); box-shadow: 0 0 20px rgba(34, 211, 238, 0.35); }
+    .instellingen { display: flex; flex-direction: column; gap: 14px; min-width: min(560px, 86vw); }
+    .instRij { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .instRij b { font-family: 'Orbitron'; font-size: 13px; letter-spacing: 2px; min-width: 150px; color: var(--cyaan); }
+    .instRij .menuKnop { width: auto; padding: 8px 18px; }
+    #grafUitleg { font-size: 14px; color: #fde68a; margin: -6px 0 0 164px; }
+    #gevoelSlider { width: 200px; accent-color: #22d3ee; }
+    /* 🎞️ HYPER REALISTIC: een filmische look (randen donkerder, iets meer kleur en contrast) */
+    body.hyper canvas { filter: contrast(1.08) saturate(1.18); }
+    body.hyper::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 1;
+                        background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.45) 100%); }
     .menuKnop { font-family: 'Orbitron'; font-weight: 700; font-size: 16px; letter-spacing: 3px; width: 280px; padding: 13px 0; border-radius: 12px; cursor: pointer;
                 color: #e2e8f0; background: var(--paneel); border: 1px solid rgba(34, 211, 238, 0.4); transition: background 0.15s, transform 0.15s, box-shadow 0.15s; }
     .menuKnop:hover { background: rgba(34, 211, 238, 0.15); transform: translateX(6px); box-shadow: 0 0 18px rgba(34, 211, 238, 0.35); }
     .menu .knop { width: 280px; padding: 16px 0; }
-    #besteScore { font-family: 'Orbitron'; font-size: 14px; letter-spacing: 4px; color: var(--geel); text-shadow: 0 0 10px #f59e0b; margin: -14px 0 22px; min-height: 18px; }
+    #besteScore { font-family: 'Orbitron'; font-size: 14px; letter-spacing: 4px; color: var(--geel); text-shadow: 0 0 10px #f59e0b; margin: -14px 0 16px; min-height: 18px; }
     .tab { display: flex; flex-direction: column; align-items: center; max-height: 64vh; }
     .tab h2 { font-family: 'Orbitron'; font-weight: 900; letter-spacing: 6px; color: var(--cyaan); text-shadow: 0 0 14px var(--cyaan); margin: 0 0 14px; font-size: 26px; }
     .tabInhoud { overflow-y: auto; padding: 18px 26px; margin-bottom: 18px; text-align: left; font-size: 17px; }
@@ -191,15 +212,70 @@
     body.touch #leven { top: 92px; left: 8px; bottom: auto; width: 150px; padding: 6px 10px; }
     body.touch #kompas { top: 8px; width: 200px; }
     body.touch #radar { width: 86px; height: 86px; top: 112px; right: 10px; bottom: auto; }
-    body.touch #specials { bottom: 6px; display: grid; grid-template-columns: repeat(5, 44px); gap: 5px; }
+    /* 📱 specials: tussen de joystick en de knoppen, ze lopen door naar een volgende rij als het niet past */
+    body.touch #specials { bottom: 6px; left: 175px; right: 215px; transform: none; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-end; gap: 5px; }
     body.touch .special { width: 44px; height: 44px; border-radius: 10px; }
     body.touch .special .icoon { font-size: 18px; }
     body.touch .special .toets, body.touch .special .naam { display: none; }
     body.touch .special .sec { font-size: 15px; }
     body.touch #buffs { top: 150px; }
     body.touch #baasBalk { top: 46px; }
+    /* 📱 KLEINE TELEFOON (laag scherm): alles een stukje kleiner, en de radar en het kompas gaan weg */
+    @media (max-height: 430px) {
+        body.touch #info, body.touch #tijd { padding: 4px 8px; }
+        body.touch #info .label, body.touch #tijd .label { font-size: 9px; letter-spacing: 2px; }
+        body.touch #info .getal { font-size: 16px; }
+        body.touch #tijd .getal { font-size: 14px; }
+        body.touch #leven { top: 64px; width: 128px; padding: 4px 8px; }
+        body.touch #radar, body.touch #kompas { display: none !important; }
+        body.touch #baasBalk { width: 40vw; top: 50px; }
+        body.touch #specials { left: 140px; right: 165px; gap: 4px; }
+        body.touch .special { width: 36px; height: 36px; border-radius: 9px; }
+        body.touch .special .icoon { font-size: 15px; }
+        #stickBasis { left: 16px; bottom: 16px; width: 110px; height: 110px; }
+        #stickKnop { left: 32px; top: 32px; width: 46px; height: 46px; }
+        #tVuur { right: 18px; bottom: 22px; width: 76px; height: 76px; font-size: 28px; }
+        #tSpring { right: 104px; bottom: 18px; width: 52px; height: 52px; }
+        #tBuk { right: 104px; bottom: 80px; width: 44px; height: 44px; }
+        #tZicht { right: 26px; bottom: 110px; width: 40px; height: 40px; font-size: 16px; }
+        body #tWapen { right: 66px; bottom: 132px; width: 40px; height: 40px; font-size: 16px; }
+        #tPauze { top: 52px; width: 38px; height: 38px; }
+        body.touch #wapenBalk .wapenSlot span { font-size: 13px; }
+    }
+    /* 💻 laptop met een niet zo hoog scherm: titel kleiner zodat het menu in één keer past */
+    @media (max-height: 760px) {
+        #scherm h1 { font-size: clamp(36px, 6vw, 60px); }
+        #scherm .sub { font-size: 14px; margin: 2px 0 12px; }
+        #besteScore { margin: -6px 0 10px; font-size: 12px; }
+        .menuLinks { padding: 12px 18px; gap: 7px; }
+        .menuLinks .knop { padding: 11px 0; font-size: 19px; }
+        .tegel { padding: 8px 6px; }
+        .tegel span { font-size: 24px; }
+    }
     @media (max-height: 520px) {
-        #scherm h1 { font-size: 34px; }
+        #scherm h1 { font-size: 30px; }
+        .menuLinks { padding: 10px 14px; gap: 6px; min-width: 0; }
+        .menuTegels { grid-template-columns: repeat(2, 104px); gap: 6px; }
+        .tegel { font-size: 11px; padding: 6px 4px; gap: 2px; }
+        .tegel span { font-size: 22px; }
+        .rijLabel { margin: 2px 0 2px; }
+        .moeiKnop { padding: 5px 8px; font-size: 11px; }
+        #scherm .sub { display: none; }
+        #scherm h1 { font-size: 24px; letter-spacing: 4px; }
+        #besteScore { margin: 2px 0 6px; font-size: 11px; min-height: 0; }
+        #dailyInfo { font-size: 11px; max-width: 280px; min-height: 0; }
+        .menuLinks .knop { padding: 7px 0; font-size: 15px; width: 240px; }
+        .modusRij .menuKnop { padding: 5px 0; width: 116px; font-size: 11px; }
+        /* 📱 laag scherm: tegels als één rij onderaan, geen uitlegtekstjes */
+        #tab-menu { flex-direction: column; align-items: center; gap: 6px; margin-top: 0; }
+        .menuLinks { padding: 8px 12px; gap: 5px; }
+        .rijLabel, #dailyInfo { display: none; }
+        #keuzes { gap: 4px; }
+        .moeiRij { gap: 4px; flex-wrap: nowrap; max-width: none; }
+        .moeiKnop { padding: 4px 7px; font-size: 10px; letter-spacing: 1px; }
+        .menuTegels { grid-template-columns: repeat(6, auto); grid-auto-rows: auto; gap: 5px; }
+        .tegel { flex-direction: row; font-size: 10px; letter-spacing: 1px; padding: 6px 8px; gap: 4px; border-radius: 10px; }
+        .tegel span { font-size: 14px; }
         #scherm .sub { font-size: 13px; margin: 2px 0 10px; }
         #besteScore { margin: -4px 0 8px; font-size: 12px; }
         .menu { gap: 6px; }
@@ -329,20 +405,42 @@
 
     <!-- 🏠 hoofdmenu -->
     <div class="menu" id="tab-menu">
-        <div class="moeiRij" id="moeiRij"></div>
-        <div class="moeiRij" id="arenaRij"></div>
-        <button class="knop" id="startKnop">▶ PLAY</button>
-        <div class="modusRij">
-            <button class="menuKnop" id="endlessKnop">♾️ ENDLESS</button>
-            <button class="menuKnop" id="dailyKnop">📅 DAILY</button>
+        <!-- links: spelen -->
+        <div class="menuLinks paneel">
+            <button class="knop" id="startKnop">▶ PLAY</button>
+            <div class="modusRij">
+                <button class="menuKnop" id="endlessKnop">♾️ ENDLESS</button>
+                <button class="menuKnop" id="dailyKnop">📅 DAILY</button>
+            </div>
+            <div id="dailyInfo"></div>
+            <div id="keuzes">
+                <div class="rijLabel">DIFFICULTY</div>
+                <div class="moeiRij" id="moeiRij"></div>
+                <div class="rijLabel">ARENA</div>
+                <div class="moeiRij" id="arenaRij"></div>
+            </div>
         </div>
-        <div id="dailyInfo"></div>
-        <button class="menuKnop" id="bobKnop">💚 BOB: ON</button>
-        <button class="menuKnop" data-tab="shop">🛒 SHOP</button>
-        <button class="menuKnop" data-tab="online">🌐 ONLINE VERSUS</button>
-        <button class="menuKnop" data-tab="controls">🎮 CONTROLS</button>
-        <button class="menuKnop" data-tab="enemies">🤖 ENEMIES</button>
-        <button class="menuKnop" data-tab="attacks">💥 ATTACKS</button>
+        <!-- rechts: tegels -->
+        <div class="menuTegels">
+            <button class="tegel" data-tab="shop"><span>🛒</span>SHOP</button>
+            <button class="tegel" data-tab="online"><span>🌐</span>ONLINE</button>
+            <button class="tegel" data-tab="settings"><span>⚙️</span>SETTINGS</button>
+            <button class="tegel" data-tab="controls"><span>🎮</span>CONTROLS</button>
+            <button class="tegel" data-tab="enemies"><span>🤖</span>ENEMIES</button>
+            <button class="tegel" data-tab="attacks"><span>💥</span>ATTACKS</button>
+        </div>
+    </div>
+
+    <!-- ⚙️ tabblad: instellingen -->
+    <div class="tab verborgen" id="tab-settings">
+        <h2>SETTINGS</h2>
+        <div class="paneel tabInhoud instellingen">
+            <div class="instRij"><b>🖥️ GRAPHICS</b><div class="moeiRij" id="grafRij"></div></div>
+            <div id="grafUitleg"></div>
+            <div class="instRij"><b>🖱️ LOOK SPEED</b><input type="range" id="gevoelSlider" min="3" max="20" step="1"><span id="gevoelGetal"></span></div>
+            <div class="instRij"><b>💚 BOB</b><button class="menuKnop" id="bobKnop">💚 BOB: ON</button></div>
+        </div>
+        <button class="terug" data-tab="menu">◀ BACK</button>
     </div>
 
     <!-- 🛒 tabblad: shop (wordt gevuld door shop.js) -->
@@ -583,11 +681,12 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.prepend(renderer.domElement);
 
 // ✨ het gloei-effect: alles wat heel fel is krijgt een gloed eromheen
-let composer = null;
+let composer = null, bloomPass = null, gloedAan = true;
 if (THREE.EffectComposer && THREE.UnrealBloomPass && GLOED > 0) {
     composer = new THREE.EffectComposer(renderer);
     composer.addPass(new THREE.RenderPass(scene, camera));
-    composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), GLOED, 0.5, 0.55));
+    bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), GLOED, 0.5, 0.55);
+    composer.addPass(bloomPass);
 }
 
 // 💡 licht
@@ -705,7 +804,68 @@ const ARENAS = {
 };
 let arena = 'neon';
 try { if (ARENAS[localStorage.getItem('robotarena_arena')]) arena = localStorage.getItem('robotarena_arena'); } catch (e) { /* */ }
-const glijV = { x: 0, z: 0 };   // 🧊 je snelheid op het ijs (die verandert maar langzaam = glijden)
+const glijV = { x: 0, z: 0 };
+// =====================================================================
+// 🖥️ GRAPHICS: van LOW (snel, voor oude telefoons) tot HYPER REALISTIC (alles op max)
+// =====================================================================
+const GRAFISCH = {
+    low:    { naam: 'LOW',    pixels: 0.75, schaduw: 0,    gloed: 0,   spiegel: false, uitleg: 'Fastest. Good for old phones.' },
+    medium: { naam: 'MEDIUM', pixels: 1,    schaduw: 0,    gloed: 0.9, spiegel: false, uitleg: 'Glow, but no shadows.' },
+    high:   { naam: 'HIGH',   pixels: 2,    schaduw: 2048, gloed: GLOED, spiegel: false, uitleg: 'Shadows and glow.' },
+    ultra:  { naam: 'ULTRA',  pixels: 2,    schaduw: 2048, gloed: 1.3, spiegel: true,  uitleg: 'Shiny metal that reflects the arena + sharp pixels.' },
+    hyper:  { naam: 'HYPER REALISTIC', pixels: 3, schaduw: 4096, gloed: 1.25, spiegel: true, film: true,
+              uitleg: '🔥 EVERYTHING MAXED: super sharp shadows, reflections, extra pixels and a movie look. Needs a strong computer!' }
+};
+let grafisch = TOUCH ? 'medium' : 'high', omgeving = null;
+try { if (GRAFISCH[localStorage.getItem('robotarena_grafisch')]) grafisch = localStorage.getItem('robotarena_grafisch'); } catch (e) { /* */ }
+/**
+ * 🪞 Een kleine, donkere "spiegelkamer" met gekleurde lichtpanelen (in de kleuren van de arena).
+ * Daar maken we één keer een foto rondom van; glimmend metaal weerspiegelt die foto.
+ */
+function maakSpiegelKamer() {
+    const kamer = new THREE.Scene();
+    const a = ARENAS[arena];
+    kamer.add(new THREE.Mesh(new THREE.BoxGeometry(20, 20, 20), new THREE.MeshBasicMaterial({ color: new THREE.Color(a.lucht).multiplyScalar(0.6), side: THREE.BackSide })));
+    const paneel = (kleur, sterkte, x, y, z, ry, rx = 0) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(kleur).multiplyScalar(sterkte), side: THREE.DoubleSide }));
+        m.position.set(x, y, z); m.rotation.set(rx, ry, 0); kamer.add(m);
+    };
+    paneel(a.raster, 0.55, 0, 1, -9.5, 0);                // achter: de kleur van de arena
+    paneel('#f472b6', 0.45, 9.5, 1, 0, Math.PI / 2);     // rechts: roze
+    paneel('#22d3ee', 0.45, -9.5, 1, 0, Math.PI / 2);    // links: cyaan
+    paneel(a.licht, 0.35, 0, 9.5, 0, 0, Math.PI / 2);    // boven: een zachte lamp
+    const pm = new THREE.PMREMGenerator(renderer);
+    const tex = pm.fromScene(kamer, 0.03).texture;
+    pm.dispose();
+    return tex;
+}
+function zetGrafisch(id) {
+    grafisch = id;
+    const g = GRAFISCH[id];
+    // 1. hoeveel pixels (meer = scherper, maar zwaarder voor je computer)
+    const pixels = id === 'low' ? 0.75 : id === 'hyper' ? Math.min(3, devicePixelRatio * 1.5) : Math.min(devicePixelRatio, g.pixels);
+    renderer.setPixelRatio(pixels);
+    renderer.setSize(innerWidth, innerHeight);
+    if (composer) { if (composer.setPixelRatio) composer.setPixelRatio(pixels); composer.setSize(innerWidth, innerHeight); }
+    // 2. schaduwen
+    renderer.shadowMap.enabled = g.schaduw > 0;
+    zon.castShadow = g.schaduw > 0;
+    if (g.schaduw && zon.shadow.mapSize.x !== g.schaduw) {
+        zon.shadow.mapSize.set(g.schaduw, g.schaduw);
+        if (zon.shadow.map) { zon.shadow.map.dispose(); zon.shadow.map = null; }   // de schaduwkaart opnieuw maken in de nieuwe grootte
+    }
+    // 3. gloed
+    gloedAan = g.gloed > 0;
+    if (bloomPass) bloomPass.strength = g.gloed;
+    // 4. weerspiegelingen: we maken één keer een "foto rondom" van de arena, en metaal weerspiegelt die
+    if (g.spiegel && !omgeving) omgeving = maakSpiegelKamer();
+    scene.environment = g.spiegel ? omgeving : null;
+    // 5. filmische look
+    document.body.classList.toggle('hyper', !!g.film);
+    // alle materialen opnieuw laten "bouwen" met de nieuwe instellingen
+    scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); });
+    try { localStorage.setItem('robotarena_grafisch', id); } catch (e) { /* */ }
+}   // 🧊 je snelheid op het ijs (die verandert maar langzaam = glijden)
 const VALSTRIK_PLEKKEN = [[-6, 9], [10, -6], [-9, -10]];   // waar de lava of stroomvloeren liggen
 const SPRINGPAD_PLEKKEN = [[11, 8], [-11, -2], [3, -12]];  // waar de springpads liggen
 let valstrikken = [], springpads = [], valTik = 0;
@@ -714,6 +874,7 @@ scene.add(decor);
 
 function zetArena(id) {
     arena = id;
+    if (typeof omgeving !== 'undefined' && omgeving) { omgeving.dispose(); omgeving = null; }   // 🪞 nieuwe arena = nieuwe weerspiegeling
     const a = ARENAS[id];
     // 🎨 alles een andere kleur geven
     scene.background.set(a.lucht);
@@ -726,7 +887,8 @@ function zetArena(id) {
     stof.material.color.set(a.stof);
     stof.material.size = id === 'ijs' ? 0.12 : 0.05;   // ijs: sneeuwvlokjes
     middenRing.material.color.set(id === 'lava' || id === 'kasteel' ? '#fde047' : '#a78bfa');
-    sterren.visible = id !== 'kasteel';   // 🏰 bij het kasteel is het schemer, geen sterrenhemel
+    sterren.visible = id !== 'kasteel';
+    if (typeof grafisch !== 'undefined' && GRAFISCH[grafisch].spiegel) setTimeout(() => zetGrafisch(grafisch), 0);   // 🪞 weerspiegeling van de nieuwe arena maken   // 🏰 bij het kasteel is het schemer, geen sterrenhemel
     grofRaster.material.opacity = id === 'kasteel' ? 0.25 : 0.55;
 
     // 🧹 oude decoratie, valstrikken en springpads weghalen en nieuwe bouwen
@@ -1490,7 +1652,7 @@ function pauze() {   // ⏸ (telefoon): terug naar het menu
     scherm.classList.remove('verborgen');
     toonTab('menu');
     document.getElementById('startKnop').textContent = '▶ RESUME';
-    ['moeiRij', 'arenaRij', 'dailyInfo'].forEach(id => document.getElementById(id).classList.add('verborgen'));
+    ['keuzes', 'dailyInfo'].forEach(id => document.getElementById(id).classList.add('verborgen'));
     document.querySelector('.modusRij').classList.add('verborgen');
 }
 document.getElementById('startKnop').addEventListener('click', e => { e.stopPropagation(); if (!gestart) modus = 'campaign'; startSpelen(); });
@@ -1523,12 +1685,33 @@ function tekenArenaKeuze() {
     }));
 }
 tekenArenaKeuze();
+// 🖥️ graphics-knoppen
+function tekenGrafisch() {
+    const rij = document.getElementById('grafRij');
+    rij.innerHTML = Object.entries(GRAFISCH).map(([id, g]) => `<button class="moeiKnop ${grafisch === id ? 'aan' : ''}" data-graf="${id}">${g.naam}</button>`).join('');
+    document.getElementById('grafUitleg').textContent = GRAFISCH[grafisch].uitleg;
+    rij.querySelectorAll('[data-graf]').forEach(k => k.addEventListener('click', e => { e.stopPropagation(); zetGrafisch(k.dataset.graf); tekenGrafisch(); geluid('raak'); }));
+}
+zetGrafisch(grafisch);
+tekenGrafisch();
+// 🖱️ kijksnelheid
+let gevoelMaal = 1;
+try { gevoelMaal = Number(localStorage.getItem('robotarena_gevoel')) || 1; } catch (e) { /* */ }
+const gevoelSlider = document.getElementById('gevoelSlider');
+gevoelSlider.value = Math.round(gevoelMaal * 10);
+document.getElementById('gevoelGetal').textContent = `${gevoelMaal.toFixed(1)}x`;
+gevoelSlider.addEventListener('input', () => {
+    gevoelMaal = gevoelSlider.value / 10;
+    document.getElementById('gevoelGetal').textContent = `${gevoelMaal.toFixed(1)}x`;
+    try { localStorage.setItem('robotarena_gevoel', gevoelMaal); } catch (e) { /* */ }
+});
+['click', 'mousedown', 'pointerdown', 'touchstart'].forEach(t => gevoelSlider.addEventListener(t, e => e.stopPropagation()));
 document.getElementById('bobKnop').addEventListener('click', e => { e.stopPropagation(); zetBob(!bobAan); geluid('raak'); });
 zetBob(bobAan);
 document.getElementById('dailyInfo').textContent = `📅 Today: ${regelVanVandaag().naam} — ${regelVanVandaag().uitleg}`;
 // 🗂️ TABBLADEN: één tab tegelijk zichtbaar (het menu is ook een "tab")
 function toonTab(naam) {
-    ['menu', 'shop', 'online', 'controls', 'enemies', 'attacks'].forEach(t => document.getElementById('tab-' + t).classList.toggle('verborgen', t !== naam));
+    ['menu', 'shop', 'online', 'settings', 'controls', 'enemies', 'attacks'].forEach(t => document.getElementById('tab-' + t).classList.toggle('verborgen', t !== naam));
 }
 document.querySelectorAll('[data-tab]').forEach(knop => knop.addEventListener('click', e => { e.stopPropagation(); toonTab(knop.dataset.tab); geluid('raak'); }));
 // 🤖 de vijand-kaartjes maken we uit de lijst ROBOT_SOORTEN (zo kloppen ze altijd met het spel!)
@@ -1568,14 +1751,14 @@ document.addEventListener('pointerlockchange', () => {
         scherm.classList.toggle('verborgen', spelBezig);
         const knop = document.getElementById('startKnop');
         if (gestart && knop) knop.textContent = '▶ RESUME';
-        if (gestart) ['moeiRij', 'arenaRij', 'dailyInfo'].forEach(id => document.getElementById(id).classList.add('verborgen'));
+        if (gestart) ['keuzes', 'dailyInfo'].forEach(id => document.getElementById(id).classList.add('verborgen'));
         if (gestart) document.querySelector('.modusRij').classList.add('verborgen');
         if (!spelBezig) toonTab('menu');   // pauze: terug naar het menu (met RESUME)
     }
 });
 document.addEventListener('mousemove', e => {
     if (!spelBezig) return;
-    const gevoel = MUIS_GEVOELIGHEID * (zoomt ? 0.35 : 1);   // ingezoomd = rustiger richten
+    const gevoel = MUIS_GEVOELIGHEID * gevoelMaal * (zoomt ? 0.35 : 1);   // ingezoomd = rustiger richten
     draaiing -= e.movementX * gevoel;
     kanteling -= e.movementY * gevoel;
     kanteling = Math.max(-1.3, Math.min(1.3, kanteling));
@@ -3066,7 +3249,7 @@ function gameLoop() {
         camera.position.z = Math.max(-half + 0.7, Math.min(half - 0.7, camera.position.z));
         camera.position.y = Math.max(0.6, camera.position.y);
     }
-    if (composer) composer.render(); else renderer.render(scene, camera);
+    if (composer && gloedAan) composer.render(); else renderer.render(scene, camera);
     camera.position.copy(oog);
 }
 gameLoop();
