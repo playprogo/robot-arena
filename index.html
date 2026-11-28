@@ -59,6 +59,24 @@
                  filter: drop-shadow(0 0 24px rgba(34, 211, 238, 0.55)); animation: zweef 3s ease-in-out infinite; }
     #scherm .sub { font-size: 20px; letter-spacing: 6px; color: #94a3b8; margin: 6px 0 26px; text-transform: uppercase; }
     @keyframes zweef { 50% { transform: translateY(-8px); } }
+    /* 🎬 STARTMENU: knoppen onder elkaar, en tabbladen (controls / enemies / attacks) */
+    .menu { display: flex; flex-direction: column; gap: 12px; align-items: center; margin-top: 8px; }
+    .menuKnop { font-family: 'Orbitron'; font-weight: 700; font-size: 16px; letter-spacing: 3px; width: 280px; padding: 13px 0; border-radius: 12px; cursor: pointer;
+                color: #e2e8f0; background: var(--paneel); border: 1px solid rgba(34, 211, 238, 0.4); transition: background 0.15s, transform 0.15s, box-shadow 0.15s; }
+    .menuKnop:hover { background: rgba(34, 211, 238, 0.15); transform: translateX(6px); box-shadow: 0 0 18px rgba(34, 211, 238, 0.35); }
+    .menu .knop { width: 280px; padding: 16px 0; }
+    #besteScore { font-family: 'Orbitron'; font-size: 14px; letter-spacing: 4px; color: var(--geel); text-shadow: 0 0 10px #f59e0b; margin: -14px 0 22px; min-height: 18px; }
+    .tab { display: flex; flex-direction: column; align-items: center; max-height: 64vh; }
+    .tab h2 { font-family: 'Orbitron'; font-weight: 900; letter-spacing: 6px; color: var(--cyaan); text-shadow: 0 0 14px var(--cyaan); margin: 0 0 14px; font-size: 26px; }
+    .tabInhoud { overflow-y: auto; padding: 18px 26px; margin-bottom: 18px; text-align: left; font-size: 17px; }
+    .kaartjes { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; width: min(760px, 86vw); }
+    .kaartje { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px; background: rgba(15, 23, 42, 0.7); border: 1px solid #334155; }
+    .kaartje .stip { width: 16px; height: 16px; border-radius: 4px; flex: none; }
+    .kaartje .ico { font-size: 26px; flex: none; }
+    .kaartje b { font-family: 'Orbitron'; font-size: 13px; letter-spacing: 1px; color: #fff; display: block; }
+    .kaartje span { font-size: 15px; color: #94a3b8; }
+    .terug { font-family: 'Orbitron'; font-size: 14px; letter-spacing: 3px; padding: 10px 28px; border-radius: 10px; cursor: pointer; color: #e2e8f0; background: transparent; border: 1px solid #475569; }
+    .terug:hover { border-color: var(--cyaan); color: #fff; }
     .toetsen { display: grid; grid-template-columns: auto auto; gap: 8px 18px; padding: 18px 26px; margin-bottom: 26px; text-align: left; font-size: 17px; }
     .toetsen .k { display: flex; gap: 4px; justify-content: flex-end; align-items: center; }
     kbd { font-family: 'Orbitron'; font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 6px; background: #0f172a; border: 1px solid #475569;
@@ -192,7 +210,20 @@
 <div id="scherm">
     <h1>ROBOT ARENA</h1>
     <div class="sub">Survive 10 waves • defeat the bosses</div>
-    <div class="toetsen paneel">
+    <div id="besteScore"></div>
+
+    <!-- 🏠 hoofdmenu -->
+    <div class="menu" id="tab-menu">
+        <button class="knop" id="startKnop">▶ PLAY</button>
+        <button class="menuKnop" data-tab="controls">🎮 CONTROLS</button>
+        <button class="menuKnop" data-tab="enemies">🤖 ENEMIES</button>
+        <button class="menuKnop" data-tab="attacks">💥 ATTACKS</button>
+    </div>
+
+    <!-- 🎮 tabblad: besturing -->
+    <div class="tab verborgen" id="tab-controls">
+    <h2>CONTROLS</h2>
+    <div class="toetsen tabInhoud paneel">
         <div class="k"><kbd>🖱️</kbd></div><div>look around</div>
         <div class="k"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>⬆</kbd><kbd>⬇</kbd><kbd>⬅</kbd><kbd>➡</kbd></div><div>move</div>
         <div class="k"><kbd>SPACE</kbd></div><div>jump</div>
@@ -209,7 +240,32 @@
         <div class="k"><kbd>T</kbd></div><div>👁️ first / third person</div>
         <div class="k"><kbd>ESC</kbd></div><div>pause</div>
     </div>
-    <button class="knop" id="startKnop">▶ START</button>
+    <button class="terug" data-tab="menu">◀ BACK</button>
+    </div>
+
+    <!-- 🤖 tabblad: vijanden (wordt gevuld vanuit ROBOT_SOORTEN, zie hieronder) -->
+    <div class="tab verborgen" id="tab-enemies">
+        <h2>ENEMIES</h2>
+        <div class="kaartjes tabInhoud" id="vijandKaartjes"></div>
+        <button class="terug" data-tab="menu">◀ BACK</button>
+    </div>
+
+    <!-- 💥 tabblad: special attacks -->
+    <div class="tab verborgen" id="tab-attacks">
+        <h2>ATTACKS</h2>
+        <div class="kaartjes tabInhoud">
+            <div class="kaartje"><div class="ico">🔫</div><div><b>DUAL CANNONS • CLICK</b><span>Left and right cannon fire in turns. Hold to auto fire.</span></div></div>
+            <div class="kaartje"><div class="ico">🚀</div><div><b>ROCKET • E</b><span>Explodes and hits every robot close by.</span></div></div>
+            <div class="kaartje"><div class="ico">⚡</div><div><b>SHOCKWAVE • Q</b><span>A ring around you: 2 damage to robots within 8 m.</span></div></div>
+            <div class="kaartje"><div class="ico">🔴</div><div><b>MEGA LASER • F</b><span>Goes straight through everything, even containers.</span></div></div>
+            <div class="kaartje"><div class="ico">💣</div><div><b>GRENADE • G</b><span>Throw it in an arc. It bounces, then BOOM.</span></div></div>
+            <div class="kaartje"><div class="ico">🛡️</div><div><b>SHIELD • V</b><span>5 seconds of no damage at all.</span></div></div>
+            <div class="kaartje"><div class="ico">💨</div><div><b>DASH • C</b><span>Zoom forward to dodge bullets.</span></div></div>
+            <div class="kaartje"><div class="ico">❄️</div><div><b>ICE BEAM • Z</b><span>Freezes robots in front of you for 3 seconds.</span></div></div>
+            <div class="kaartje"><div class="ico">🎁</div><div><b>POWER-UPS</b><span>Robots drop ❤️ health, ⚡ rapid fire, 💥 double damage and 🔋 recharge.</span></div></div>
+        </div>
+        <button class="terug" data-tab="menu">◀ BACK</button>
+    </div>
 </div>
 
 <!-- Three.js: het hulpmiddel dat 3D tekent. De andere bestanden maken het "gloei-effect" (bloom). -->
@@ -815,7 +871,18 @@ let draaiing = 0, kanteling = 0;
 const scherm = document.getElementById('scherm');
 let spelBezig = false, gestart = false, gewonnen = false;
 document.getElementById('startKnop').addEventListener('click', e => { e.stopPropagation(); renderer.domElement.requestPointerLock(); });
-scherm.addEventListener('click', () => { if (!gewonnen && !dood) renderer.domElement.requestPointerLock(); });   // na game over/winnen: niet verder spelen
+// 🗂️ TABBLADEN: één tab tegelijk zichtbaar (het menu is ook een "tab")
+function toonTab(naam) {
+    ['menu', 'controls', 'enemies', 'attacks'].forEach(t => document.getElementById('tab-' + t).classList.toggle('verborgen', t !== naam));
+}
+document.querySelectorAll('[data-tab]').forEach(knop => knop.addEventListener('click', e => { e.stopPropagation(); toonTab(knop.dataset.tab); geluid('raak'); }));
+// 🤖 de vijand-kaartjes maken we uit de lijst ROBOT_SOORTEN (zo kloppen ze altijd met het spel!)
+const VIJAND_UITLEG = { scout: 'Wanders around. Does not attack.', schutter: 'Keeps its distance and shoots red bullets.', rusher: 'Small and fast. Runs at you and hits hard.',
+    tank: 'Big and slow, lots of HP, shoots big bullets.', drone: 'Flies above you and shoots from the air.', baas: 'Wave 5 and 10. Bullet fans, ground stomps and it calls for help!' };
+document.getElementById('vijandKaartjes').innerHTML = Object.entries(ROBOT_SOORTEN).map(([id, r]) =>
+    `<div class="kaartje"><div class="stip" style="background:${r.kleur};box-shadow:0 0 8px ${r.kleur}"></div><div><b>${r.naam.toUpperCase()} • ${r.levens} HP</b><span>${VIJAND_UITLEG[id] || ''}</span></div></div>`).join('')
+    + `<div class="kaartje"><div class="stip" style="background:#22c55e;box-shadow:0 0 8px #22c55e"></div><div><b>BOB • YOUR BUDDY</b><span>Flies next to you, shoots robots and talks. 🤖💚</span></div></div>`;
+document.getElementById('besteScore').textContent = beste ? `🏆 HIGH SCORE: ${beste}` : '';
 function begin() {   // het spel begint: de camera gaat naar jouw plek
     gestart = true;
     camera.position.set(0, 1.6, 12);
@@ -832,6 +899,7 @@ document.addEventListener('pointerlockchange', () => {
         scherm.classList.toggle('verborgen', spelBezig);
         const knop = document.getElementById('startKnop');
         if (gestart && knop) knop.textContent = '▶ RESUME';
+        if (!spelBezig) toonTab('menu');   // pauze: terug naar het menu (met RESUME)
     }
 });
 document.addEventListener('mousemove', e => {
@@ -1461,6 +1529,7 @@ function gameLoop() {
 
     // 🤖 Bob
     if (gestart) updateBob(dt, tijd);
+    armen.forEach(a => { a.arm.visible = gestart && !derdePersoon; });   // je armen pas zien als je speelt
 
     // 👑 baas-levensbalk + 📡 radar
     const baas = vijanden.find(v => v.userData.soort.naam === 'Mega Boss');
