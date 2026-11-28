@@ -32,11 +32,13 @@ Gemaakt met **HTML + JavaScript + Three.js** (een hulpmiddel dat 3D tekent in de
 - Third person met T (je ziet je eigen blauwe robot)
 - Nieuwe aanvallen: 💣 granaat (G), 🛡️ schild (V), 💨 dash (C), ❄️ ijsstraal (Z)
 
-## Versie 3 — "Meer spel"
-- Levels: elk level meer en sterkere robots
-- Verschillende soorten vijanden (snel, groot, vliegend)
-- Power-ups (snelheid, sterker schieten, leven)
-- Een baas-robot aan het eind
+## Versie 3 — "Meer spel" ✅
+- 10 waves, robots komen uit portalen, pauze + leven terug tussen waves
+- Baas-gevechten in wave 5 en 10 (waaier-kogels, stampen, hulp roepen), win na wave 10
+- Nieuwe vijand: Drone (vliegt)
+- Power-ups: health, rapid fire, double damage, recharge
+- Score + combo (x5) + high score, radar
+- 🤖 Bob als maatje: zweeft mee, schiet, praat
 
 ## Later (ideeën)
 - Je eigen robot een kleur/naam geven
