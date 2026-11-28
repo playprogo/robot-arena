@@ -28,7 +28,7 @@ const getal = sleutel => { try { return Number(localStorage.getItem(sleutel)) ||
 
 /** Alles wat we bewaren. */
 function cloudGegevens() {
-    return { shop: opslag, beste: getal('robotarena_beste'), endless: getal('robotarena_endless') };
+    return { shop: opslag, beste: getal('robotarena_beste'), endless: getal('robotarena_endless'), prestaties: typeof prestaties !== 'undefined' ? prestaties : null };
 }
 
 /**
@@ -53,9 +53,19 @@ function cloudSamen(cloud) {
             if (opslag.spelerSkins.includes(c.gekozen.speler)) opslag.gekozen.speler = c.gekozen.speler;
             if (opslag.bobSkins.includes(c.gekozen.bob)) opslag.gekozen.bob = c.gekozen.bob;
         }
+        const cf = c.fx && typeof c.fx === 'object' ? c.fx : {};   // 🎨 laserkleuren en kill-effecten: alles wat je ooit kocht
+        opslag.fx.lasers = [...new Set([...opslag.fx.lasers, ...lijst(cf.lasers)])].filter(id => LASER_KLEUREN[id]);
+        opslag.fx.kills = [...new Set([...opslag.fx.kills, ...lijst(cf.kills)])].filter(id => KILL_FX[id]);
         bewaar();
         trekSpelerSkinAan(opslag.gekozen.speler);
         trekBobSkinAan(opslag.gekozen.bob);
+    }
+    const cp = cloud.prestaties;   // 🏆 achievements: alles wat je ooit haalde, en de hoogste tellers
+    if (cp && typeof cp === 'object' && typeof prestaties !== 'undefined') {
+        Object.keys(cp.behaald || {}).forEach(id => { if (PRESTATIES[id] && !prestaties.behaald[id]) prestaties.behaald[id] = Number(cp.behaald[id]) || 1; });
+        Object.keys(cp.tel || {}).forEach(t => { prestaties.tel[t] = Math.max(prestaties.tel[t] || 0, Number(cp.tel[t]) || 0); });
+        if (Array.isArray(cp.arenas)) prestaties.arenas = [...new Set([...prestaties.arenas, ...cp.arenas.filter(a => ARENAS[a])])];
+        bewaarPrestaties();
     }
     try {
         if ((Number(cloud.beste) || 0) > getal('robotarena_beste')) { localStorage.setItem('robotarena_beste', String(cloud.beste)); beste = Number(cloud.beste); }

@@ -86,6 +86,21 @@
     .instRij .menuKnop { width: auto; padding: 8px 18px; }
     #grafUitleg { font-size: 14px; color: #fde68a; margin: -6px 0 0 164px; }
     #gevoelSlider { width: 200px; accent-color: #22d3ee; }
+    .tegel.breed { grid-column: span 2; flex-direction: row; gap: 10px; padding: 10px 6px; }
+    .tegel.breed span { font-size: 22px; }
+    .kaartje.opslot { opacity: 0.5; }
+    .kaartje.gehaald { border-color: #eab308; box-shadow: 0 0 10px rgba(234, 179, 8, 0.3); }
+    #killcamBalk { position: fixed; top: 28%; left: 0; right: 0; text-align: center; font-family: 'Orbitron'; font-size: 22px; letter-spacing: 4px; color: #fff;
+                   background: linear-gradient(90deg, transparent, rgba(220, 38, 38, 0.75), transparent); padding: 10px; z-index: 5; pointer-events: none; }
+    #killcamBalk.verborgen { display: none; }
+    #killcamBalk b { color: #fde047; }
+    .emoteGroot { position: fixed; left: 50%; bottom: 22%; font-size: 72px; transform: translateX(-50%); pointer-events: none; z-index: 6; animation: emoteOp 1.6s ease-out forwards; }
+    @keyframes emoteOp { 0% { transform: translate(-50%, 30px) scale(0.4); opacity: 0; } 20% { transform: translate(-50%, 0) scale(1.15); opacity: 1; } 100% { transform: translate(-50%, -90px) scale(1); opacity: 0; } }
+    /* 📱 heel kleine telefoon: tegels alleen met icoon */
+    @media (max-height: 520px) and (max-width: 760px) {
+        .menuTegels .tegel { font-size: 0; padding: 6px 12px; gap: 0; }
+        .menuTegels .tegel span { font-size: 20px; }
+    }
     /* 🛡️ admin-paneel */
     #adminVak { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
                 background: rgba(2, 6, 23, 0.92); font-family: 'Rajdhani', sans-serif; color: #e2e8f0; text-align: center; padding: 16px; }
@@ -282,7 +297,9 @@
         #keuzes { gap: 4px; }
         .moeiRij { gap: 4px; flex-wrap: nowrap; max-width: none; }
         .moeiKnop { padding: 4px 7px; font-size: 10px; letter-spacing: 1px; }
-        .menuTegels { grid-template-columns: repeat(6, auto); grid-auto-rows: auto; gap: 5px; }
+        .menuTegels { grid-template-columns: repeat(7, auto); grid-auto-rows: auto; gap: 5px; }
+        .tegel.breed { grid-column: auto; padding: 6px 8px; }
+        .tegel.breed span { font-size: 14px; }
         .tegel { flex-direction: row; font-size: 10px; letter-spacing: 1px; padding: 6px 8px; gap: 4px; border-radius: 10px; }
         .tegel span { font-size: 14px; }
         #scherm .sub { font-size: 13px; margin: 2px 0 10px; }
@@ -407,6 +424,7 @@
     <div class="special" id="sp-gat"><div class="laad"></div><span class="icoon">🌀</span><span class="toets">H</span><span class="naam">BLACK HOLE</span></div>
 </div>
 
+<div id="killcamBalk" class="verborgen"></div>
 <!-- 🛡️ admin-paneel (geheim: 5 keer op de titel klikken) -->
 <div id="adminVak" class="verborgen"></div>
 
@@ -440,7 +458,16 @@
             <button class="tegel" data-tab="controls"><span>🎮</span>CONTROLS</button>
             <button class="tegel" data-tab="enemies"><span>🤖</span>ENEMIES</button>
             <button class="tegel" data-tab="attacks"><span>💥</span>ATTACKS</button>
+            <button class="tegel breed" data-tab="awards"><span>🏆</span>ACHIEVEMENTS</button>
         </div>
+    </div>
+
+    <!-- 🏆 tabblad: achievements -->
+    <div class="tab verborgen" id="tab-awards">
+        <h2>ACHIEVEMENTS</h2>
+        <div id="prestatieTeller" style="font-family:Orbitron;letter-spacing:3px;color:#fde047;margin-bottom:8px"></div>
+        <div class="paneel tabInhoud"><div class="kaartjes" id="prestatieKaartjes"></div></div>
+        <button class="terug" data-tab="menu">◀ BACK</button>
     </div>
 
     <!-- ⚙️ tabblad: instellingen -->
@@ -452,6 +479,7 @@
             <div class="instRij"><b>🖱️ LOOK SPEED</b><input type="range" id="gevoelSlider" min="3" max="20" step="1"><span id="gevoelGetal"></span></div>
             <div class="instRij"><b>☁️ CLOUD SAVE</b><span id="cloudTekst"></span><button class="menuKnop" id="cloudAan">☁️ TURN ON</button></div>
             <div class="instRij"><b></b><input id="cloudInvoer" maxlength="14" placeholder="CODE"><button class="menuKnop" id="cloudLaad">📥 LOAD CODE</button><span id="cloudStatus"></span></div>
+            <div class="instRij"><b>🎵 MUSIC</b><button class="menuKnop" id="muziekKnop">🎵 BOSS MUSIC: ON</button></div>
             <div class="instRij"><b>💚 BOB</b><button class="menuKnop" id="bobKnop">💚 BOB: ON</button></div>
         </div>
         <button class="terug" data-tab="menu">◀ BACK</button>
@@ -507,6 +535,8 @@
         <div class="k"><kbd>T</kbd></div><div>👁️ first / third person</div>
         <div class="k"><kbd>📱</kbd></div><div>phone: joystick left, drag right to look</div>
         <div class="k"><kbd>P</kbd><kbd>ESC</kbd></div><div>pause (P again = resume)</div>
+        <div class="k"><kbd>5</kbd><kbd>6</kbd><kbd>7</kbd><kbd>8</kbd></div><div>emotes 👋 😂 😎 💚</div>
+        <div class="k"><kbd>🎮</kbd></div><div>controller works too! Sticks, RT = fire, A = jump, START = play/pause</div>
     </div>
     <button class="terug" data-tab="menu">◀ BACK</button>
     </div>
@@ -1048,7 +1078,8 @@ function raakKist(kist, schade) {
     const rest = Math.max(0, kist.userData.hp / KIST_LEVENS);
     kist.userData.streep.material.color.set(rest < 0.35 ? '#ef4444' : rest < 0.7 ? '#facc15' : kist.userData.kleur);   // de streep wordt geel en dan rood
     if (kist.userData.hp > 0) return;
-    kisten.splice(kisten.indexOf(kist), 1);   // eerst uit de lijst, anders ontploft hij steeds opnieuw
+    kisten.splice(kisten.indexOf(kist), 1);
+    if (typeof prestatieTel === 'function') prestatieTel('kisten');   // 🏆   // eerst uit de lijst, anders ontploft hij steeds opnieuw
     scene.remove(kist);
     const plek = kist.position.clone();
     for (let i = 0; i < 8; i++) {   // brokstukken
@@ -1502,6 +1533,7 @@ function toonBanner(groot, klein, baas = false) {
 
 /** Wave klaar: pauze, leven terug, en dan de volgende. Na de laatste wave: gewonnen! */
 function golfKlaar() {
+    if (modus === 'endless' && golf >= 15 && typeof prestatie === 'function') prestatie('endless15');   // 🏆
     if (golf >= maxGolven()) { winnen(); return; }
     golfPauze = GOLF_PAUZE;
     if (typeof verdien === 'function') verdien(50, 60);   // ⚙️ wave gehaald
@@ -1725,7 +1757,7 @@ zetBob(bobAan);
 document.getElementById('dailyInfo').textContent = `📅 Today: ${regelVanVandaag().naam} — ${regelVanVandaag().uitleg}`;
 // 🗂️ TABBLADEN: één tab tegelijk zichtbaar (het menu is ook een "tab")
 function toonTab(naam) {
-    ['menu', 'shop', 'online', 'settings', 'controls', 'enemies', 'attacks'].forEach(t => document.getElementById('tab-' + t).classList.toggle('verborgen', t !== naam));
+    ['menu', 'shop', 'online', 'settings', 'controls', 'enemies', 'attacks', 'awards'].forEach(t => document.getElementById('tab-' + t).classList.toggle('verborgen', t !== naam));
 }
 document.querySelectorAll('[data-tab]').forEach(knop => knop.addEventListener('click', e => { e.stopPropagation(); toonTab(knop.dataset.tab); geluid('raak'); }));
 // 🤖 de vijand-kaartjes maken we uit de lijst ROBOT_SOORTEN (zo kloppen ze altijd met het spel!)
@@ -1929,7 +1961,7 @@ function schieten() {
         const raak = straal.intersectObjects([...vijanden, ...kisten, ...(versus ? versusHitboxen() : [])], true)[0];
         straal.far = Infinity;
         const eind = raak ? raak.point : oorsprong.clone().addScaledVector(richting, w.bereik);
-        if (k < 3) laserStraal(loopPunt(arm.kant), eind, k === 0 && arm.kant < 0 && actiefWapen === 'kanon' ? '#f9a8d4' : w.kleur, actiefWapen === 'sniper' ? 0.05 : 0.025, actiefWapen === 'sniper' ? 0.25 : 0.09);
+        if (k < 3) laserStraal(loopPunt(arm.kant), eind, (typeof laserKleur === 'function' && laserKleur()) || (k === 0 && arm.kant < 0 && actiefWapen === 'kanon' ? '#f9a8d4' : w.kleur), actiefWapen === 'sniper' ? 0.05 : 0.025, actiefWapen === 'sniper' ? 0.25 : 0.09);
         if (!raak) continue;
         const speler = raak.object.userData.speler;
         if (speler) { vsSchade[speler] = (vsSchade[speler] || 0) + w.vsSchade * (raak.object.userData.hoofd ? HEADSHOT : 1); continue; }
@@ -1948,7 +1980,7 @@ function schieten() {
         }
     }
     if (geraakt) raakSchoten++;
-    if (headshot) { toonPopup('🎯 HEADSHOT!', '#f0abfc'); geluid('headshot'); }
+    if (headshot) { toonPopup('🎯 HEADSHOT!', '#f0abfc'); geluid('headshot'); if (typeof prestatieTel === 'function') prestatieTel('headshots'); }
     if (versus) {
         const eerste = Object.keys(vsSchade)[0];
         versusSchot(loopPunt(arm.kant), oorsprong.clone().addScaledVector(basis, 30), '', null, 0);   // de anderen zien je schot
@@ -2043,6 +2075,8 @@ function ontplof(robot) {
     const soort = robot.userData.soort;
     combo = comboTijd > 0 ? Math.min(5, combo + 1) : 1;
     comboTijd = 3;
+    if (typeof prestatieKill === 'function') prestatieKill(soort, combo);   // 🏆
+    if (typeof killEffect === 'function') killEffect(robot.position.clone().add(new THREE.Vector3(0, 1.3 * soort.schaal, 0)), soort.kleur);   // 🎨 kill-effect uit de shop
     const punten = (soort.punten || 100) * combo;
     score += punten;
     if (typeof verdien === 'function') verdien(Math.round((soort.punten || 100) / 10), 10);   // ⚙️ bolts + pass-XP
@@ -2185,7 +2219,9 @@ function toonLeven() {
 }
 const vijandKogels = [];
 
-function auw(schade) {
+let laatsteBron = null;   // ☠️ welke robot je het laatst raakte (voor de killcam)
+function auw(schade, bron = null) {
+    if (bron) laatsteBron = bron;
     if (dood || gewonnen) return;
     if (schildTijd > 0) { geluid('raak'); return; }   // 🛡️ het schild vangt alles op
     leven = Math.max(0, leven - schade * VIJAND_SCHADE * moei().schade);   // ⚙️ moeilijkheid
@@ -2206,6 +2242,10 @@ function auw(schade) {
 
 function gameOver() {
     dood = true;
+    // ☠️ KILLCAM: de robot die jou raakte (of anders de dichtstbijzijnde)
+    let doder = laatsteBron && vijanden.includes(laatsteBron) ? laatsteBron : null;
+    if (!doder) vijanden.forEach(v => { if (!doder || v.position.distanceTo(camera.position) < doder.position.distanceTo(camera.position)) doder = v; });
+    if (doder && typeof startKillcam === 'function') startKillcam(doder, doder.userData.soort.naam.toUpperCase());
     const nieuwRecord = bewaarBeste();
     if (modus === 'endless') { try { if (golf > (Number(localStorage.getItem('robotarena_endless')) || 0)) localStorage.setItem('robotarena_endless', String(golf)); } catch (e) { /* */ } }
     const sec = Math.floor((performance.now() - startTijd) / 1000);
@@ -2222,7 +2262,8 @@ function gameOver() {
             <button class="knop" onclick="location.reload()">↻ PLAY AGAIN</button>`;
         scherm.classList.remove('verborgen');
         stopSpelen();
-    }, 700);
+        if (typeof stopKillcam === 'function') stopKillcam();
+    }, typeof killcam !== 'undefined' && killcam ? 3200 : 700);   // met killcam: eerst 3 seconden kijken
 }
 
 // 💬 PRATENDE BLOBS (net als in Kingdom Defense!)
@@ -2241,7 +2282,8 @@ function blobZegt(blob) {
     // een tekstwolkje tekenen op een canvas, en dat canvas als plaatje (sprite) boven de blob hangen
     const doek = document.createElement('canvas'); doek.width = 512; doek.height = 112;
     const c = doek.getContext('2d');
-    c.fillStyle = 'rgba(15,23,42,0.88)'; c.beginPath();   // donker wolkje (wit gaat te fel gloeien) c.roundRect ? c.roundRect(4, 4, 504, 90, 30) : c.rect(4, 4, 504, 90); c.fill();
+    c.fillStyle = 'rgba(15,23,42,0.88)';   // donker wolkje (wit gaat te fel gloeien)
+    c.beginPath(); c.roundRect ? c.roundRect(4, 4, 504, 90, 30) : c.rect(4, 4, 504, 90); c.fill();
     c.beginPath(); c.moveTo(236, 92); c.lineTo(256, 110); c.lineTo(276, 92); c.fill();
     c.fillStyle = '#86efac'; c.font = 'bold 34px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(tekst, 256, 50, 480);
@@ -2479,7 +2521,7 @@ function vijandSchiet(robot, hoek = 0) {
     const bol = new THREE.Mesh(new THREE.SphereGeometry(s.kogel, 10, 10), neon(s.kogelKleur || (s.naam === 'Tank' ? '#e879f9' : s.naam === 'Mega Boss' ? '#fb923c' : '#ff3b3b')));
     bol.position.copy(van);
     scene.add(bol);
-    vijandKogels.push({ mesh: bol, snelheid: richting.multiplyScalar(s.kogelSnelheid), schade: s.schade, grootte: s.kogel, tijd: 5 });
+    vijandKogels.push({ mesh: bol, snelheid: richting.multiplyScalar(s.kogelSnelheid), schade: s.schade, grootte: s.kogel, tijd: 5, van: robot });
     geluid('vijandschot');
 }
 
@@ -2498,7 +2540,7 @@ function robotDenkt(robot, dt) {
         if (afstand > 1.3) beweeg = naarJou;
         if (afstand < 1.7 && u.herlaad <= 0) {
             u.herlaad = s.herlaad;
-            auw(s.schade);
+            auw(s.schade, robot);
             camera.position.x += naarJou.x * 1.2;   // je wordt een stukje weggeduwd
             camera.position.z += naarJou.z * 1.2;
         }
@@ -2822,6 +2864,7 @@ function winnen() {
         gewonnen = true;
         if (typeof verdien === 'function') verdien(modus === 'daily' ? 150 : 500, 400);   // ⚙️ gewonnen!
         if (arena === 'kasteel' && typeof ontgrendelColab === 'function') ontgrendelColab();   // 👑 colab-skin!
+        if (typeof prestatieWin === 'function') prestatieWin();   // 🏆
         if (modus === 'daily') {   // 📅 eerste keer vandaag? bonus!
             try {
                 if (localStorage.getItem('robotarena_daily') !== String(vandaagNr())) {
@@ -2866,7 +2909,7 @@ function gameLoop() {
         camera.lookAt(0, 1, 0);
     } else {
         // 🙃 FIX: z altijd 0, anders kan het beeld scheef of op z'n kop staan (na het rondjes draaien op het startscherm)
-        camera.rotation.set(kanteling, draaiing, 0, 'YXZ');
+        if (!(typeof updateKillcam === 'function' && updateKillcam(dt))) camera.rotation.set(kanteling, draaiing, 0, 'YXZ');   // ☠️ killcam bestuurt de camera
     }
 
     if (spelBezig && !dood && !(versus && versusBevroren())) {   // ❄️ bevroren in versus = niet lopen
@@ -2992,6 +3035,8 @@ function gameLoop() {
 
     // 🤖 Bob en 🌐 de andere spelers
     if (gestart) updateBob(dt, tijd);
+    if (typeof updateController === 'function') updateController(dt);   // 🎮
+    if (typeof updateMuziek === 'function') updateMuziek();             // 🎵
     if (typeof updateVersus === 'function') updateVersus(dt);
     // (armen zichtbaar of niet: zie bij de sniper-zoom hieronder)
 
@@ -3175,7 +3220,7 @@ function gameLoop() {
             const raakJou = p.distanceTo(camera.position) < 0.55 + k.grootte;
             const raakKist = kisten.some(kist => Math.abs(kist.position.x - p.x) < 1.05 && Math.abs(kist.position.z - p.z) < 1.05 && p.y < 2.05);
             const weg = Math.abs(p.x) > half - 0.5 || Math.abs(p.z) > half - 0.5 || p.y < 0 || k.tijd <= 0;
-            if (raakJou) auw(k.schade);
+            if (raakJou) auw(k.schade, k.van);
             if (raakJou && k.web && schildTijd <= 0) { webTijd = 2.2; toonPopup('🕸️ WEBBED! You are slow!', '#e5e7eb'); }
             if (raakJou || raakKist || weg) {
                 if (raakKist) vonken(p.clone(), '#ff6b6b', 8, 4);
@@ -3279,5 +3324,6 @@ addEventListener('resize', () => {
 <script src="online.js"></script>
 <script src="shop.js"></script>
 <script src="cloud.js"></script>
+<script src="extra.js"></script>
 </body>
 </html>

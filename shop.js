@@ -33,6 +33,23 @@ const BOB_SKINS = {
     koning:   { naam: 'King Bob',     pas: 6,    lijf: '#7c3aed', donker: '#3b0764', gloed: '#fde047', antenne: '#fde047' },
     diamantbob: { naam: 'Diamond Bob', pas: 10,  lijf: '#a5f3fc', donker: '#0e7490', gloed: '#ffffff', antenne: '#ffffff' }
 };
+// 🎨 FX: laserkleuren en kill-effecten
+const LASER_KLEUREN = {
+    standaard: { naam: 'Weapon Color', prijs: 0,   kleur: null,      voorbeeld: '#67e8f9' },
+    rood:      { naam: 'Red Laser',    prijs: 150, kleur: '#ef4444', voorbeeld: '#ef4444' },
+    groen:     { naam: 'Toxic Green',  prijs: 150, kleur: '#4ade80', voorbeeld: '#4ade80' },
+    paars:     { naam: 'Purple',       prijs: 250, kleur: '#c084fc', voorbeeld: '#c084fc' },
+    goud:      { naam: 'Gold',         prijs: 300, kleur: '#fde047', voorbeeld: '#fde047' },
+    regenboog: { naam: 'RAINBOW',      prijs: 600, kleur: 'regenboog', voorbeeld: 'linear-gradient(90deg,#ef4444,#f97316,#fde047,#4ade80,#22d3ee,#a855f7)' }
+};
+const KILL_FX = {
+    standaard: { naam: 'Explosion',   prijs: 0,   icoon: '💥' },
+    confetti:  { naam: 'Confetti',    prijs: 200, icoon: '🎉' },
+    pixels:    { naam: 'Pixel Burst', prijs: 250, icoon: '🟪' },
+    geest:     { naam: 'Robot Ghost', prijs: 300, icoon: '👻' },
+    bliksem:   { naam: 'Thunder',     prijs: 350, icoon: '⚡' }
+};
+
 // 🎟️ ARENA PASS: kost bolts, en elk level (elke PAS_XP xp) geeft een beloning
 const PAS_PRIJS = 800;
 const PAS_XP = 500;
@@ -50,10 +67,11 @@ const PAS_BELONINGEN = [
 ];
 
 // 💾 opslag
-let opslag = { bolts: 0, spelerSkins: ['standaard'], bobSkins: ['klassiek'], gekozen: { speler: 'standaard', bob: 'klassiek' }, pas: { gekocht: false, xp: 0, geclaimd: 0 } };
+let opslag = { bolts: 0, spelerSkins: ['standaard'], bobSkins: ['klassiek'], gekozen: { speler: 'standaard', bob: 'klassiek' }, pas: { gekocht: false, xp: 0, geclaimd: 0 },
+    fx: { lasers: ['standaard'], kills: ['standaard'], laser: 'standaard', kill: 'standaard' } };
 try {
     const oud = JSON.parse(localStorage.getItem('robotarena_shop') || 'null');
-    if (oud && typeof oud === 'object') opslag = { ...opslag, ...oud, gekozen: { ...opslag.gekozen, ...(oud.gekozen || {}) }, pas: { ...opslag.pas, ...(oud.pas || {}) } };
+    if (oud && typeof oud === 'object') opslag = { ...opslag, ...oud, gekozen: { ...opslag.gekozen, ...(oud.gekozen || {}) }, pas: { ...opslag.pas, ...(oud.pas || {}) }, fx: { ...opslag.fx, ...(oud.fx || {}) } };
 } catch (e) { /* geen opslag beschikbaar */ }
 function bewaar() { try { localStorage.setItem('robotarena_shop', JSON.stringify(opslag)); } catch (e) { /* */ } }
 
@@ -123,6 +141,8 @@ shopStijl.textContent = `
     .pasLevels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; width: min(620px, 86vw); }
     .pasLevel { padding: 8px 6px; border-radius: 10px; background: rgba(15,23,42,0.75); border: 1px solid #334155; font-size: 13px; color: #cbd5e1; text-align: center; }
     .pasLevel.gehaald { border-color: #a855f7; background: rgba(88,28,135,0.35); color: #fff; }
+    .fxKop { font-family: 'Orbitron'; letter-spacing: 3px; color: #67e8f9; margin: 4px 0 8px; }
+    .kaartjes + .fxKop { margin-top: 16px; }
     .pasLevel .nr { font-family: 'Orbitron'; font-weight: 900; color: #c084fc; display: block; }
 `;
 document.head.appendChild(shopStijl);
@@ -148,6 +168,18 @@ function tekenShop() {
             else knop = `<button class="skinKnop koop" data-koop="${id}" ${opslag.bolts < k.prijs ? 'disabled' : ''}>⚙️ ${k.prijs}</button>`;
             return `<div class="skinKaart ${heb && gekozen === id ? 'gekozen' : ''} ${k.pas ? 'pas' : ''}"><div class="skinVoorbeeld" style="${voorbeeld}</div><b>${k.naam}</b>${knop}</div>`;
         }).join('') + `</div>`;
+    } else if (shopTab === 'fx') {
+        const kaart = (soort, id, k, voorbeeld) => {
+            const lijst = soort === 'laser' ? opslag.fx.lasers : opslag.fx.kills, gekozen = opslag.fx[soort] === id;
+            const knop = lijst.includes(id) ? (gekozen ? `<button class="skinKnop kies" disabled>✅ EQUIPPED</button>` : `<button class="skinKnop kies" data-fxkies="${soort}:${id}">EQUIP</button>`)
+                : `<button class="skinKnop koop" data-fxkoop="${soort}:${id}" ${opslag.bolts < k.prijs ? 'disabled' : ''}>⚙️ ${k.prijs}</button>`;
+            return `<div class="skinKaart ${gekozen ? 'gekozen' : ''}">${voorbeeld}<b>${k.naam}</b>${knop}</div>`;
+        };
+        inhoud = `<div class="tabInhoud"><div class="fxKop">🔫 LASER COLOR</div><div class="kaartjes">`
+            + Object.entries(LASER_KLEUREN).map(([id, k]) => kaart('laser', id, k, `<div class="skinVoorbeeld" style="background:#020617;display:flex;align-items:center;justify-content:center"><i style="position:static;width:80%;height:6px;background:${k.voorbeeld};box-shadow:0 0 10px ${k.kleur && k.kleur !== 'regenboog' ? k.kleur : '#a855f7'}"></i></div>`)).join('')
+            + `</div><div class="fxKop">💥 KILL EFFECT</div><div class="kaartjes">`
+            + Object.entries(KILL_FX).map(([id, k]) => kaart('kill', id, k, `<div class="skinVoorbeeld" style="background:#020617;font-size:34px;line-height:54px">${k.icoon}</div>`)).join('')
+            + `</div></div>`;
     } else {
         const level = Math.min(PAS_BELONINGEN.length, Math.floor(opslag.pas.xp / PAS_XP));
         const binnenLevel = level >= PAS_BELONINGEN.length ? 1 : (opslag.pas.xp % PAS_XP) / PAS_XP;
@@ -162,7 +194,7 @@ function tekenShop() {
     }
     vak.innerHTML = `<h2>SHOP</h2>
         <div class="shopKop"><div class="bolts">⚙️ ${opslag.bolts} BOLTS</div>
-            <div class="shopTabs">${tabKnop('robot', '🤖 ROBOT')}${tabKnop('bob', '💚 BOB')}${tabKnop('pas', '🎟️ PASS')}</div></div>
+            <div class="shopTabs">${tabKnop('robot', '🤖 ROBOT')}${tabKnop('bob', '💚 BOB')}${tabKnop('fx', '🎨 FX')}${tabKnop('pas', '🎟️ PASS')}</div></div>
         ${inhoud}
         <div style="color:#64748b;font-size:13px;margin-bottom:8px">Earn bolts by playing: destroy robots, clear waves, win! (In-game only, no real money.)</div>
         <button class="terug" data-tab="menu">◀ BACK</button>`;
@@ -172,6 +204,8 @@ function tekenShop() {
     vak.querySelectorAll('[data-koop]').forEach(k => k.addEventListener('click', e => { e.stopPropagation(); koop(k.dataset.koop); }));
     vak.querySelectorAll('[data-kies]').forEach(k => k.addEventListener('click', e => { e.stopPropagation(); kies(k.dataset.kies); }));
     vak.querySelectorAll('[data-kooppas]').forEach(k => k.addEventListener('click', e => { e.stopPropagation(); koopPas(); }));
+    vak.querySelectorAll('[data-fxkoop]').forEach(k => k.addEventListener('click', e => { e.stopPropagation(); koopFx(...k.dataset.fxkoop.split(':')); }));
+    vak.querySelectorAll('[data-fxkies]').forEach(k => k.addEventListener('click', e => { e.stopPropagation(); const [s, id] = k.dataset.fxkies.split(':'); opslag.fx[s] = id; bewaar(); tekenShop(); }));
 }
 
 function koop(id) {
@@ -184,6 +218,47 @@ function koop(id) {
     bewaar();
     geluid('powerup');
     kies(id);
+}
+function koopFx(soort, id) {
+    const k = (soort === 'laser' ? LASER_KLEUREN : KILL_FX)[id], lijst = soort === 'laser' ? opslag.fx.lasers : opslag.fx.kills;
+    if (!k || lijst.includes(id) || opslag.bolts < k.prijs) return;
+    opslag.bolts -= k.prijs;
+    lijst.push(id);
+    opslag.fx[soort] = id;
+    bewaar();
+    geluid('powerup');
+    tekenShop();
+}
+/** 🔫 de kleur van jouw laser (null = de normale kleur van het wapen) */
+function laserKleur() {
+    const k = LASER_KLEUREN[opslag.fx.laser];
+    if (!k || !k.kleur) return null;
+    if (k.kleur === 'regenboog') return `hsl(${Math.floor(performance.now() / 6) % 360}, 95%, 60%)`;   // de kleur draait rond: regenboog!
+    return k.kleur;
+}
+/** 💥 het kill-effect dat je in de shop gekozen hebt (komt bovenop de normale ontploffing) */
+function killEffect(plek, kleur) {
+    const fx = opslag.fx.kill;
+    if (fx === 'confetti') {
+        ['#f472b6', '#fde047', '#4ade80', '#22d3ee', '#a78bfa'].forEach(c => vonken(plek, c, 8, 7));
+    } else if (fx === 'pixels') {
+        for (let i = 0; i < 18; i++) {
+            const blok = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.22), new THREE.MeshBasicMaterial({ color: i % 2 ? '#e879f9' : '#22d3ee' }));
+            blok.position.copy(plek);
+            scene.add(blok);
+            stukjes.push({ mesh: blok, snelheid: new THREE.Vector3((Math.random() - 0.5) * 9, Math.random() * 7 + 2, (Math.random() - 0.5) * 9), draai: new THREE.Vector3(8, 8, 0), tijd: 1.6 });
+        }
+    } else if (fx === 'geest') {
+        const doek = document.createElement('canvas'); doek.width = 128; doek.height = 128;
+        const c = doek.getContext('2d'); c.font = '100px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('👻', 64, 70);
+        const geest = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(doek), transparent: true, opacity: 0.9 }));
+        geest.scale.set(1.6, 1.6, 1); geest.position.copy(plek);
+        scene.add(geest);
+        stukjes.push({ mesh: geest, snelheid: new THREE.Vector3(0, 1.6, 0), tijd: 1.8, rook: true });
+    } else if (fx === 'bliksem') {
+        laserStraal(plek.clone().add(new THREE.Vector3(0, 22, 0)), plek, '#e0f2fe', 0.14, 0.3);
+        vonken(plek, '#bae6fd', 16, 6);
+    }
 }
 function kies(id) {
     if (shopTab === 'robot') { if (!opslag.spelerSkins.includes(id)) return; opslag.gekozen.speler = id; trekSpelerSkinAan(id); }

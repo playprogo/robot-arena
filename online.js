@@ -283,6 +283,9 @@ function gebeurtenis(e) {
         if (e.to === mijnId) raakMij(e.dmg, e.from);
     } else if (e.type === 'ijs') {
         if (e.to === mijnId && !dood) { bevrorenTot = Date.now() + 2000; toonPopup('❄️ FROZEN!', '#7dd3fc'); }
+    } else if (e.type === 'emote') {   // 😎 een andere speler doet een emote
+        const s = spelers[e.from], emoji = typeof EMOTES !== 'undefined' ? EMOTES[e.a] : null;
+        if (s && emoji) emojiBoven(s.model, emoji);
     } else if (e.type === 'dood') {
         const doder = laatsteSpelers[e.to], slachtoffer = laatsteSpelers[e.from];
         if (doder && slachtoffer) killMelding(doder.n, slachtoffer.n);
@@ -310,10 +313,12 @@ function versusDood() {
     stuur('dood', { to: laatsteAanvaller || '' });
     stuurMijnStaat();
     const doder = laatsteSpelers[laatsteAanvaller];
+    if (doder && spelers[laatsteAanvaller] && typeof startKillcam === 'function') startKillcam(spelers[laatsteAanvaller].model, `P${doder.n}`);   // ☠️
     toonBanner('DESTROYED', doder ? `BY P${doder.n} • RESPAWN IN ${VERSUS_RESPAWN}s` : `RESPAWN IN ${VERSUS_RESPAWN}s`, true);
     setTimeout(() => {
         if (!versus || versus.klaar) return;
         const [x, z] = SPAWNPLEKKEN[Math.floor(Math.random() * SPAWNPLEKKEN.length)];
+        if (typeof stopKillcam === 'function') stopKillcam();
         camera.position.set(x, 1.6, z);
         leven = SPELER_LEVENS; toonLeven();
         document.getElementById('rood').style.opacity = 0;
@@ -345,6 +350,7 @@ function eindScherm(winnaar, reden = '') {
     dood = true;
     const ikWin = winnaar === mijnNummer;
     if (ikWin && typeof verdien === 'function') verdien(200, 200);   // ⚙️ versus gewonnen
+    if (ikWin && typeof prestatie === 'function') prestatie('versusWin');   // 🏆
     setTimeout(() => {
         scherm.innerHTML = `<h1 style="${ikWin ? '' : 'background: linear-gradient(90deg, #94a3b8, #e2e8f0); -webkit-background-clip: text; background-clip: text;'}">${ikWin ? 'YOU WIN!' : winnaar ? `P${winnaar} WINS` : 'GAME OVER'}</h1>
             <div class="sub">${reden || (ikWin ? `You were the first to ${VERSUS_KILLS} kills! 🏆` : 'Good fight! Try again!')}</div>
