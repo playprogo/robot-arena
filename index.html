@@ -86,6 +86,15 @@
     .instRij .menuKnop { width: auto; padding: 8px 18px; }
     #grafUitleg { font-size: 14px; color: #fde68a; margin: -6px 0 0 164px; }
     #gevoelSlider { width: 200px; accent-color: #22d3ee; }
+    /* 🛡️ admin-paneel */
+    #adminVak { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+                background: rgba(2, 6, 23, 0.92); font-family: 'Rajdhani', sans-serif; color: #e2e8f0; text-align: center; padding: 16px; }
+    #adminVak.verborgen { display: none; }
+    #adminVak h2 { font-family: 'Orbitron'; letter-spacing: 5px; color: #f87171; margin: 0; }
+    #adminCode, #cloudInvoer { font-family: 'Orbitron'; font-size: 16px; letter-spacing: 4px; text-align: center; padding: 9px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; width: 210px; }
+    .adminRaster { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; padding: 14px; width: min(860px, 92vw); max-height: 60vh; overflow-y: auto; }
+    .adminTest { font-size: 15px; }
+    #adminStatus, #cloudStatus { min-height: 20px; color: #fde68a; font-size: 15px; }
     /* 🎞️ HYPER REALISTIC: een filmische look (randen donkerder, iets meer kleur en contrast) */
     body.hyper canvas { filter: contrast(1.08) saturate(1.18); }
     body.hyper::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 1;
@@ -398,6 +407,9 @@
     <div class="special" id="sp-gat"><div class="laad"></div><span class="icoon">🌀</span><span class="toets">H</span><span class="naam">BLACK HOLE</span></div>
 </div>
 
+<!-- 🛡️ admin-paneel (geheim: 5 keer op de titel klikken) -->
+<div id="adminVak" class="verborgen"></div>
+
 <div id="scherm">
     <h1>ROBOT ARENA</h1>
     <div class="sub">Survive 10 waves • defeat the bosses</div>
@@ -438,6 +450,8 @@
             <div class="instRij"><b>🖥️ GRAPHICS</b><div class="moeiRij" id="grafRij"></div></div>
             <div id="grafUitleg"></div>
             <div class="instRij"><b>🖱️ LOOK SPEED</b><input type="range" id="gevoelSlider" min="3" max="20" step="1"><span id="gevoelGetal"></span></div>
+            <div class="instRij"><b>☁️ CLOUD SAVE</b><span id="cloudTekst"></span><button class="menuKnop" id="cloudAan">☁️ TURN ON</button></div>
+            <div class="instRij"><b></b><input id="cloudInvoer" maxlength="14" placeholder="CODE"><button class="menuKnop" id="cloudLaad">📥 LOAD CODE</button><span id="cloudStatus"></span></div>
             <div class="instRij"><b>💚 BOB</b><button class="menuKnop" id="bobKnop">💚 BOB: ON</button></div>
         </div>
         <button class="terug" data-tab="menu">◀ BACK</button>
@@ -2818,6 +2832,7 @@ function winnen() {
             } catch (e) { /* */ }
         }
         const nieuwRecord = bewaarBeste();
+        if (typeof cloudOpslaan === 'function') setTimeout(cloudOpslaan, 500);   // ☁️
         const sec = Math.floor((performance.now() - startTijd) / 1000);
         const precisie = schoten ? Math.round((raakSchoten / schoten) * 100) : 100;
         setTimeout(() => {
@@ -3031,7 +3046,7 @@ function gameLoop() {
             if (Math.random() < 0.5 && derdePersoon) vonken(camera.position.clone().add(new THREE.Vector3(0, -1.7, 0)), '#fb923c', 1, 1);
         } else if (!inDeLucht) brandstof = Math.min(JET_BRANDSTOF, brandstof + 25 * dt);
         document.getElementById('jetVul').style.width = `${brandstof / JET_BRANDSTOF * 100}%`;
-        if (!grijp) valSnelheid -= (dagRegel('maan') ? 7 : ARENAS[arena].zwaarte || 20) * dt;   // 📅 MOON GRAVITY / 🪐 ruimtestation = minder zwaartekracht
+        if (!grijp) valSnelheid -= (dagRegel('maan') || (typeof maanTot !== 'undefined' && Date.now() < maanTot) ? 7 : ARENAS[arena].zwaarte || 20) * dt;   // 📅 MOON GRAVITY / 🪐 ruimtestation = minder zwaartekracht
         camera.position.y += valSnelheid * dt;
         camera.position.y = Math.min(camera.position.y, 10);   // niet de ruimte in vliegen 😄
         if (camera.position.y < ooghoogte) { camera.position.y = ooghoogte; valSnelheid = 0; }
@@ -3263,5 +3278,6 @@ addEventListener('resize', () => {
 </script>
 <script src="online.js"></script>
 <script src="shop.js"></script>
+<script src="cloud.js"></script>
 </body>
 </html>

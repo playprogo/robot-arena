@@ -388,7 +388,7 @@ document.getElementById('lobbyVecht').addEventListener('click', e => { e.stopPro
 // dan gebeurt er in Robot Arena ook iets! (We LEZEN alleen, we sturen niks.)
 // =====================================================================
 const LIVE_MAX_OUD = 2 * 60 * 1000;    // events ouder dan 2 minuten negeren we
-let liveVerschil = 0, dubbelTot = 0, bobLegerTot = 0;
+let liveVerschil = 0, dubbelTot = 0, bobLegerTot = 0, maanTot = 0;
 const RA_GIVEAWAY = [50, 100, 150, 250, 400, 600];   // bolts per giveaway-stap (KD geeft MMC, wij bolts)
 
 /** Wat doet elk Kingdom Defense-event in Robot Arena? */
@@ -410,6 +410,11 @@ const RA_LIVE = {
     royalDay:      { naam: '👑 ROYAL DAY!', doe: () => bobZegt('Bow before me! I am King Bob today! 👑', true) },
     karaoke:       { naam: '🎤 BOB KARAOKE', doe: () => ['Beep boop beep... 🎵', 'I\'m a robot in the arena! 🎶', 'Pew pew pew, here we go! 🎤'].forEach((z, i) => setTimeout(() => bobZegt(z, true), i * 3000)) },
     fireworks:     { naam: '🎆 FIREWORKS!', doe: () => { for (let i = 0; i < 8; i++) setTimeout(() => vuurwerk(), i * 350); }, altijd: true },
+    // 🤖 alleen in Robot Arena (Kingdom Defense kent deze niet en slaat ze over)
+    raBossRush:    { naam: '👹 BOSS RUSH!', doe: () => { if (!versus) { spawnRobot('spin', -8, -10); spawnRobot('draak', 8, -10); updateInfo(); } } },
+    raMaan:        { naam: '🌙 MOON GRAVITY (60s)', doe: () => { maanTot = Date.now() + 60000; } },
+    raPowerups:    { naam: '🎁 POWER-UP RAIN!', doe: () => { for (let i = 0; i < 6; i++) maakPowerUp(new THREE.Vector3((Math.random() - 0.5) * 22, 0, (Math.random() - 0.5) * 22)); } },
+    raBolts:       { naam: '⚙️ +300 BOLTS FOR EVERYONE!', doe: () => verdien(300, 100), altijd: true },
     giveaway:      { naam: '🎁 GIVEAWAY!', doe: ev => { const b = RA_GIVEAWAY[[100, 250, 500, 1000, 2500, 5000].indexOf(Number(ev.amount))] || 100; verdien(b, 0); toonPopup(`🎁 +${b} ⚙️ BOLTS`, '#fde047'); }, altijd: true }
 };
 /** een paar willekeurige robots iets laten overkomen */
@@ -448,11 +453,87 @@ async function startLive() {
             try { gezien = Number(localStorage.getItem('robotarena_live_gezien')) || 0; } catch (e) { /* */ }
             if (at <= gezien) return;   // die hadden we al
             try { localStorage.setItem('robotarena_live_gezien', String(at)); } catch (e) { /* */ }
-            const e = RA_LIVE[ev.id];
-            if (!gestart && !e.altijd) return;   // effecten in de arena werken alleen tijdens het spelen
-            toonBanner(`📡 ${e.naam}`, 'LIVE ADMIN EVENT');
-            e.doe(ev);
+            pasLiveToe(ev);
         }, () => {});
     } catch (e) { /* offline: dan gewoon geen live events */ }
 }
 setTimeout(startLive, 4000);
+
+function pasLiveToe(ev) {
+    const e = RA_LIVE[ev.id];
+    if (!e || (!gestart && !e.altijd)) return;   // effecten in de arena werken alleen tijdens het spelen
+    toonBanner(`📡 ${e.naam}`, 'LIVE ADMIN EVENT');
+    e.doe(ev);
+}
+
+// =====================================================================
+// 🛡️ ADMIN-PANEEL in Robot Arena: klik 5 keer snel op de titel "ROBOT ARENA".
+// Je logt in met dezelfde geheime LIVE-CODE als in Kingdom Defense. Die code staat NIET in deze
+// code: Firebase controleert hem (de Security Rules). Events gaan naar iedereen die speelt,
+// in Robot Arena ÉN in Kingdom Defense (de "RA"-events alleen in Robot Arena).
+// =====================================================================
+let adminAan = false, adminTest = false;
+try { adminAan = localStorage.getItem('robotarena_admin') === '1'; } catch (e) { /* */ }
+const ADMIN_EVENTS = ['meteor', 'lightning', 'chainLightning', 'frostStorm', 'sleepy', 'lavaFloor', 'robotInvasion', 'dragonFlyby', 'bobArmy', 'sniperParty',
+    'goldRain', 'doubleXp', 'fireworks', 'karaoke', 'royalDay', 'duckParade', 'raBossRush', 'raMaan', 'raPowerups', 'raBolts'];
+function tekenAdmin() {
+    const vak = document.getElementById('adminVak');
+    if (!adminAan) {
+        vak.innerHTML = `<h2>🛡️ ADMIN</h2><div class="paneel onlineVak">
+            <div>Type the secret LIVE CODE (the same as in Kingdom Defense).</div>
+            <input id="adminCode" type="password" maxlength="40" placeholder="LIVE CODE" autocomplete="off">
+            <button class="menuKnop" id="adminLogin">🔓 LOG IN</button><div id="adminStatus"></div></div>
+            <button class="terug" id="adminDicht">◀ CLOSE</button>`;
+        vak.querySelector('#adminLogin').addEventListener('click', async e => {
+            e.stopPropagation();
+            const status = vak.querySelector('#adminStatus');
+            status.textContent = 'Checking...';
+            try {
+                await verbind();
+                const code = String(vak.querySelector('#adminCode').value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+                await db.ref(`liveKeys/${mijnId}`).set(code);   // Firebase weigert dit bij een verkeerde code
+                adminAan = true;
+                try { localStorage.setItem('robotarena_admin', '1'); } catch (er) { /* */ }
+                tekenAdmin();
+            } catch (er) { status.textContent = '❌ Wrong live code (or no connection)'; }
+        });
+    } else {
+        vak.innerHTML = `<h2>🛡️ ADMIN EVENTS</h2><div class="paneel adminRaster">
+            ${ADMIN_EVENTS.map(id => `<button class="moeiKnop" data-adminev="${id}">${RA_LIVE[id].naam}</button>`).join('')}
+            <button class="moeiKnop" data-adminev="giveaway" data-bedrag="1000">🎁 GIVEAWAY (250 ⚙️ / 1000 MMC)</button></div>
+            <label class="adminTest"><input type="checkbox" id="adminTestBox" ${adminTest ? 'checked' : ''}> 🧪 Test mode (only on my screen)</label>
+            <div id="adminStatus"></div>
+            <button class="terug" id="adminDicht">◀ CLOSE</button>`;
+        vak.querySelector('#adminTestBox').addEventListener('change', e => { adminTest = e.target.checked; });
+        vak.querySelectorAll('[data-adminev]').forEach(k => k.addEventListener('click', async e => {
+            e.stopPropagation();
+            const ev = { id: k.dataset.adminev };
+            if (k.dataset.bedrag) ev.amount = Number(k.dataset.bedrag);
+            const status = vak.querySelector('#adminStatus');
+            if (adminTest) { pasLiveToe({ ...ev, at: Date.now() }); status.textContent = `🧪 ${RA_LIVE[ev.id].naam} (test, only you)`; return; }
+            try {
+                await verbind();
+                await db.ref('live/event').set({ ...ev, at: fb.database.ServerValue.TIMESTAMP });
+                status.textContent = `✅ Sent: ${RA_LIVE[ev.id].naam}`;
+            } catch (er) {
+                status.textContent = '❌ Not allowed. Log in again with your live code.';
+                adminAan = false;
+                try { localStorage.removeItem('robotarena_admin'); } catch (e2) { /* */ }
+                setTimeout(tekenAdmin, 1500);
+            }
+        }));
+    }
+    vak.querySelector('#adminDicht').addEventListener('click', e => { e.stopPropagation(); vak.classList.add('verborgen'); });
+    vak.querySelectorAll('input').forEach(i => ['click', 'mousedown', 'keydown', 'touchstart'].forEach(t => i.addEventListener(t, e => e.stopPropagation())));
+}
+(() => {
+    const titel = document.querySelector('#scherm h1');
+    if (!titel) return;
+    let klikken = [];
+    titel.addEventListener('click', e => {
+        e.stopPropagation();
+        const nu = Date.now();
+        klikken = klikken.filter(t => nu - t < 1500); klikken.push(nu);
+        if (klikken.length >= 5) { klikken = []; tekenAdmin(); document.getElementById('adminVak').classList.remove('verborgen'); }
+    });
+})();
