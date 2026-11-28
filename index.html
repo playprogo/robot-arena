@@ -445,6 +445,10 @@ const PORTALEN = [[-11, -11], [11, -11], [-12, 0], [12, 0], [0, -12]];
 const GLOED = 1.1;               // hoe sterk alles gloeit (0 = geen gloed)
 const SCHADUWEN = true;          // echte schaduwen aan/uit (op een telefoon staan ze altijd uit, voor snelheid)
 const BLIKSEM_OPLADEN = 7;
+// 🎯 AIM ASSIST (alleen op een telefoon): het vizier helpt je een beetje richten
+const AIM_ASSIST = true;
+const AIM_HOEK = 0.22;           // hoe dichtbij je vizier een robot moet zijn (in radialen, 0.22 = ongeveer 12 graden)
+const AIM_KRACHT = 2.5;          // hoe hard het vizier meetrekt (hoger = sterker)
 const ORBITAAL_OPLADEN = 14;
 const ZWARTGAT_OPLADEN = 16;
 // 📱 is dit een telefoon of tablet? (een vinger in plaats van een muis)
@@ -1179,6 +1183,21 @@ renderer.domElement.addEventListener('mousedown', e => {
 });
 addEventListener('mouseup', e => { if (e.button === 0) muisIngedrukt = false; });
 
+/** 🎯 Zoek de robot (of speler) die het dichtst bij je vizier is, binnen `maxHoek`. */
+function zoekHulpDoel(maxHoek) {
+    const vooruit = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+    const kandidaten = [...vijanden.map(v => v.position.clone().add(new THREE.Vector3(0, 1.3 * v.userData.soort.schaal, 0))),
+                        ...(versus ? Object.values(spelers).filter(sp => sp.model.visible).map(sp => sp.model.position.clone().add(new THREE.Vector3(0, 1.2, 0))) : [])];
+    let beste = null, besteHoek = maxHoek;
+    kandidaten.forEach(plek => {
+        const naar = plek.clone().sub(camera.position);
+        if (naar.length() > 32) return;
+        const hoek = vooruit.angleTo(naar);   // hoeveel graden (radialen) naast je vizier
+        if (hoek < besteHoek) { besteHoek = hoek; beste = plek; }
+    });
+    return beste;
+}
+
 function schieten() {
     schoten++;
     const arm = armen[volgendeArm];          // om de beurt: rechts, links, rechts...
@@ -1193,6 +1212,10 @@ function schieten() {
     geluid('laser');
 
     straal.setFromCamera(new THREE.Vector2(0, 0), camera);
+    if (TOUCH && AIM_ASSIST) {   // 🎯 telefoon: net mis? dan buigt je schot naar de robot
+        const doel = zoekHulpDoel(AIM_HOEK * 0.5);
+        if (doel) straal.set(camera.position.clone(), doel.clone().sub(camera.position).normalize());
+    }
     const raak = straal.intersectObjects([...vijanden, ...kisten, ...(versus ? versusHitboxen() : [])], true)[0];
     const eind = raak ? raak.point : straal.ray.at(60, new THREE.Vector3());
     laserStraal(loopPunt(arm.kant), eind, arm.kant > 0 ? '#67e8f9' : '#f9a8d4', 0.025, 0.09);
@@ -1858,6 +1881,21 @@ function gameLoop() {
         document.getElementById('buffs').innerHTML = (buffs.snel > 0 ? `<div style="border-color:#facc15;color:#fde047">⚡ RAPID FIRE ${Math.ceil(buffs.snel)}s</div>` : '')
             + (buffs.kracht > 0 ? `<div style="border-color:#ef4444;color:#fca5a5">💥 DOUBLE DAMAGE ${Math.ceil(buffs.kracht)}s</div>` : '');
     }
+    // 🎯 aim assist (telefoon): het vizier draait langzaam mee naar de robot vlak bij je vizier
+    if (TOUCH && AIM_ASSIST && spelBezig && !dood) {
+        const doel = zoekHulpDoel(AIM_HOEK);
+        if (doel) {
+            const naar = doel.clone().sub(camera.position);
+            const gewensteDraai = Math.atan2(-naar.x, -naar.z);
+            const gewensteKanteling = Math.atan2(naar.y, Math.hypot(naar.x, naar.z));
+            let verschil = gewensteDraai - draaiing;
+            verschil = Math.atan2(Math.sin(verschil), Math.cos(verschil));   // de kortste weg (niet een heel rondje!)
+            const kracht = Math.min(1, AIM_KRACHT * (muisIngedrukt ? 2 : 1) * dt);
+            draaiing += verschil * kracht;
+            kanteling += (gewensteKanteling - kanteling) * kracht;
+        }
+    }
+
     // 🔫 blijven schieten zolang de muis ingedrukt is
     vuurTimer -= dt;
     if (muisIngedrukt && spelBezig && !dood && vuurTimer <= 0) { schieten(); vuurTimer = VUUR_SNELHEID * (buffs.snel > 0 ? 0.5 : 1); }   // ⚡ Rapid Fire = 2x zo snel
