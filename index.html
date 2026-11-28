@@ -330,6 +330,7 @@
     <!-- 🏠 hoofdmenu -->
     <div class="menu" id="tab-menu">
         <div class="moeiRij" id="moeiRij"></div>
+        <div class="moeiRij" id="arenaRij"></div>
         <button class="knop" id="startKnop">▶ PLAY</button>
         <div class="modusRij">
             <button class="menuKnop" id="endlessKnop">♾️ ENDLESS</button>
@@ -457,6 +458,10 @@ const HERSTEL = 4;               // zoveel leven krijg je per seconde terug als 
 const VUUR_SNELHEID = 0.14;      // seconden tussen twee schoten als je de muis ingedrukt houdt (kleiner = sneller)
 const WACHTTIJD = 3;             // zoveel seconden wachten de robots aan het begin
 const ARENA_GROOTTE = 30;        // hoe groot de arena is
+const KIST_LEVENS = 10;          // 📦 hoeveel schade een container kan hebben voor hij ontploft
+const SPRINGPAD_KRACHT = 15;     // 🟢 hoe hard een springpad je de lucht in schiet
+const LAVA_SCHADE = 6;           // 🌋 schade per tik als je in de lava staat
+const STROOM_SCHADE = 6;         // ⚡ schade per tik op een stroomvloer die AAN staat
 const MUIS_GEVOELIGHEID = 0.004; // hoe snel je rondkijkt met de muis (hoger = sneller)
 const SPRINT = 1.7;              // hoeveel sneller je loopt als je sprint
 // ⌨️ toetsen (namen: 'Space', 'ShiftLeft', 'KeyR', 'KeyC', 'ControlLeft'...)
@@ -575,7 +580,8 @@ if (THREE.EffectComposer && THREE.UnrealBloomPass && GLOED > 0) {
 }
 
 // 💡 licht
-scene.add(new THREE.HemisphereLight('#7dd3fc', '#0f172a', 0.55));
+const hemi = new THREE.HemisphereLight('#7dd3fc', '#0f172a', 0.55);
+scene.add(hemi);
 const zon = new THREE.DirectionalLight('#e0f2fe', 0.9);
 zon.position.set(12, 25, 8);
 zon.castShadow = SCHADUWEN && !TOUCH;
@@ -638,7 +644,8 @@ const muurMat = new THREE.MeshStandardMaterial({ color: '#111827', metalness: 0.
 });
 
 // containers om achter te schuilen (de hoofdblokken staan in "kisten" voor botsen en raken)
-const kisten = [];
+const kisten = [];        // de kisten die er NU staan
+const alleKisten = [];    // alle kisten, ook de kapotte (zodat ze terug kunnen komen)
 const kistMat = new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.75, roughness: 0.35 });
 const kistRand = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.8, roughness: 0.4 });
 [[-6, -4], [5, -7], [-3, 4], [7, 3], [0, -10]].forEach(([x, z], i) => {
@@ -651,8 +658,9 @@ const kistRand = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0
     });
     const streep = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.08, 2.04), neon(i % 2 ? '#f97316' : '#22d3ee'));
     streep.position.y = 0.35; kist.add(streep);
+    kist.userData = { hp: KIST_LEVENS, streep, kleur: i % 2 ? '#f97316' : '#22d3ee' };   // 📦 elke kist heeft zijn eigen HP
     scene.add(kist);
-    kisten.push(kist);
+    kisten.push(kist); alleKisten.push(kist);
 });
 
 // ✨ sterren boven de arena
@@ -672,6 +680,179 @@ for (let i = 0; i < 400; i++) stofPunten.push((Math.random() - 0.5) * ARENA_GROO
 stofGeo.setAttribute('position', new THREE.Float32BufferAttribute(stofPunten, 3));
 const stof = new THREE.Points(stofGeo, new THREE.PointsMaterial({ color: '#67e8f9', size: 0.05, transparent: true, opacity: 0.6 }));
 scene.add(stof);
+
+// =====================================================================
+// 🗺️ ARENA'S: elke arena is een "kaartje" met kleuren en regels. zetArena() schildert de wereld om.
+// =====================================================================
+const ARENAS = {
+    neon:   { naam: 'NEON ARENA',    icoon: '🌃', tip: 'The classic.',                lucht: '#030712', mist: '#050b1a', mistDik: 0.028, vloer: '#0b1324', raster: '#22d3ee', muur: '#111827', licht: '#7dd3fc', stof: '#67e8f9', val: 'stroom' },
+    lava:   { naam: 'LAVA FACTORY',  icoon: '🌋', tip: 'Don\'t step in the lava!',    lucht: '#1a0602', mist: '#2a0a02', mistDik: 0.03,  vloer: '#1c1210', raster: '#f97316', muur: '#2a1410', licht: '#fdba74', stof: '#fb923c', val: 'lava' },
+    ijs:    { naam: 'ICE ARENA',     icoon: '🧊', tip: 'Slippery floor: you slide!',   lucht: '#132a45', mist: '#1e3a5f', mistDik: 0.03,  vloer: '#a9d8ee', raster: '#e0f2fe', muur: '#5b7f99', licht: '#e0f2fe', stof: '#ffffff', val: 'stroom', glad: true },
+    ruimte: { naam: 'SPACE STATION', icoon: '🪐', tip: 'Low gravity: jump super high!', lucht: '#000000', mist: '#000000', mistDik: 0.012, vloer: '#1f2937', raster: '#a78bfa', muur: '#1e1b4b', licht: '#c4b5fd', stof: '#c4b5fd', val: 'stroom', zwaarte: 8 }
+};
+let arena = 'neon';
+try { if (ARENAS[localStorage.getItem('robotarena_arena')]) arena = localStorage.getItem('robotarena_arena'); } catch (e) { /* */ }
+const glijV = { x: 0, z: 0 };   // 🧊 je snelheid op het ijs (die verandert maar langzaam = glijden)
+const VALSTRIK_PLEKKEN = [[-6, 9], [10, -6], [-9, -10]];   // waar de lava of stroomvloeren liggen
+const SPRINGPAD_PLEKKEN = [[11, 8], [-11, -2], [3, -12]];  // waar de springpads liggen
+let valstrikken = [], springpads = [], valTik = 0;
+let decor = new THREE.Group();
+scene.add(decor);
+
+function zetArena(id) {
+    arena = id;
+    const a = ARENAS[id];
+    // 🎨 alles een andere kleur geven
+    scene.background.set(a.lucht);
+    scene.fog.color.set(a.mist); scene.fog.density = a.mistDik;
+    vloer.material.color.set(a.vloer);
+    vloer.material.roughness = a.glad ? 0.12 : 0.45;   // ijs = glimmend
+    grofRaster.material.color.set(a.raster);
+    muurMat.color.set(a.muur);
+    hemi.color.set(a.licht);
+    stof.material.color.set(a.stof);
+    stof.material.size = id === 'ijs' ? 0.12 : 0.05;   // ijs: sneeuwvlokjes
+    middenRing.material.color.set(id === 'lava' ? '#fde047' : '#a78bfa');
+
+    // 🧹 oude decoratie, valstrikken en springpads weghalen en nieuwe bouwen
+    scene.remove(decor);
+    decor = new THREE.Group();
+    scene.add(decor);
+    valstrikken = []; springpads = [];
+
+    // 🔥 / ⚡ valstrikken
+    VALSTRIK_PLEKKEN.forEach(([x, z]) => {
+        const groep = new THREE.Group();
+        groep.position.set(x, 0.03, z);
+        if (a.val === 'lava') {
+            const rand = new THREE.Mesh(new THREE.CircleGeometry(2.1, 32), new THREE.MeshStandardMaterial({ color: '#2b1a12', roughness: 0.9 }));
+            rand.rotation.x = -Math.PI / 2; groep.add(rand);
+            const lava = new THREE.Mesh(new THREE.CircleGeometry(1.8, 32), neon('#f97316'));
+            lava.rotation.x = -Math.PI / 2; lava.position.y = 0.01; groep.add(lava);
+            const kern = new THREE.Mesh(new THREE.CircleGeometry(0.9, 24), neon('#fde047'));
+            kern.rotation.x = -Math.PI / 2; kern.position.y = 0.02; groep.add(kern);
+            valstrikken.push({ soort: 'lava', x, z, groep, kern });
+        } else {
+            const paneel = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), new THREE.MeshBasicMaterial({ color: '#facc15', transparent: true, opacity: 0.2 }));
+            paneel.rotation.x = -Math.PI / 2; groep.add(paneel);
+            const lijnen = new THREE.GridHelper(3.2, 4, '#fde047', '#fde047');
+            lijnen.position.y = 0.01; groep.add(lijnen);
+            valstrikken.push({ soort: 'stroom', x, z, groep, paneel, aan: false, fase: x * 0.37 });
+        }
+        decor.add(groep);
+    });
+
+    // 🟢 springpads
+    SPRINGPAD_PLEKKEN.forEach(([x, z]) => {
+        const groep = new THREE.Group();
+        groep.position.set(x, 0, z);
+        const voet = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.25, 0.18, 24), new THREE.MeshStandardMaterial({ color: '#1f2937', metalness: 0.8, roughness: 0.3 }));
+        voet.position.y = 0.09; groep.add(voet);
+        const plaat = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.04, 24), neon('#4ade80'));
+        plaat.position.y = 0.19; groep.add(plaat);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.04, 6, 32), neon('#86efac'));
+        ring.rotation.x = Math.PI / 2; ring.position.y = 0.5; groep.add(ring);
+        decor.add(groep);
+        springpads.push({ x, z, ring });
+    });
+
+    // 🏭 🧊 🪐 decoratie per arena
+    if (id === 'lava') {
+        [[-1, -8], [-1, 8], [1, -8], [1, 8]].forEach(([sx, z]) => {   // fabrieksschoorstenen achter de muren
+            const schoorsteen = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 14, 12), muurMat);
+            schoorsteen.position.set(sx * (half + 3), 7, z); decor.add(schoorsteen);
+            const gloed = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.12, 6, 24), neon('#f97316'));
+            gloed.rotation.x = Math.PI / 2; gloed.position.set(sx * (half + 3), 14, z); decor.add(gloed);
+        });
+    }
+    if (id === 'ijs') {
+        const ijsMat = new THREE.MeshStandardMaterial({ color: '#a5f3fc', transparent: true, opacity: 0.85, metalness: 0.1, roughness: 0.05 });
+        for (let i = 0; i < 24; i++) {   // ijskristallen bovenop de muren
+            const kant = i % 4, t = (Math.floor(i / 4) / 6 - 0.42) * ARENA_GROOTTE;
+            const x = kant === 0 ? -half : kant === 1 ? half : t, z = kant === 2 ? -half : kant === 3 ? half : t;
+            const kristal = new THREE.Mesh(new THREE.ConeGeometry(0.45 + (i % 3) * 0.15, 1.6 + (i % 4) * 0.6, 6), ijsMat);
+            kristal.position.set(x, 4.6 + (i % 4) * 0.3, z);
+            kristal.rotation.z = ((i % 5) - 2) * 0.12;
+            decor.add(kristal);
+        }
+    }
+    if (id === 'ruimte') {
+        const planeet = new THREE.Mesh(new THREE.SphereGeometry(30, 32, 32), new THREE.MeshBasicMaterial({ color: '#6d28d9', fog: false }));
+        planeet.position.set(-90, 35, -130); decor.add(planeet);
+        const ring = new THREE.Mesh(new THREE.RingGeometry(38, 50, 64), new THREE.MeshBasicMaterial({ color: '#c4b5fd', fog: false, side: THREE.DoubleSide, transparent: true, opacity: 0.5 }));
+        ring.position.copy(planeet.position); ring.rotation.set(1.2, 0.3, 0); decor.add(ring);
+        const maan = new THREE.Mesh(new THREE.SphereGeometry(6, 20, 20), new THREE.MeshBasicMaterial({ color: '#94a3b8', fog: false }));
+        maan.position.set(70, 50, -110); decor.add(maan);
+    }
+}
+zetArena(arena);
+
+/** 🟢🔥⚡ springpads en valstrikken: elke frame kijken of je erop staat */
+function updateArena(dt, tijd) {
+    springpads.forEach(pad => { pad.ring.position.y = 0.45 + Math.sin(tijd * 4 + pad.x) * 0.15; });
+    valstrikken.forEach(v => {
+        if (v.soort === 'lava') { v.kern.scale.setScalar(1 + Math.sin(tijd * 3 + v.x) * 0.15); return; }
+        // ⚡ stroomvloer: 2,5 seconde uit, dan knipperen (waarschuwing!), dan 1,5 seconde AAN
+        const t = ((tijd + v.fase) % 5 + 5) % 5;   // (+5 en nog eens % 5, want % van een negatief getal is negatief)
+        v.aan = t > 3.5;
+        const waarschuwing = t > 2.5 && t <= 3.5;
+        v.paneel.material.opacity = v.aan ? 0.85 : waarschuwing ? (Math.sin(tijd * 30) > 0 ? 0.5 : 0.1) : 0.12;
+        if (v.aan && Math.random() < 0.3) vonken(new THREE.Vector3(v.x + (Math.random() - 0.5) * 3, 0.1, v.z + (Math.random() - 0.5) * 3), '#fde047', 1, 3);
+    });
+    if (!spelBezig || dood || gewonnen) return;
+    const p = camera.position, opGrond = p.y <= ooghoogte + 0.05;
+    if (!opGrond) return;
+    // 🟢 op een springpad? dan de lucht in!
+    springpads.forEach(pad => {
+        if (Math.hypot(p.x - pad.x, p.z - pad.z) < 1.1) {
+            valSnelheid = SPRINGPAD_KRACHT * (ARENAS[arena].zwaarte ? 0.7 : 1);
+            camera.position.y += 0.06;
+            geluid('schok');
+            vonken(new THREE.Vector3(pad.x, 0.3, pad.z), '#4ade80', 12, 5);
+        }
+    });
+    // 🔥⚡ in de lava of op stroom? elke 0,4 seconde een tik schade
+    valTik -= dt;
+    const valstrik = valstrikken.find(v => v.soort === 'lava' ? Math.hypot(p.x - v.x, p.z - v.z) < 1.8 : v.aan && Math.abs(p.x - v.x) < 1.6 && Math.abs(p.z - v.z) < 1.6);
+    if (valstrik && valTik <= 0) {
+        valTik = 0.4;
+        auw(valstrik.soort === 'lava' ? LAVA_SCHADE : STROOM_SCHADE);
+        toonPopup(valstrik.soort === 'lava' ? '🔥 LAVA!' : '⚡ ZAP!', valstrik.soort === 'lava' ? '#f97316' : '#facc15');
+    }
+}
+
+/** 📦 een kist raken: minder HP, en bij 0... BOEM! (in versus blijven kisten heel) */
+function raakKist(kist, schade) {
+    if (versus || !kisten.includes(kist)) return;
+    kist.userData.hp -= schade;
+    const rest = Math.max(0, kist.userData.hp / KIST_LEVENS);
+    kist.userData.streep.material.color.set(rest < 0.35 ? '#ef4444' : rest < 0.7 ? '#facc15' : kist.userData.kleur);   // de streep wordt geel en dan rood
+    if (kist.userData.hp > 0) return;
+    kisten.splice(kisten.indexOf(kist), 1);   // eerst uit de lijst, anders ontploft hij steeds opnieuw
+    scene.remove(kist);
+    const plek = kist.position.clone();
+    for (let i = 0; i < 8; i++) {   // brokstukken
+        const brok = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), kistMat);
+        brok.position.copy(plek).add(new THREE.Vector3((Math.random() - 0.5) * 1.5, Math.random(), (Math.random() - 0.5) * 1.5));
+        scene.add(brok);
+        stukjes.push({ mesh: brok, snelheid: new THREE.Vector3((Math.random() - 0.5) * 8, 4 + Math.random() * 5, (Math.random() - 0.5) * 8), tijd: 1.2 });
+    }
+    ontploffing(plek, 4.5, 3);   // 💥 robots in de buurt krijgen ook schade (en andere kisten ook = kettingreactie!)
+    if (Math.random() < 0.35) maakPowerUp(plek);
+    if (typeof verdien === 'function') verdien(5, 5);
+}
+/** 📦 nieuwe wave: kapotte kisten komen terug (niet als jij er net staat) */
+function herstelKisten() {
+    alleKisten.forEach(kist => {
+        if (kisten.includes(kist)) return;
+        if (Math.abs(camera.position.x - kist.position.x) < 1.8 && Math.abs(camera.position.z - kist.position.z) < 1.8) return;
+        kist.userData.hp = KIST_LEVENS;
+        kist.userData.streep.material.color.set(kist.userData.kleur);
+        scene.add(kist);
+        kisten.push(kist);
+        vonken(kist.position.clone(), '#22d3ee', 10, 3);
+    });
+}
 
 // =====================================================================
 // 🔫 JOUW WAPEN: hangt aan de camera, dus beweegt mee als je rondkijkt
@@ -958,6 +1139,7 @@ function startGolf(n, direct = false) {
         spawnRij = [];
     } else {
         spawnTimer = 1;
+        herstelKisten();
         if (isBaasGolf(n)) { toonBanner('⚠ BOSS WAVE ⚠', `WAVE ${n}`, true); bobZegt(willekeurig(BOB_ZINNEN.baas), true); }
         else { toonBanner(`WAVE ${n}`, `${golfTotaal} ROBOTS INCOMING`); bobZegt(willekeurig(BOB_ZINNEN.golf), true); }
     }
@@ -1140,7 +1322,7 @@ function pauze() {   // ⏸ (telefoon): terug naar het menu
     scherm.classList.remove('verborgen');
     toonTab('menu');
     document.getElementById('startKnop').textContent = '▶ RESUME';
-    ['moeiRij', 'dailyInfo'].forEach(id => document.getElementById(id).classList.add('verborgen'));
+    ['moeiRij', 'arenaRij', 'dailyInfo'].forEach(id => document.getElementById(id).classList.add('verborgen'));
     document.querySelector('.modusRij').classList.add('verborgen');
 }
 document.getElementById('startKnop').addEventListener('click', e => { e.stopPropagation(); if (!gestart) modus = 'campaign'; startSpelen(); });
@@ -1160,6 +1342,19 @@ function tekenMoeilijkheid() {
     }));
 }
 tekenMoeilijkheid();
+// 🗺️ arena kiezen
+function tekenArenaKeuze() {
+    const rij = document.getElementById('arenaRij');
+    rij.innerHTML = Object.entries(ARENAS).map(([id, a]) => `<button class="moeiKnop ${arena === id ? 'aan' : ''}" data-arena="${id}" title="${a.tip}">${a.icoon} ${a.naam.split(' ')[0]}</button>`).join('');
+    rij.querySelectorAll('[data-arena]').forEach(k => k.addEventListener('click', e => {
+        e.stopPropagation();
+        if (gestart) return;
+        zetArena(k.dataset.arena);
+        try { localStorage.setItem('robotarena_arena', arena); } catch (er) { /* */ }
+        tekenArenaKeuze();
+    }));
+}
+tekenArenaKeuze();
 document.getElementById('dailyInfo').textContent = `📅 Today: ${regelVanVandaag().naam} — ${regelVanVandaag().uitleg}`;
 // 🗂️ TABBLADEN: één tab tegelijk zichtbaar (het menu is ook een "tab")
 function toonTab(naam) {
@@ -1185,6 +1380,7 @@ function begin() {   // het spel begint: de camera gaat naar jouw plek
     if (dagRegel('glas')) { leven = 30; toonLeven(); }
     if (modus === 'daily') setTimeout(() => toonBanner(`📅 ${regelVanVandaag().naam}`, regelVanVandaag().uitleg), 4500);
     if (modus === 'endless') setTimeout(() => toonBanner('♾️ ENDLESS', 'HOW FAR CAN YOU GO?'), 4500);
+    if (!versus && arena !== 'neon') setTimeout(() => toonPopup(`${ARENAS[arena].icoon} ${ARENAS[arena].naam} • ${ARENAS[arena].tip}`, ARENAS[arena].raster), 3300);
     updateInfo();
     if (!versus) setTimeout(() => { toonBanner(`WAVE 1`, 'GET READY'); bobZegt('Hi friend! Bob here. Let\'s smash some robots! 🤖💚', true); }, 1800);
     opstarten();
@@ -1196,7 +1392,7 @@ document.addEventListener('pointerlockchange', () => {
         scherm.classList.toggle('verborgen', spelBezig);
         const knop = document.getElementById('startKnop');
         if (gestart && knop) knop.textContent = '▶ RESUME';
-        if (gestart) ['moeiRij', 'dailyInfo'].forEach(id => document.getElementById(id).classList.add('verborgen'));
+        if (gestart) ['moeiRij', 'arenaRij', 'dailyInfo'].forEach(id => document.getElementById(id).classList.add('verborgen'));
         if (gestart) document.querySelector('.modusRij').classList.add('verborgen');
         if (!spelBezig) toonTab('menu');   // pauze: terug naar het menu (met RESUME)
     }
@@ -1372,6 +1568,10 @@ function schieten() {
             const hoofd = raak.object.userData.hoofd;   // 🎯 HEADSHOT?
             if (hoofd) headshot = true;
             raakRobot(ding, w.schade * (hoofd ? HEADSHOT : 1));
+        } else {
+            let kist = raak.object;   // 📦 een kist geraakt?
+            while (kist && !kisten.includes(kist)) kist = kist.parent;
+            if (kist) raakKist(kist, w.schade);
         }
     }
     if (geraakt) raakSchoten++;
@@ -1543,6 +1743,9 @@ function ontploffing(plek, straalGrootte, schade) {
     if (plek.distanceTo(camera.position) < 12) schud = Math.max(schud, 0.25);
     vijanden.slice().forEach(robot => {
         if (robot.position.distanceTo(new THREE.Vector3(plek.x, robot.position.y, plek.z)) < straalGrootte) raakRobot(robot, schade);
+    });
+    kisten.slice().forEach(kist => {   // 📦 kisten in de buurt krijgen dubbele schade
+        if (Math.hypot(kist.position.x - plek.x, kist.position.z - plek.z) < straalGrootte + 1) raakKist(kist, schade * 2);
     });
 }
 
@@ -2040,8 +2243,14 @@ function gameLoop() {
         const vooruit = Math.max(-1, Math.min(1, (toetsen['KeyW'] || toetsen['ArrowUp'] ? 1 : 0) - (toetsen['KeyS'] || toetsen['ArrowDown'] ? 1 : 0) - stick.y));
         const opzij = Math.max(-1, Math.min(1, (toetsen['KeyD'] || toetsen['ArrowRight'] ? 1 : 0) - (toetsen['KeyA'] || toetsen['ArrowLeft'] ? 1 : 0) + stick.x));
         const snelheid = LOOP_SNELHEID * (bukt() ? 0.5 : toetsen[SPRINT_TOETS] ? SPRINT : 1) * (dagRegel('turbo') ? 1.35 : 1);   // bukken = langzamer, sprinten = sneller
-        camera.position.x += (-Math.sin(draaiing) * vooruit + Math.cos(draaiing) * opzij) * snelheid * dt;
-        camera.position.z += (-Math.cos(draaiing) * vooruit - Math.sin(draaiing) * opzij) * snelheid * dt;
+        const wensX = (-Math.sin(draaiing) * vooruit + Math.cos(draaiing) * opzij) * snelheid;
+        const wensZ = (-Math.cos(draaiing) * vooruit - Math.sin(draaiing) * opzij) * snelheid;
+        // 🧊 op ijs verandert je snelheid maar een klein beetje per frame, dus je glijdt door (normaal: meteen)
+        const grip = ARENAS[arena].glad ? Math.min(1, dt * 2.2) : 1;
+        glijV.x += (wensX - glijV.x) * grip;
+        glijV.z += (wensZ - glijV.z) * grip;
+        camera.position.x += glijV.x * dt;
+        camera.position.z += glijV.z * dt;
         // niet door de muren lopen
         camera.position.x = Math.max(-half + 1, Math.min(half - 1, camera.position.x));
         camera.position.z = Math.max(-half + 1, Math.min(half - 1, camera.position.z));
@@ -2204,10 +2413,11 @@ function gameLoop() {
             if (Math.random() < 0.5 && derdePersoon) vonken(camera.position.clone().add(new THREE.Vector3(0, -1.7, 0)), '#fb923c', 1, 1);
         } else if (!inDeLucht) brandstof = Math.min(JET_BRANDSTOF, brandstof + 25 * dt);
         document.getElementById('jetVul').style.width = `${brandstof / JET_BRANDSTOF * 100}%`;
-        if (!grijp) valSnelheid -= (dagRegel('maan') ? 7 : 20) * dt;   // 📅 MOON GRAVITY = minder zwaartekracht
+        if (!grijp) valSnelheid -= (dagRegel('maan') ? 7 : ARENAS[arena].zwaarte || 20) * dt;   // 📅 MOON GRAVITY / 🪐 ruimtestation = minder zwaartekracht
         camera.position.y += valSnelheid * dt;
         camera.position.y = Math.min(camera.position.y, 10);   // niet de ruimte in vliegen 😄
         if (camera.position.y < ooghoogte) { camera.position.y = ooghoogte; valSnelheid = 0; }
+        updateArena(dt, tijd);   // 🟢🔥⚡ springpads en valstrikken
     }
 
     // 📳 het scherm schudt bij ontploffingen
