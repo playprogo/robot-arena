@@ -289,6 +289,7 @@ function gebeurtenis(e) {
         if (e.to === mijnId) {   // 🏆 ik heb hem verslagen!
             mijnKills++;
             scorebord();
+            if (typeof verdien === 'function') verdien(30, 30);   // ⚙️ kill in versus
             toonPopup(`💥 YOU DESTROYED P${slachtoffer ? slachtoffer.n : '?'}!`, '#fde047');
             stuurMijnStaat();
             if (mijnKills >= VERSUS_KILLS) kamerRef.child('meta').update({ state: 'end', winner: mijnNummer });
@@ -343,6 +344,7 @@ function eindScherm(winnaar, reden = '') {
     versus.klaar = true;
     dood = true;
     const ikWin = winnaar === mijnNummer;
+    if (ikWin && typeof verdien === 'function') verdien(200, 200);   // ⚙️ versus gewonnen
     setTimeout(() => {
         scherm.innerHTML = `<h1 style="${ikWin ? '' : 'background: linear-gradient(90deg, #94a3b8, #e2e8f0); -webkit-background-clip: text; background-clip: text;'}">${ikWin ? 'YOU WIN!' : winnaar ? `P${winnaar} WINS` : 'GAME OVER'}</h1>
             <div class="sub">${reden || (ikWin ? `You were the first to ${VERSUS_KILLS} kills! 🏆` : 'Good fight! Try again!')}</div>

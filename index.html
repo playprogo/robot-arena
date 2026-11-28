@@ -40,8 +40,9 @@
     #tijd .getal { font-size: 26px; font-weight: 700; color: #fff; }
 
     /* 💥 special attacks onderin */
-    #specials { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 12px; }
-    .special { width: 70px; height: 74px; border-radius: 14px; background: var(--paneel); border: 1px solid #334155; position: relative; overflow: hidden;
+    #specials { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 7px; }
+    @media (max-width: 1250px) { body:not(.touch) #specials { left: calc(50% + 60px); } }   /* smal scherm: iets naar rechts, weg van je levensbalk */
+    .special { width: 62px; height: 70px; border-radius: 14px; background: var(--paneel); border: 1px solid #334155; position: relative; overflow: hidden;
                display: flex; flex-direction: column; align-items: center; justify-content: center; backdrop-filter: blur(6px); transition: border-color 0.2s, box-shadow 0.2s; }
     .special .icoon { font-size: 24px; filter: grayscale(1) brightness(0.6); transition: filter 0.2s; position: relative; }
     .special .toets { font-family: 'Orbitron'; font-weight: 900; font-size: 13px; margin-top: 2px; color: #94a3b8; position: relative; }
@@ -297,11 +298,15 @@
     <!-- 🏠 hoofdmenu -->
     <div class="menu" id="tab-menu">
         <button class="knop" id="startKnop">▶ PLAY</button>
+        <button class="menuKnop" data-tab="shop">🛒 SHOP</button>
         <button class="menuKnop" data-tab="online">🌐 ONLINE VERSUS</button>
         <button class="menuKnop" data-tab="controls">🎮 CONTROLS</button>
         <button class="menuKnop" data-tab="enemies">🤖 ENEMIES</button>
         <button class="menuKnop" data-tab="attacks">💥 ATTACKS</button>
     </div>
+
+    <!-- 🛒 tabblad: shop (wordt gevuld door shop.js) -->
+    <div class="tab verborgen" id="tab-shop"></div>
 
     <!-- 🌐 tabblad: online versus -->
     <div class="tab verborgen" id="tab-online">
@@ -578,18 +583,23 @@ scene.add(stof);
 // 🦾🦾 TWEE ARMKANONNEN: rechts (kant = 1) en links (kant = -1). Ze schieten om de beurt.
 const armMetaal = new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.85, roughness: 0.25 });
 const armDonker = new THREE.MeshStandardMaterial({ color: '#1f2937', metalness: 0.8, roughness: 0.35 });
+// 🎨 SKIN-MATERIALEN: de shop verandert alleen de kleur van deze materialen, en dan verandert je hele robot mee
+const skinAccent = new THREE.MeshBasicMaterial({ color: '#0891b2' });       // lichtlijnen op je armen (first person)
+const skinAccent2 = new THREE.MeshBasicMaterial({ color: '#be185d' });      // de lijn op je linkerarm
+const skinKleur = new THREE.MeshStandardMaterial({ color: '#1d4ed8', metalness: 0.5, roughness: 0.35 });   // borst en schouders (third person)
+const skinFel = new THREE.MeshBasicMaterial({ color: '#22d3ee' });          // vizier en rug (third person)
 function maakArmKanon(kant) {
     const arm = new THREE.Group();
     const deel = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x * kant, y, z); arm.add(m); return m; };
     deel(new THREE.BoxGeometry(0.17, 0.17, 0.5), armMetaal, 0, 0, 0);                              // onderarm
     deel(new THREE.BoxGeometry(0.19, 0.06, 0.34), armDonker, 0, 0.1, 0.02);                        // pantser
-    deel(new THREE.BoxGeometry(0.02, 0.008, 0.28), neon(kant > 0 ? '#0891b2' : '#be185d'), 0, 0.135, 0.02);   // lichtlijn
+    deel(new THREE.BoxGeometry(0.02, 0.008, 0.28), kant > 0 ? skinAccent : skinAccent2, 0, 0.135, 0.02);   // lichtlijn (kleur = skin)
     deel(new THREE.SphereGeometry(0.11, 14, 14), armDonker, 0, -0.01, 0.29);                       // elleboog
-    const ring = deel(new THREE.TorusGeometry(0.115, 0.008, 6, 20), neon('#0891b2'), 0, -0.01, 0.29); ring.rotation.y = Math.PI / 2;
+    const ring = deel(new THREE.TorusGeometry(0.115, 0.008, 6, 20), skinAccent, 0, -0.01, 0.29); ring.rotation.y = Math.PI / 2;
     const boven = deel(new THREE.CylinderGeometry(0.075, 0.09, 0.5, 10), armDonker, 0.05, -0.2, 0.48); boven.rotation.x = 0.95;
     const kern = deel(new THREE.SphereGeometry(0.03, 10, 10), neon('#0e7490'), 0.095, 0, 0.05);      // energiekern
     const loop = deel(new THREE.CylinderGeometry(0.05, 0.065, 0.36, 14), armDonker, 0, 0.02, -0.42); loop.rotation.x = Math.PI / 2;
-    [-0.5, -0.58].forEach(z => deel(new THREE.TorusGeometry(0.06, 0.008, 6, 16), neon('#0891b2'), 0, 0.02, z));
+    [-0.5, -0.58].forEach(z => deel(new THREE.TorusGeometry(0.06, 0.008, 6, 16), skinAccent, 0, 0.02, z));
     const flits = deel(new THREE.SphereGeometry(0.09, 8, 8), neon('#fde047'), 0, 0.02, -0.68); flits.visible = false;
     arm.position.set(0.32 * kant, -0.28, -0.55);
     camera.add(arm);
@@ -608,20 +618,20 @@ const terugslagAlles = kracht => armen.forEach(a => { a.terugslag = Math.max(a.t
 const spelerRobot = new THREE.Group();
 const spelerKanonnen = [];
 (() => {
-    const blauw = new THREE.MeshStandardMaterial({ color: '#1d4ed8', metalness: 0.5, roughness: 0.35 });
+    const blauw = skinKleur;   // 🎨 kleur = skin
     const deel = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; spelerRobot.add(m); return m; };
     deel(new THREE.BoxGeometry(0.3, 0.7, 0.3), armDonker, -0.22, 0.35, 0);    // benen
     deel(new THREE.BoxGeometry(0.3, 0.7, 0.3), armDonker, 0.22, 0.35, 0);
     deel(new THREE.BoxGeometry(1.0, 0.85, 0.6), armMetaal, 0, 1.1, 0);         // romp
     deel(new THREE.BoxGeometry(0.6, 0.4, 0.06), blauw, 0, 1.15, -0.32);         // borstplaat (voorkant = -z)
     deel(new THREE.BoxGeometry(0.6, 0.45, 0.55), armMetaal, 0, 1.8, 0);         // hoofd
-    deel(new THREE.BoxGeometry(0.5, 0.1, 0.05), neon('#22d3ee'), 0, 1.84, -0.29);   // cyaan vizier
-    deel(new THREE.BoxGeometry(0.18, 0.04, 0.4), neon('#22d3ee'), 0, 1.25, 0.32);   // lichtstrip op de rug
+    deel(new THREE.BoxGeometry(0.5, 0.1, 0.05), skinFel, 0, 1.84, -0.29);   // cyaan vizier
+    deel(new THREE.BoxGeometry(0.18, 0.04, 0.4), skinFel, 0, 1.25, 0.32);   // lichtstrip op de rug
     [-1, 1].forEach(kant => {
         deel(new THREE.SphereGeometry(0.22, 12, 12), blauw, kant * 0.62, 1.42, 0);       // schouder
         const kanon = deel(new THREE.CylinderGeometry(0.09, 0.11, 0.7, 12), armDonker, kant * 0.66, 1.2, -0.3);
         kanon.rotation.x = Math.PI / 2;
-        deel(new THREE.TorusGeometry(0.1, 0.02, 6, 14), neon('#22d3ee'), kant * 0.66, 1.2, -0.66);
+        deel(new THREE.TorusGeometry(0.1, 0.02, 6, 14), skinFel, kant * 0.66, 1.2, -0.66);
         spelerKanonnen.push(kanon);
     });
 })();
@@ -697,19 +707,25 @@ function maakRobot(x, z, soortNaam) {
 // =====================================================================
 const bob = new THREE.Group();
 const bobOgen = [];
+// 🎨 Bobs materialen (de shop verandert hun kleur voor Bob-skins)
+const bobMat = {
+    lijf: new THREE.MeshStandardMaterial({ color: '#22c55e', metalness: 0.3, roughness: 0.4 }),
+    donker: new THREE.MeshStandardMaterial({ color: '#14532d', metalness: 0.4, roughness: 0.5 }),
+    gloed: new THREE.MeshBasicMaterial({ color: '#4ade80' }),
+    antenne: new THREE.MeshBasicMaterial({ color: '#facc15' })
+};
 (() => {
-    const groen = new THREE.MeshStandardMaterial({ color: '#22c55e', metalness: 0.3, roughness: 0.4 });
-    const donker = new THREE.MeshStandardMaterial({ color: '#14532d', metalness: 0.4, roughness: 0.5 });
+    const groen = bobMat.lijf, donker = bobMat.donker;
     const deel = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; bob.add(m); return m; };
     deel(new THREE.CylinderGeometry(0.18, 0.3, 0.3, 12), donker, 0, 0.15, 0);                    // straalmotor
-    deel(new THREE.CylinderGeometry(0.15, 0.03, 0.22, 12), neon('#4ade80'), 0, -0.05, 0);        // groene vlam
+    deel(new THREE.CylinderGeometry(0.15, 0.03, 0.22, 12), bobMat.gloed, 0, -0.05, 0);        // groene vlam
     deel(new THREE.BoxGeometry(0.8, 0.7, 0.6), groen, 0, 0.65, 0);                               // lijf
     deel(new THREE.BoxGeometry(0.7, 0.55, 0.6), groen, 0, 1.3, 0);                               // hoofd
     deel(new THREE.BoxGeometry(0.56, 0.36, 0.05), new THREE.MeshBasicMaterial({ color: '#052e16' }), 0, 1.3, 0.31);   // schermgezicht (voorkant = +z)
-    [-0.13, 0.13].forEach(x => bobOgen.push(deel(new THREE.BoxGeometry(0.09, 0.12, 0.02), neon('#4ade80'), x, 1.34, 0.34)));
-    deel(new THREE.BoxGeometry(0.2, 0.04, 0.02), neon('#4ade80'), 0, 1.2, 0.34);                // mond
+    [-0.13, 0.13].forEach(x => bobOgen.push(deel(new THREE.BoxGeometry(0.09, 0.12, 0.02), bobMat.gloed, x, 1.34, 0.34)));
+    deel(new THREE.BoxGeometry(0.2, 0.04, 0.02), bobMat.gloed, 0, 1.2, 0.34);                // mond
     deel(new THREE.CylinderGeometry(0.02, 0.02, 0.35, 6), donker, 0, 1.75, 0);                    // antenne
-    deel(new THREE.SphereGeometry(0.08, 10, 10), neon('#facc15'), 0, 1.95, 0);                    // geel bolletje
+    deel(new THREE.SphereGeometry(0.08, 10, 10), bobMat.antenne, 0, 1.95, 0);                    // geel bolletje
     [-1, 1].forEach(k => {
         const arm = deel(new THREE.BoxGeometry(0.16, 0.5, 0.16), donker, k * 0.5, 0.6, 0.05);
         arm.rotation.x = -0.6;
@@ -861,6 +877,7 @@ function toonBanner(groot, klein, baas = false) {
 function golfKlaar() {
     if (golf >= AANTAL_GOLVEN) { winnen(); return; }
     golfPauze = GOLF_PAUZE;
+    if (typeof verdien === 'function') verdien(50, 60);   // ⚙️ wave gehaald
     leven = Math.min(SPELER_LEVENS, leven + GOLF_HERSTEL);
     toonLeven();
     toonBanner(`WAVE ${golf} CLEAR`, `+${GOLF_HERSTEL} HEALTH • NEXT WAVE IN ${GOLF_PAUZE}s`);
@@ -1025,7 +1042,7 @@ function pauze() {   // ⏸ (telefoon): terug naar het menu
 document.getElementById('startKnop').addEventListener('click', e => { e.stopPropagation(); startSpelen(); });
 // 🗂️ TABBLADEN: één tab tegelijk zichtbaar (het menu is ook een "tab")
 function toonTab(naam) {
-    ['menu', 'online', 'controls', 'enemies', 'attacks'].forEach(t => document.getElementById('tab-' + t).classList.toggle('verborgen', t !== naam));
+    ['menu', 'shop', 'online', 'controls', 'enemies', 'attacks'].forEach(t => document.getElementById('tab-' + t).classList.toggle('verborgen', t !== naam));
 }
 document.querySelectorAll('[data-tab]').forEach(knop => knop.addEventListener('click', e => { e.stopPropagation(); toonTab(knop.dataset.tab); geluid('raak'); }));
 // 🤖 de vijand-kaartjes maken we uit de lijst ROBOT_SOORTEN (zo kloppen ze altijd met het spel!)
@@ -1231,6 +1248,7 @@ function ontplof(robot) {
     comboTijd = 3;
     const punten = (soort.punten || 100) * combo;
     score += punten;
+    if (typeof verdien === 'function') verdien(Math.round((soort.punten || 100) / 10), 10);   // ⚙️ bolts + pass-XP
     verslagen++;
     toonPopup(`+${punten}${combo > 1 ? ` x${combo}` : ''}`);
     // 🎁 power-up laten vallen (de baas laat er altijd 3 vallen)
@@ -1731,6 +1749,7 @@ function bewaarBeste() {
 function winnen() {
     {
         gewonnen = true;
+        if (typeof verdien === 'function') verdien(500, 400);   // ⚙️ gewonnen!
         const nieuwRecord = bewaarBeste();
         const sec = Math.floor((performance.now() - startTijd) / 1000);
         const precisie = schoten ? Math.round((raakSchoten / schoten) * 100) : 100;
@@ -2111,5 +2130,6 @@ addEventListener('resize', () => {
 });
 </script>
 <script src="online.js"></script>
+<script src="shop.js"></script>
 </body>
 </html>
