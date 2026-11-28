@@ -103,6 +103,10 @@
     }
     #adminWereldKnop { width: 100%; border-color: #f43f5e; color: #fecdd3; background: rgba(136, 19, 55, 0.5); animation: adminFlits 1s ease-in-out infinite; }
     @keyframes adminFlits { 50% { box-shadow: 0 0 22px rgba(244, 63, 94, 0.8); } }
+    #adminLading { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); font-family: 'Orbitron'; font-size: 13px; letter-spacing: 2px; padding: 6px 14px; border-radius: 10px;
+                   background: rgba(136, 19, 55, 0.6); border: 1px solid #f43f5e; color: #fecdd3; cursor: pointer; z-index: 4; }
+    #adminLading.klaar { background: rgba(244, 63, 94, 0.85); color: #fff; box-shadow: 0 0 22px #f43f5e; animation: adminFlits 0.6s ease-in-out infinite; }
+    body.touch #adminLading { bottom: auto; top: 96px; }
     /* 🛡️ admin-paneel */
     #adminVak { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
                 background: rgba(2, 6, 23, 0.92); font-family: 'Rajdhani', sans-serif; color: #e2e8f0; text-align: center; padding: 16px; }
@@ -388,6 +392,7 @@
 <div id="baasBalk" class="verborgen"><div class="naam">👑 MEGA BOSS</div><div class="balk"><div class="vul" id="baasVul"></div></div></div>
 <canvas id="radar" width="300" height="300" class="verborgen"></canvas>
 <div id="buffs"></div>
+<div id="adminLading" class="verborgen"></div>
 <div id="popup"></div>
 <div id="bobPraat"></div>
 <div id="touchUI" class="verborgen">
@@ -643,6 +648,8 @@ const ROBOT_SOORTEN = {
     spinnetje:{ naam: 'Spiderling', kleur: '#a78bfa', levens: 1, snelheid: 5.2, schaal: 0.5, aanval: 'ram', herlaad: 1.2, schade: 4, punten: 50 },
     draak:    { naam: 'Dragon Bot', kleur: '#ea580c', levens: 55, snelheid: 4.5, schaal: 1.5, aanval: 'draak', herlaad: 2.6, schade: 8, afstand: 11, kogel: 0.4, kogelSnelheid: 11, kogelKleur: '#fb923c', vlieg: 5, punten: 3000, eindbaas: true, icoon: '🐉', model: 'draak', balk: 2.0,
                 intro: '🐉 DRAGON BOT: it flies, and watch out for its FIRE BREATH!' },
+    overlord: { naam: 'Admin Overlord', kleur: '#f43f5e', levens: 150, snelheid: 1.4, schaal: 3.0, aanval: 'baas', herlaad: 2.0, schade: 11, afstand: 10, kogel: 0.4, kogelSnelheid: 10, kogelKleur: '#fb7185', punten: 8000, eindbaas: true, icoon: '👑', kroon: true,
+                intro: '👑 THE ADMIN OVERLORD HAS ARRIVED! Only in the Admin World!' },
     evilbob:  { naam: 'Evil Bob', kleur: '#dc2626', levens: 70, snelheid: 3.5, schaal: 1.8, aanval: 'evilbob', herlaad: 1.8, schade: 7, afstand: 9, kogel: 0.2, kogelSnelheid: 15, kogelKleur: '#f43f5e', vlieg: 2.2, punten: 5000, eindbaas: true, icoon: '😈', model: 'evilbob', balk: 2.3 },
     // 🏰 COLAB met Kingdom Defense: blobs! (alleen in de Kingdom-arena)
     blob:     { naam: 'Blob',      kleur: '#22c55e', levens: 2,  snelheid: 3.6, schaal: 1.0, aanval: 'ram', herlaad: 1.4, schade: 6,  punten: 100, blob: true },
@@ -697,6 +704,9 @@ const ZWARTGAT_OPLADEN = 16;
 const TOUCH = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
 if (TOUCH) document.body.classList.add('touch');
 let versus = null;               // 🌐 online versus (wordt gevuld door online.js)
+let coop = null;                 // 🤝 online co-op: samen tegen de robots (wordt gevuld door online.js)
+let coopDoel = null;             // 🤝 (host) de speler die een robot nu aanvalt, als dat niet de host zelf is
+const coopGast = () => !!coop && typeof isHost !== 'undefined' && !isHost;   // ben ik in co-op, maar NIET de host?
 let modus = 'campaign';          // 'campaign' (10 waves), 'endless' (oneindig) of 'daily' (challenge van vandaag)
 let moeilijkheid = 'normal';
 try { moeilijkheid = MOEILIJKHEDEN[localStorage.getItem('robotarena_moeilijkheid')] ? localStorage.getItem('robotarena_moeilijkheid') : 'normal'; } catch (e) { /* */ }
@@ -1033,6 +1043,18 @@ function zetArena(id) {
         const deur = new THREE.Mesh(new THREE.PlaneGeometry(3, 3.6), new THREE.MeshStandardMaterial({ color: '#5b3a1e', roughness: 0.8 }));
         deur.position.set(0, 1.8, -half + 0.45); decor.add(deur);
     }
+    if (id === 'admin') {   // 📡 een grote draaiende rode ring en een ADMIN-hologram in de lucht
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(11, 0.25, 8, 80), neon('#f43f5e'));
+        ring.position.y = 14; ring.rotation.x = Math.PI / 2;
+        const ring2 = new THREE.Mesh(new THREE.TorusGeometry(8, 0.15, 8, 60), neon('#fde047'));
+        ring2.position.y = 14; ring2.rotation.x = Math.PI / 2;
+        const doek = document.createElement('canvas'); doek.width = 512; doek.height = 128;
+        const c = doek.getContext('2d'); c.font = 'bold 96px Orbitron, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fb7185'; c.fillText('📡 ADMIN', 256, 68);
+        const tekst = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(doek), transparent: true, fog: false }));
+        tekst.scale.set(12, 3, 1); tekst.position.y = 14;
+        decor.add(ring, ring2, tekst);
+        decor.userData.ringen = [ring, ring2];
+    }
     if (id === 'ruimte') {
         const planeet = new THREE.Mesh(new THREE.SphereGeometry(30, 32, 32), new THREE.MeshBasicMaterial({ color: '#6d28d9', fog: false }));
         planeet.position.set(-90, 35, -130); decor.add(planeet);
@@ -1046,6 +1068,8 @@ zetArena(arena);
 
 /** 🟢🔥⚡ springpads en valstrikken: elke frame kijken of je erop staat */
 function updateArena(dt, tijd) {
+    if (decor.userData.ringen) { decor.userData.ringen[0].rotation.z += dt * 0.3; decor.userData.ringen[1].rotation.z -= dt * 0.5; decor.userData.ringen[0].rotation.y = Math.sin(tijd * 0.4) * 0.2; }
+    if (typeof updateAdminKratten === 'function') updateAdminKratten(dt);
     springpads.forEach(pad => { pad.ring.position.y = 0.45 + Math.sin(tijd * 4 + pad.x) * 0.15; });
     valstrikken.forEach(v => {
         if (v.soort === 'lava') { v.kern.scale.setScalar(1 + Math.sin(tijd * 3 + v.x) * 0.15); return; }
@@ -1184,6 +1208,7 @@ addEventListener('keydown', e => {
 // 🤖 VIJANDIGE ROBOTS
 // =====================================================================
 const vijanden = [];
+let robotTeller = 0;
 const levensBalken = [];   // de balkjes boven de robots (apart, zodat ze altijd naar jou kijken)
 function maakRobot(x, z, soortNaam) {
     const soort = ROBOT_SOORTEN[soortNaam];
@@ -1230,6 +1255,12 @@ function maakRobot(x, z, soortNaam) {
         });
         deel(new THREE.BoxGeometry(0.28, 0.05, 0.05), zwart, 0, 0.7, 0.72);   // mondje
     }
+    if (soort.kroon) {   // 👑 een gouden kroon op het hoofd
+        const goud = new THREE.MeshStandardMaterial({ color: '#fbbf24', metalness: 0.9, roughness: 0.2, emissive: '#7c2d12' });
+        deel(new THREE.CylinderGeometry(0.42, 0.38, 0.22, 12, 1, true), goud, 0, 2.45, 0);
+        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; deel(new THREE.ConeGeometry(0.08, 0.26, 6), goud, Math.cos(a) * 0.38, 2.67, Math.sin(a) * 0.38); }
+        deel(new THREE.SphereGeometry(0.07, 8, 8), neon('#f43f5e'), 0, 2.48, 0.4);
+    }
     robot.add(...delen);
     robot.scale.setScalar(soort.schaal);   // tanks zijn groter, rushers kleiner
     robot.position.set(x, 0, z);
@@ -1242,6 +1273,7 @@ function maakRobot(x, z, soortNaam) {
         fase: Math.random() * 6, herlaad: 1.5 + Math.random() * 2, kant: Math.random() < 0.5 ? 1 : -1, doel: null };
     scene.add(robot);
     vijanden.push(robot);
+    if (coop && !coopGast()) robot.userData.netId = 'r' + (++robotTeller);   // 🤝 elke robot een nummer, zodat iedereen weet welke welke is
 
     // levensbalk: een donkere achtergrond met een gekleurde vulling
     const balk = new THREE.Group();
@@ -1481,7 +1513,7 @@ const BAAS_ROTATIE = ['spin', 'draak', 'baas', 'evilbob'];   // endless: elke 5 
 let golf5Baas = Math.random() < 0.5 ? 'spin' : 'draak';      // campaign wave 5: de spin OF de draak (elke keer anders)
 function welkeBaas(n) {
     if (modus === 'endless') return BAAS_ROTATIE[(n / 5 - 1) % BAAS_ROTATIE.length];
-    if (modus === 'admin') return BAAS_ROTATIE[(n / 3 - 1) % BAAS_ROTATIE.length];
+    if (modus === 'admin') return n % 9 === 0 ? 'overlord' : BAAS_ROTATIE[(n / 3 - 1) % BAAS_ROTATIE.length];   // 👑 elke 9 waves: de Admin Overlord
     if (modus === 'daily') return BAAS_ROTATIE[vandaagNr() % BAAS_ROTATIE.length];
     return n >= 10 ? 'evilbob' : golf5Baas;   // wave 10 = de eindbaas: EVIL BOB 😈
 }
@@ -1498,6 +1530,10 @@ function robotGolf(n) {
 /** Een robot verschijnt (met een paars portaal-effect). */
 function spawnRobot(soortNaam, x, z, effect = true) {
     const robot = maakRobot(x, z, soortNaam);
+    if (modus === 'admin' && !ROBOT_SOORTEN[soortNaam].eindbaas && !ROBOT_SOORTEN[soortNaam].blob && Math.random() < 0.12) {   // 💰 GOUDEN ROBOT (alleen in de Admin World)
+        robot.userData.goud = true;
+        robot.userData.materialen.forEach((m, i) => { m.color.set(i ? '#fde047' : '#fbbf24'); m.metalness = 0.95; m.roughness = 0.15; });
+    }
     if (effect) {
         ontploffingsEffect(new THREE.Vector3(x, 1.2, z), 2.2, '#a855f7');
         vonken(new THREE.Vector3(x, 1.2, z), '#c084fc', 16, 5);
@@ -1515,6 +1551,7 @@ function verPortaal() {
 
 function startGolf(n, direct = false) {
     golf = n;
+    if (modus === 'admin' && n > 1 && typeof adminKrat === 'function') setTimeout(adminKrat, 2500);   // 📦 supply drop
     spawnRij = golfSamenstelling(n);
     golfTotaal = spawnRij.length;
     if (direct) {   // wave 1: meteen in de arena (zodat je ze op het startscherm al ziet)
@@ -1783,7 +1820,7 @@ document.getElementById('vijandKaartjes').innerHTML = Object.entries(ROBOT_SOORT
 document.getElementById('besteScore').textContent = beste ? `🏆 HIGH SCORE: ${beste}` : '';
 function begin() {   // het spel begint: de camera gaat naar jouw plek
     gestart = true;
-    if (!versus) { camera.position.set(0, 1.6, 12); draaiing = 0; }   // in versus kies je zelf je startplek
+    if (!versus && !coop) { camera.position.set(0, 1.6, 12); draaiing = 0; }   // in versus kies je zelf je startplek
     kanteling = 0;
     startTijd = performance.now();
     ['info', 'tijd', 'specials', 'leven', 'helm', 'scanlijnen', 'kompas', 'graden', 'systeem', 'radar'].forEach(id => document.getElementById(id).classList.remove('verborgen'));
@@ -2037,6 +2074,13 @@ function vuurTijd() {
 
 function raakRobot(robot, schade = 1) {
     if (!vijanden.includes(robot)) return;
+    if (coopGast()) {   // 🤝 gast: de host bepaalt de HP, dus we sturen de schade naar hem
+        if (buffs.kracht > 0) schade *= 2;
+        if (robot.userData.netId) stuur('rraak', { to: robot.userData.netId, dmg: Math.max(0.5, Math.min(100, schade)) });
+        robot.userData.flits = 0.08;
+        toonHit(false);
+        return;
+    }
     if (buffs.kracht > 0) schade *= 2;   // 💥 Double Damage
     if (dagRegel('glas')) schade *= 3;   // 📅 GLASS CANNON
     robot.userData.levens -= schade;
@@ -2077,7 +2121,7 @@ function ontplof(robot) {
     }
     geluid('ontploffing');
     schud = Math.max(schud, 0.35);
-    if (robot.userData.soort.splitst) {   // 🟣 BIG BLOB: splitst in twee kleine blobs!
+    if (robot.userData.soort.splitst && !coopGast()) {   // 🟣 BIG BLOB: splitst in twee kleine blobs! (in co-op doet de host dat)
         [-1, 1].forEach(k => spawnRobot('blob', robot.position.x + k * 0.9, robot.position.z, false));
         setTimeout(() => toonPopup('🟢🟢 IT SPLIT!', '#86efac'), 100);
     }
@@ -2088,6 +2132,8 @@ function ontplof(robot) {
     if (typeof prestatieKill === 'function') prestatieKill(soort, combo);   // 🏆
     if (typeof killEffect === 'function') killEffect(robot.position.clone().add(new THREE.Vector3(0, 1.3 * soort.schaal, 0)), soort.kleur);   // 🎨 kill-effect uit de shop
     const punten = (soort.punten || 100) * combo;
+    if (robot.userData.goud) { if (typeof verdien === 'function') verdien(50, 20); setTimeout(() => toonPopup('💰 GOLDEN ROBOT! +50 ⚙️', '#fde047'), 200); vonken(robot.position.clone().add(new THREE.Vector3(0, 1.3, 0)), '#fde047', 30, 8); }
+    if (modus === 'admin' && typeof adminLaad === 'function') adminLaad();   // ⚡ admin strike opladen
     score += punten;
     if (typeof verdien === 'function') verdien(Math.round((soort.punten || 100) / 10), 10);   // ⚙️ bolts + pass-XP
     verslagen++;
@@ -2231,6 +2277,10 @@ const vijandKogels = [];
 
 let laatsteBron = null;   // ☠️ welke robot je het laatst raakte (voor de killcam)
 function auw(schade, bron = null) {
+    if (coopDoel) {   // 🤝 de robot valt een andere speler aan: die krijgt de schade (via een bericht)
+        if (typeof stuur === 'function') stuur('raak', { to: coopDoel, dmg: Math.max(1, Math.min(100, Math.round(schade * VIJAND_SCHADE * moei().schade))) });
+        return;
+    }
     if (bron) laatsteBron = bron;
     if (dood || gewonnen) return;
     if (schildTijd > 0) { geluid('raak'); return; }   // 🛡️ het schild vangt alles op
@@ -2246,7 +2296,7 @@ function auw(schade, bron = null) {
     schud = Math.max(schud, 0.25);
     document.body.classList.remove('glitch'); void document.body.offsetWidth; document.body.classList.add('glitch');   // 📺 beeld hapert
     geluid('auw');
-    if (leven <= 0) { if (versus) versusDood(); else gameOver(); }
+    if (leven <= 0) { if (versus) versusDood(); else if (coop) coopDood(); else gameOver(); }
     else if (leven < 35 && Math.random() < 0.35) bobZegt(willekeurig(BOB_ZINNEN.laag));
 }
 
@@ -2511,6 +2561,33 @@ function evilBobDenkt(robot, dt, afstand, naarJou) {
     }
 }
 
+/**
+ * 🤝 CO-OP (host): elke robot kiest de dichtstbijzijnde levende speler.
+ * Is dat een andere speler? Dan zetten we de camera EVEN op zijn plek, laten de robot denken
+ * (die denkt dan dat die speler "jij" is), en zetten de camera terug. Schade gaat via coopDoel naar die speler.
+ */
+function coopDenkt(robot, dt) {
+    const u = robot.userData;
+    u.doelTimer = (u.doelTimer || 0) - dt;
+    if (u.doelTimer <= 0 || (u.coopDoel && !(laatsteSpelers[u.coopDoel] && laatsteSpelers[u.coopDoel].hp > 0))) {
+        u.doelTimer = 2;
+        let beste = dood ? Infinity : robot.position.distanceTo(camera.position);
+        u.coopDoel = null;
+        Object.entries(laatsteSpelers).forEach(([id, s]) => {
+            if (id === mijnId || !(s.hp > 0)) return;
+            const d = Math.hypot(s.x - robot.position.x, s.z - robot.position.z);
+            if (d < beste) { beste = d; u.coopDoel = id; }
+        });
+        if (beste === Infinity) return;   // niemand leeft: even niks doen
+    }
+    if (!u.coopDoel) { if (!dood) robotDenkt(robot, dt); return; }
+    const s = laatsteSpelers[u.coopDoel];
+    const echt = camera.position.clone();
+    camera.position.set(s.x, s.y, s.z);
+    coopDoel = u.coopDoel;
+    try { robotDenkt(robot, dt); } finally { coopDoel = null; camera.position.copy(echt); }
+}
+
 /** Kan deze robot jou zien? (staat er geen container tussen?) */
 const zicht = new THREE.Raycaster();
 function kanZien(robot) {
@@ -2532,6 +2609,11 @@ function vijandSchiet(robot, hoek = 0) {
     bol.position.copy(van);
     scene.add(bol);
     vijandKogels.push({ mesh: bol, snelheid: richting.multiplyScalar(s.kogelSnelheid), schade: s.schade, grootte: s.kogel, tijd: 5, van: robot });
+    if (coop && !coopGast() && typeof stuur === 'function') {   // 🤝 de anderen zien deze kogel ook (en kunnen erdoor geraakt worden)
+        const v = richting;   // (al vermenigvuldigd met de snelheid)
+        const r2 = n => Math.round(n * 100) / 100;
+        stuur('vkogel', { x: r2(van.x), y: r2(van.y), z: r2(van.z), a: r2(v.x), b: r2(v.y), c: r2(v.z), dmg: Math.min(100, s.schade) });
+    }
     geluid('vijandschot');
 }
 
@@ -2860,7 +2942,7 @@ function updateInfo() {
     document.getElementById('bolletjes').innerHTML = Array.from({ length: Math.max(golfTotaal, over) }, (_, i) => `<span class="${i < over ? '' : 'weg'}"></span>`).join('');
     const golfVak = document.getElementById('golfGetal');
     if (golfVak) golfVak.textContent = `${golf}/${maxGolven() === Infinity ? '∞' : maxGolven()}`;
-    if (over === 0 && gestart && !gewonnen && !dood && golfPauze <= 0 && !versus) golfKlaar();
+    if (over === 0 && gestart && !gewonnen && (!dood || coop) && golfPauze <= 0 && !versus && !coopGast()) golfKlaar();
 }
 
 function bewaarBeste() {
@@ -2871,7 +2953,9 @@ function bewaarBeste() {
 
 function winnen() {
     {
+        if (gewonnen) return;
         gewonnen = true;
+        if (coop && !coopGast() && kamerRef) kamerRef.child('meta').update({ state: 'end', winner: 0 }).catch(() => {});   // 🤝 iedereen heeft gewonnen!
         if (typeof verdien === 'function') verdien(modus === 'daily' ? 150 : 500, 400);   // ⚙️ gewonnen!
         if (arena === 'kasteel' && typeof ontgrendelColab === 'function') ontgrendelColab();   // 👑 colab-skin!
         if (typeof prestatieWin === 'function') prestatieWin();   // 🏆
@@ -2992,7 +3076,7 @@ function gameLoop() {
         // ⏸️ pauze tussen waves
         if (golfPauze > 0) {
             golfPauze -= dt;
-            if (golfPauze <= 0) startGolf(golf + 1);
+            if (golfPauze <= 0 && !coopGast()) startGolf(golf + 1);   // 🤝 in co-op maakt alleen de host waves
         }
         // 🏆 score en combo
         comboTijd -= dt;
@@ -3243,7 +3327,8 @@ function gameLoop() {
     // 🤖 robots: denken (lopen + aanvallen), zweven, naar jou kijken, antenne knippert, wit flitsen als ze geraakt worden
     vijanden.forEach(robot => {
         const u = robot.userData;
-        if (spelBezig && !dood && !gewonnen && performance.now() - startTijd > WACHTTIJD * 1000) robotDenkt(robot, dagRegel('turbo') ? dt * 1.5 : dt);   // 📅 TURBO
+        if (coop && !coopGast()) { if (gestart && !gewonnen) coopDenkt(robot, dt); }   // 🤝 host: robots kiezen de dichtstbijzijnde speler
+        else if (!coop && spelBezig && !dood && !gewonnen && performance.now() - startTijd > WACHTTIJD * 1000) robotDenkt(robot, dagRegel('turbo') ? dt * 1.5 : dt);   // 📅 TURBO
         if (u.soort.blob) {   // 🟢 blobs stuiteren: omhoog = uitrekken, op de grond = plat
             const sprong = Math.abs(Math.sin(tijd * 5 + u.fase)), sc = u.soort.schaal;
             robot.position.y = sprong * 0.7;

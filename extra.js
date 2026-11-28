@@ -237,3 +237,71 @@ function updateKillcam(dt) {
     camera.lookAt(p.x, p.y + 1.4, p.z);
     return true;
 }
+
+// ---------------------------------------------------------------------
+// 📡 ADMIN WORLD-SPECIALS: 📦 supply drops en ⚡ ADMIN STRIKE
+// ---------------------------------------------------------------------
+const adminKratten = [];
+function adminKrat() {
+    if (modus !== 'admin' || !gestart) return;
+    const krat = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.4, 1.4), new THREE.MeshStandardMaterial({ color: '#fbbf24', metalness: 0.8, roughness: 0.25, emissive: '#78350f' }));
+    const x = (Math.random() - 0.5) * 20, z = (Math.random() - 0.5) * 20;
+    krat.position.set(x, 18, z);
+    const streep = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.15, 1.45), neon('#f43f5e')); krat.add(streep);
+    scene.add(krat);
+    adminKratten.push({ krat, snelheid: 0 });
+    toonBanner('📦 ADMIN SUPPLY DROP!', 'GRAB THE POWER-UPS!');
+}
+function updateAdminKratten(dt) {
+    for (let i = adminKratten.length - 1; i >= 0; i--) {
+        const k = adminKratten[i];
+        k.snelheid -= 14 * dt;
+        k.krat.position.y += k.snelheid * dt;
+        k.krat.rotation.y += dt * 2;
+        if (k.krat.position.y <= 0.7) {   // geland: open en power-ups eruit!
+            const plek = k.krat.position.clone();
+            scene.remove(k.krat);
+            adminKratten.splice(i, 1);
+            ontploffingsEffect(plek, 2.5, '#fde047');
+            vonken(plek, '#fde047', 24, 7);
+            geluid('powerup');
+            for (let j = 0; j < 3; j++) maakPowerUp(plek.clone().add(new THREE.Vector3((j - 1) * 1.6, 0, 0)));
+        }
+    }
+}
+const ADMIN_STRIKE_KILLS = 15;
+let adminLading = 0;
+function tekenAdminLading() {
+    const el = document.getElementById('adminLading');
+    el.classList.toggle('verborgen', modus !== 'admin' || !gestart || !spelBezig || dood);
+    const klaar = adminLading >= ADMIN_STRIKE_KILLS;
+    el.classList.toggle('klaar', klaar);
+    el.textContent = klaar ? `⚡ ADMIN STRIKE READY! ${TOUCH ? 'TAP HERE' : 'PRESS N'}` : `⚡ ADMIN STRIKE ${adminLading}/${ADMIN_STRIKE_KILLS}`;
+}
+function adminLaad() {
+    if (adminLading >= ADMIN_STRIKE_KILLS) return;
+    adminLading++;
+    if (adminLading === ADMIN_STRIKE_KILLS) { toonPopup('⚡ ADMIN STRIKE READY!', '#f43f5e'); geluid('golf'); }
+    tekenAdminLading();
+}
+/** ⚡ ADMIN STRIKE: bliksem uit de lucht op ELKE robot */
+function adminStrike() {
+    if (modus !== 'admin' || adminLading < ADMIN_STRIKE_KILLS || !spelBezig || dood) return;
+    adminLading = 0;
+    tekenAdminLading();
+    toonBanner('⚡ ADMIN STRIKE ⚡', 'THE ADMINS ARE ON YOUR SIDE!');
+    schud = Math.max(schud, 0.5);
+    vijanden.slice().forEach((r, i) => setTimeout(() => {
+        if (!vijanden.includes(r)) return;
+        const doel = r.position.clone().add(new THREE.Vector3(0, 1.2 * r.userData.soort.schaal, 0));
+        laserStraal(doel.clone().add(new THREE.Vector3(0, 30, 0)), doel, '#fb7185', 0.25, 0.4);
+        laserStraal(doel.clone().add(new THREE.Vector3(0, 30, 0)), doel, '#ffffff', 0.08, 0.4);
+        vonken(doel, '#fda4af', 18, 7);
+        geluid('megalaser');
+        raakRobot(r, r.userData.soort.eindbaas ? 15 : 999);   // gewone robots: weg! bazen: flinke schade
+    }, i * 120));
+}
+addEventListener('keydown', e => { if (e.code === 'KeyN') adminStrike(); });
+document.getElementById('adminLading').addEventListener('click', e => { e.stopPropagation(); adminStrike(); });
+document.getElementById('adminLading').addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); adminStrike(); });
+setInterval(tekenAdminLading, 1000);
