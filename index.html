@@ -1387,7 +1387,7 @@ function updateBob(dt, tijd) {
     // 3. schieten!
     bobHerlaad -= dt;
     if (doelwit && bobHerlaad <= 0 && spelBezig && !dood && performance.now() - startTijd > WACHTTIJD * 1000) {
-        bobHerlaad = BOB_VUUR;
+        bobHerlaad = BOB_VUUR / (typeof bobLegerTot !== 'undefined' && Date.now() < bobLegerTot ? 3 : 1);   // 📡 Bob Army = 3x zo snel
         const van = bob.position.clone().add(new THREE.Vector3(0, 0.6, 0));
         const naar = doelwit.position.clone().add(new THREE.Vector3(0, 1.1 * doelwit.userData.soort.schaal, 0));
         laserStraal(van, naar, '#4ade80', 0.03, 0.1);

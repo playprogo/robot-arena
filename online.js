@@ -380,3 +380,79 @@ document.getElementById('doeMeeKnop').addEventListener('click', e => { e.stopPro
 document.getElementById('codeInvoer').addEventListener('keydown', e => { if (e.key === 'Enter') doeMee(); });
 document.getElementById('lobbyStart').addEventListener('click', e => { e.stopPropagation(); hostStart(); });
 document.getElementById('lobbyVecht').addEventListener('click', e => { e.stopPropagation(); startVersus(); });
+
+
+// =====================================================================
+// 📡 ADMIN EVENTS: Robot Arena luistert naar hetzelfde kanaal als Kingdom Defense (live/event).
+// Stuur je in het admin-paneel van Kingdom Defense bijvoorbeeld een Meteor Shower,
+// dan gebeurt er in Robot Arena ook iets! (We LEZEN alleen, we sturen niks.)
+// =====================================================================
+const LIVE_MAX_OUD = 2 * 60 * 1000;    // events ouder dan 2 minuten negeren we
+let liveVerschil = 0, dubbelTot = 0, bobLegerTot = 0;
+const RA_GIVEAWAY = [50, 100, 150, 250, 400, 600];   // bolts per giveaway-stap (KD geeft MMC, wij bolts)
+
+/** Wat doet elk Kingdom Defense-event in Robot Arena? */
+const RA_LIVE = {
+    meteor:        { naam: '☄️ METEOR SHOWER', doe: () => liveRobots(5, (r, i) => setTimeout(() => { if (vijanden.includes(r)) ontploffing(r.position.clone().add(new THREE.Vector3(0, 1, 0)), 3.5, 3); }, i * 400)) },
+    lightning:     { naam: '🌩️ THUNDERSTORM', doe: () => liveBliksem(6) },
+    chainLightning:{ naam: '⚡ CHAIN LIGHTNING', doe: () => liveBliksem(8) },
+    frostStorm:    { naam: '🌨️ FROST STORM', doe: () => liveRobots(99, r => { r.userData.bevroren = 4; }) },
+    sleepy:        { naam: '💤 SLEEPY ROBOTS', doe: () => liveRobots(99, r => { r.userData.bevroren = 6; }) },
+    lavaFloor:     { naam: '🌋 LAVA FLOOR', doe: () => { for (let t = 1; t <= 6; t++) setTimeout(() => liveRobots(99, r => { if (!r.userData.soort.vlieg) raakRobot(r, 0.5); }), t * 1000); } },
+    goldRain:      { naam: '🪙 BOLT RAIN: +150 ⚙️', doe: () => verdien(150, 50), altijd: true },
+    coinRain:      { naam: '💰 BOLT RAIN: +150 ⚙️', doe: () => verdien(150, 50), altijd: true },
+    doubleXp:      { naam: '🌟 DOUBLE BOLTS + XP (10 min)', doe: () => { dubbelTot = Date.now() + 10 * 60 * 1000; }, altijd: true },
+    sniperParty:   { naam: '🎯 SNIPER PARTY: double damage!', doe: () => { kiesWapen('sniper'); buffs.kracht = 20; } },
+    bobArmy:       { naam: '🤖 BOB ARMY: Bob shoots 3x faster!', doe: () => { bobLegerTot = Date.now() + 20000; bobZegt('BOB ARMY MODE! PEW PEW PEW! 🤖🤖🤖', true); } },
+    robotInvasion: { naam: '🤖 ROBOT INVASION!', doe: () => { if (!versus) for (let i = 0; i < 4; i++) spawnRobot(['rusher', 'schutter', 'drone', 'scout'][i], (Math.random() - 0.5) * 20, (Math.random() - 0.5) * 20); updateInfo(); } },
+    dragonFlyby:   { naam: '🐉 A DRAGON BOT APPEARS!', doe: () => { if (!versus) spawnRobot('draak', 0, -12); updateInfo(); } },
+    duckParade:    { naam: '🦆 DUCK PARADE! Quack quack!', doe: () => {} },
+    royalDay:      { naam: '👑 ROYAL DAY!', doe: () => bobZegt('Bow before me! I am King Bob today! 👑', true) },
+    karaoke:       { naam: '🎤 BOB KARAOKE', doe: () => ['Beep boop beep... 🎵', 'I\'m a robot in the arena! 🎶', 'Pew pew pew, here we go! 🎤'].forEach((z, i) => setTimeout(() => bobZegt(z, true), i * 3000)) },
+    fireworks:     { naam: '🎆 FIREWORKS!', doe: () => { for (let i = 0; i < 8; i++) setTimeout(() => vuurwerk(), i * 350); }, altijd: true },
+    giveaway:      { naam: '🎁 GIVEAWAY!', doe: ev => { const b = RA_GIVEAWAY[[100, 250, 500, 1000, 2500, 5000].indexOf(Number(ev.amount))] || 100; verdien(b, 0); toonPopup(`🎁 +${b} ⚙️ BOLTS`, '#fde047'); }, altijd: true }
+};
+/** een paar willekeurige robots iets laten overkomen */
+function liveRobots(aantal, wat) {
+    if (versus) return;
+    vijanden.slice().sort(() => Math.random() - 0.5).slice(0, aantal).forEach(wat);
+}
+function liveBliksem(aantal) {
+    liveRobots(aantal, (r, i) => setTimeout(() => {
+        if (!vijanden.includes(r)) return;
+        const doel = r.position.clone().add(new THREE.Vector3(0, 1.2, 0));
+        laserStraal(doel.clone().add(new THREE.Vector3(0, 25, 0)), doel, '#e0f2fe', 0.12, 0.3);
+        vonken(doel, '#bae6fd', 14, 6);
+        geluid('megalaser');
+        raakRobot(r, 3);
+    }, i * 250));
+}
+function vuurwerk() {
+    const plek = new THREE.Vector3((Math.random() - 0.5) * 24, 9 + Math.random() * 5, (Math.random() - 0.5) * 24);
+    const kleur = ['#f472b6', '#22d3ee', '#fde047', '#4ade80', '#a78bfa'][Math.floor(Math.random() * 5)];
+    vonken(plek, kleur, 30, 7);
+    ontploffingsEffect(plek, 2, kleur);
+    geluid('schok');
+}
+
+async function startLive() {
+    try {
+        await verbind();
+        db.ref('.info/serverTimeOffset').on('value', snap => { liveVerschil = Number(snap.val()) || 0; });
+        db.ref('live/event').on('value', snap => {
+            const ev = snap.val();
+            if (!ev || typeof ev !== 'object' || typeof ev.id !== 'string' || !RA_LIVE[ev.id]) return;
+            const at = Number(ev.at);
+            if (!at || Date.now() + liveVerschil - at > LIVE_MAX_OUD) return;   // te oud
+            let gezien = 0;
+            try { gezien = Number(localStorage.getItem('robotarena_live_gezien')) || 0; } catch (e) { /* */ }
+            if (at <= gezien) return;   // die hadden we al
+            try { localStorage.setItem('robotarena_live_gezien', String(at)); } catch (e) { /* */ }
+            const e = RA_LIVE[ev.id];
+            if (!gestart && !e.altijd) return;   // effecten in de arena werken alleen tijdens het spelen
+            toonBanner(`📡 ${e.naam}`, 'LIVE ADMIN EVENT');
+            e.doe(ev);
+        }, () => {});
+    } catch (e) { /* offline: dan gewoon geen live events */ }
+}
+setTimeout(startLive, 4000);

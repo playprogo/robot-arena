@@ -60,6 +60,7 @@ function bewaar() { try { localStorage.setItem('robotarena_shop', JSON.stringify
 // ⚙️ verdienen (wordt vanuit het spel aangeroepen)
 function verdien(bolts, xp) {
     if (typeof moei === 'function') bolts = Math.round(bolts * moei().bolts);   // ⚙️ moeilijker = meer bolts
+    if (typeof dubbelTot !== 'undefined' && Date.now() < dubbelTot) { bolts *= 2; xp *= 2; }   // 📡 admin event: Double XP
     opslag.bolts += bolts;
     opslag.pas.xp += xp;
     pasBeloningen();
