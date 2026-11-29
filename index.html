@@ -121,6 +121,26 @@
     .gesprekTekst div { font-size: 21px; color: #f1f5f9; margin: 4px 0; }
     .gesprekTekst span { font-family: 'Orbitron'; font-size: 10px; letter-spacing: 2px; color: #64748b; }
     .kaartje.hoofdstuk { cursor: pointer; }
+    #missieVak { position: fixed; left: 50%; top: 96px; transform: translateX(-50%); font-family: 'Orbitron'; font-size: 13px; letter-spacing: 2px; padding: 7px 16px; border-radius: 10px;
+                 background: rgba(15, 23, 42, 0.8); border: 1px solid #fde047; color: #fef9c3; z-index: 4; pointer-events: none; text-align: center; max-width: 90vw; }
+    body.touch #missieVak { top: 90px; font-size: 10px; padding: 4px 10px; }
+    /* 📻 radio: personages praten tijdens het spelen */
+    #radioVak { position: fixed; left: 18px; bottom: 150px; display: flex; gap: 10px; align-items: center; max-width: min(430px, 70vw); padding: 10px 14px; border-radius: 14px;
+                background: rgba(2, 6, 23, 0.88); border: 1px solid #334155; z-index: 5; pointer-events: none; font-family: 'Rajdhani', sans-serif; animation: radioIn 0.25s ease-out; }
+    #radioVak.verborgen { display: none; }
+    #radioVak .ri { font-size: 30px; width: 46px; height: 46px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 2px solid; background: #0f172a; }
+    #radioVak b { font-family: 'Orbitron'; font-size: 11px; letter-spacing: 2px; display: block; }
+    #radioVak span { font-size: 17px; color: #f1f5f9; }
+    body.touch #radioVak { bottom: auto; top: 130px; left: 8px; padding: 6px 10px; }
+    body.touch #radioVak span { font-size: 14px; }
+    @keyframes radioIn { from { transform: translateX(-30px); opacity: 0; } }
+    /* 🎬 cutscene: zwarte filmbalken en geen HUD */
+    .filmBalk { position: fixed; left: 0; right: 0; height: 0; background: #000; z-index: 60; transition: height 0.4s; pointer-events: none; }
+    #balkBoven { top: 0; } #balkOnder { bottom: 0; }
+    body.cutscene .filmBalk { height: 11vh; }
+    body.cutscene #info, body.cutscene #tijd, body.cutscene #leven, body.cutscene #specials, body.cutscene #wapenBalk, body.cutscene #radar, body.cutscene #kompas,
+    body.cutscene #missieVak, body.cutscene #vizier, body.cutscene #systeem, body.cutscene #graden, body.cutscene #touchUI, body.cutscene #radioVak, body.cutscene #helm { visibility: hidden; }
+    body.cutscene #gesprekVak { bottom: 13vh; }
     .kaartje.hoofdstuk:hover:not(.opslot) { border-color: #22d3ee; }
     /* 🛡️ admin-paneel */
     #adminVak { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
@@ -451,6 +471,9 @@
 
 <div id="killcamBalk" class="verborgen"></div>
 <div id="gesprekVak" class="verborgen"></div>
+<div id="missieVak" class="verborgen"></div>
+<div id="radioVak" class="verborgen"></div>
+<div id="balkBoven" class="filmBalk"></div><div id="balkOnder" class="filmBalk"></div>
 <!-- 🛡️ admin-paneel (geheim: 5 keer op de titel klikken) -->
 <div id="adminVak" class="verborgen"></div>
 
@@ -759,8 +782,8 @@ const regelVanVandaag = () => DAGELIJKSE_REGELS[vandaagNr() % DAGELIJKSE_REGELS.
 const dagRegel = id => modus === 'daily' && regelVanVandaag().id === id;
 const maxLeven = () => dagRegel('glas') ? 30 : SPELER_LEVENS;   // 📅 GLASS CANNON: maar 30 leven
 /** Hoeveel waves deze modus heeft. */
-function maxGolven() { if (modus === 'story') return H().golven; return modus === 'endless' || modus === 'admin' ? Infinity : modus === 'daily' ? 5 : AANTAL_GOLVEN; }
-function isBaasGolf(n) { if (modus === 'story') return !!H().baas && n === H().golven; return modus === 'admin' ? n % 3 === 0 : modus === 'endless' ? n % 5 === 0 : modus === 'daily' ? n === 5 : BAAS_GOLVEN.includes(n); }
+function maxGolven() { if (modus === 'story') return H().stappen.length; return modus === 'endless' || modus === 'admin' ? Infinity : modus === 'daily' ? 5 : AANTAL_GOLVEN; }
+function isBaasGolf(n) { if (modus === 'story') return false; return modus === 'admin' ? n % 3 === 0 : modus === 'endless' ? n % 5 === 0 : modus === 'daily' ? n === 5 : BAAS_GOLVEN.includes(n); }
 let actiefWapen = 'kanon', wapenWarm = 0, zoomt = false;
 let brandstof = JET_BRANDSTOF, jetAan = false, touchSpring = false;
 let grijp = null;   // { punt, tijd, touw } als de grijphaak bezig is
@@ -1129,6 +1152,7 @@ function updateArena(dt, tijd) {
     // 🟢 op een springpad? dan de lucht in!
     springpads.forEach(pad => {
         if (Math.hypot(p.x - pad.x, p.z - pad.z) < 1.1) {
+            if (typeof missieSpringpad === 'function') missieSpringpad();   // 📖
             valSnelheid = SPRINGPAD_KRACHT * (ARENAS[arena].zwaarte ? 0.7 : 1);
             camera.position.y += 0.06;
             geluid('schok');
@@ -1555,7 +1579,6 @@ function golfSamenstelling(n) {
 const BAAS_ROTATIE = ['spin', 'draak', 'baas', 'evilbob'];   // endless: elke 5 waves de volgende baas uit dit rijtje
 let golf5Baas = Math.random() < 0.5 ? 'spin' : 'draak';      // campaign wave 5: de spin OF de draak (elke keer anders)
 function welkeBaas(n) {
-    if (modus === 'story') return H().baas;
     if (modus === 'endless') return BAAS_ROTATIE[(n / 5 - 1) % BAAS_ROTATIE.length];
     if (modus === 'admin') return n % 9 === 0 ? 'overlord' : BAAS_ROTATIE[(n / 3 - 1) % BAAS_ROTATIE.length];   // 👑 elke 9 waves: de Admin Overlord
     if (modus === 'daily') return BAAS_ROTATIE[vandaagNr() % BAAS_ROTATIE.length];
@@ -1596,7 +1619,6 @@ function verPortaal() {
 
 function startGolf(n, direct = false) {
     golf = n;
-    if (modus === 'story' && !direct && typeof verhaalGolfStart === 'function') verhaalGolfStart(n);   // 📖 gesprekjes tijdens het spelen
     if (modus === 'admin' && n > 1 && typeof adminKrat === 'function') setTimeout(adminKrat, 2500);   // 📦 supply drop
     spawnRij = golfSamenstelling(n);
     golfTotaal = spawnRij.length;
@@ -2029,6 +2051,7 @@ function zoekHulpDoel(maxHoek) {
 }
 
 function schieten() {
+    if (typeof cutsceneBezig === 'function' && cutsceneBezig()) return;   // 🎬
     if (dagRegel('raketten')) { vuurRaket(); return; }   // 📅 ROCKETS ONLY
     const w = WAPENS[actiefWapen];
     schoten++;
@@ -2128,6 +2151,11 @@ function vuurTijd() {
 
 function raakRobot(robot, schade = 1) {
     if (!vijanden.includes(robot)) return;
+    if (robot.userData.soort.aanval === 'evilbob' && typeof schildAan === 'function' && schildAan()) {   // 🛡️ Evil Bob heeft een schild
+        vonken(robot.position.clone().add(new THREE.Vector3(0, 2.5, 0)), '#22d3ee', 4, 3);
+        if (Math.random() < 0.15) toonPopup('🛡️ SHIELDED! Destroy the pylons first!', '#22d3ee');
+        return;
+    }
     if (modus === 'training' && typeof trainingSchade === 'function') trainingSchade(robot, schade * (buffs.kracht > 0 ? 2 : 1));   // 🎯 schade-getallen
     if (coopGast()) {   // 🤝 gast: de host bepaalt de HP, dus we sturen de schade naar hem
         if (buffs.kracht > 0) schade *= 2;
@@ -2147,6 +2175,7 @@ function raakRobot(robot, schade = 1) {
 }
 
 function ontplof(robot) {
+    if (typeof missieKill === 'function') missieKill(robot);   // 📖
     if (modus === 'training' && robot.userData.soort.oefen) {   // 🎯 een oefenpop komt na 1,5 seconde terug op dezelfde plek
         const naam = Object.keys(ROBOT_SOORTEN).find(k => ROBOT_SOORTEN[k] === robot.userData.soort), x = robot.position.x, z = robot.position.z;
         setTimeout(() => { if (modus === 'training') spawnRobot(naam, x, z); }, 1500);
@@ -2336,6 +2365,7 @@ const vijandKogels = [];
 
 let laatsteBron = null;   // ☠️ welke robot je het laatst raakte (voor de killcam)
 function auw(schade, bron = null) {
+    if (typeof cutsceneBezig === 'function' && cutsceneBezig()) return;   // 🎬 tijdens een cutscene kun je niet geraakt worden
     if (modus === 'training') { if (Math.random() < 0.3) toonPopup('🛡️ TRAINING: NO DAMAGE', '#94a3b8'); return; }   // 🎯 in training kun je niet doodgaan
     if (coopDoel) {   // 🤝 de robot valt een andere speler aan: die krijgt de schade (via een bericht)
         if (typeof stuur === 'function') stuur('raak', { to: coopDoel, dmg: Math.max(1, Math.min(100, Math.round(schade * VIJAND_SCHADE * moei().schade))) });
@@ -2361,6 +2391,7 @@ function auw(schade, bron = null) {
 }
 
 function gameOver() {
+    if (typeof stopCutscene === 'function') stopCutscene();   // 🎬
     dood = true;
     // ☠️ KILLCAM: de robot die jou raakte (of anders de dichtstbijzijnde)
     let doder = laatsteBron && vijanden.includes(laatsteBron) ? laatsteBron : null;
@@ -2741,6 +2772,15 @@ function robotDenkt(robot, dt) {
         else beweeg = { x: -naarJou.z * u.kant * 0.7, z: naarJou.x * u.kant * 0.7 };   // zijwaarts = 90 graden gedraaid
         if (Math.random() < dt * 0.3) u.kant *= -1;   // soms de andere kant op
         if (u.herlaad <= 0 && afstand < 24 && kanZien(robot)) { u.herlaad = s.herlaad * (0.8 + Math.random() * 0.4); vijandSchiet(robot); }
+    } else if (s.aanval === 'spawner') {   // 🏭 generator: staat stil en maakt af en toe een nieuwe robot
+        if (u.herlaad <= 0) { u.herlaad = s.herlaad; spawnRobot(Math.random() < 0.5 ? 'scout' : 'rusher', robot.position.x + 1.5, robot.position.z + 1.5); updateInfo(); }
+        return;
+    } else if (s.aanval === 'vast') {   // 🛡️ zuil / 🚪 poort: doet niks, staat alleen maar
+        return;
+    } else if (s.aanval === 'toren') {   // 🟡 sloper: rent naar de toren en slaat erop
+        const tx = -robot.position.x, tz = -robot.position.z, td = Math.hypot(tx, tz) || 1;   // de toren staat in het midden (0, 0)
+        if (td > 2.2) beweeg = { x: tx / td, z: tz / td };
+        else if (u.herlaad <= 0) { u.herlaad = s.herlaad; if (typeof missieTorenRaak === 'function') missieTorenRaak(s.schade); vonken(robot.position.clone().add(new THREE.Vector3(0, 1, 0)), '#fde047', 6, 4); }
     } else if (s.aanval === 'stil') {
         beweeg = { x: 0, z: 0 };   // 🎯 oefenpop: staat stil
     } else if (s.aanval === 'heen') {
@@ -3010,7 +3050,7 @@ function updateInfo() {
     document.getElementById('bolletjes').innerHTML = Array.from({ length: Math.max(golfTotaal, over) }, (_, i) => `<span class="${i < over ? '' : 'weg'}"></span>`).join('');
     const golfVak = document.getElementById('golfGetal');
     if (golfVak) golfVak.textContent = `${golf}/${maxGolven() === Infinity ? '∞' : maxGolven()}`;
-    if (over === 0 && gestart && !gewonnen && (!dood || coop) && golfPauze <= 0 && !versus && !coopGast() && modus !== 'training') golfKlaar();
+    if (over === 0 && gestart && !gewonnen && (!dood || coop) && golfPauze <= 0 && !versus && !coopGast() && modus !== 'training' && modus !== 'story') golfKlaar();
 }
 
 function bewaarBeste() {
@@ -3022,6 +3062,7 @@ function bewaarBeste() {
 function winnen() {
     {
         if (gewonnen) return;
+        if (typeof stopCutscene === 'function') stopCutscene();   // 🎬
         gewonnen = true;
         if (coop && !coopGast() && kamerRef) kamerRef.child('meta').update({ state: 'end', winner: 0 }).catch(() => {});   // 🤝 iedereen heeft gewonnen!
         if (typeof verdien === 'function') verdien(modus === 'daily' ? 150 : 500, 400);   // ⚙️ gewonnen!
@@ -3072,10 +3113,10 @@ function gameLoop() {
         camera.lookAt(0, 1, 0);
     } else {
         // 🙃 FIX: z altijd 0, anders kan het beeld scheef of op z'n kop staan (na het rondjes draaien op het startscherm)
-        if (!(typeof updateKillcam === 'function' && updateKillcam(dt))) camera.rotation.set(kanteling, draaiing, slideRol, 'YXZ');   // ☠️ killcam bestuurt de camera (🛝 slideRol = schuin bij een slide)
+        if (!(typeof updateKillcam === 'function' && updateKillcam(dt)) && !(typeof updateCutscene === 'function' && updateCutscene(dt))) camera.rotation.set(kanteling, draaiing, slideRol, 'YXZ');   // ☠️ killcam bestuurt de camera (🛝 slideRol = schuin bij een slide)
     }
 
-    if (spelBezig && !dood && !(versus && versusBevroren())) {   // ❄️ bevroren in versus = niet lopen
+    if (spelBezig && !dood && !(versus && versusBevroren()) && !(typeof cutsceneBezig === 'function' && cutsceneBezig())) {   // ❄️ bevroren in versus = niet lopen (🎬 en niet tijdens een cutscene)
         // toetsen (W A S D / pijltjes) of de joystick op je telefoon (stick)
         const vooruit = Math.max(-1, Math.min(1, (toetsen['KeyW'] || toetsen['ArrowUp'] ? 1 : 0) - (toetsen['KeyS'] || toetsen['ArrowDown'] ? 1 : 0) - stick.y));
         const opzij = Math.max(-1, Math.min(1, (toetsen['KeyD'] || toetsen['ArrowRight'] ? 1 : 0) - (toetsen['KeyA'] || toetsen['ArrowLeft'] ? 1 : 0) + stick.x));
@@ -3219,6 +3260,7 @@ function gameLoop() {
     if (typeof updateController === 'function') updateController(dt);   // 🎮
     if (typeof updateMuziek === 'function') updateMuziek();             // 🎵
     if (typeof updateNovaMech === 'function') updateNovaMech(dt, tijd);   // 🦾 Nova vecht mee in de story
+    if (typeof updateMissie === 'function') updateMissie(dt);            // 📖 de opdrachten van de story
     if (typeof updateVersus === 'function') updateVersus(dt);
     // (armen zichtbaar of niet: zie bij de sniper-zoom hieronder)
 
@@ -3261,7 +3303,7 @@ function gameLoop() {
     }
 
     // 🦘 springen en vallen (zwaartekracht)
-    if (gestart) {
+    if (gestart && !(typeof cutsceneBezig === 'function' && cutsceneBezig())) {
         const doelHoogte = spelBezig && slideTijd > 0 ? 0.75 : spelBezig && bukt() ? 1.0 : 1.6;   // 🛝 bij een slide nog lager
         ooghoogte += (doelHoogte - ooghoogte) * Math.min(1, dt * 12);   // rustig zakken en weer opstaan
         // 🚀 JETPACK: spatie ingedrukt houden terwijl je in de lucht bent
@@ -3345,7 +3387,7 @@ function gameLoop() {
     // 📸 FOV-schok: bij een zware klap zoomt de camera heel even uit, en veert terug
     const basisFov = zoomt && actiefWapen === 'sniper' ? 26 : 72;   // 🎯 sniper-zoom
     document.getElementById('scope').classList.toggle('verborgen', !(zoomt && actiefWapen === 'sniper' && spelBezig));
-    armen.forEach(a => { a.arm.visible = gestart && !derdePersoon && !(zoomt && actiefWapen === 'sniper'); });
+    armen.forEach(a => { a.arm.visible = gestart && !derdePersoon && !(zoomt && actiefWapen === 'sniper') && !(typeof cutsceneBezig === 'function' && cutsceneBezig()) && !(typeof killcam !== 'undefined' && killcam); });   // (🎬 en ☠️: geen armen)
     if (fovSchok > 0.01 || camera.fov !== basisFov + fovSchok) {
         fovSchok *= Math.pow(0.02, dt);
         if (fovSchok < 0.01) fovSchok = 0;
@@ -3416,7 +3458,7 @@ function gameLoop() {
     vijanden.forEach(robot => {
         const u = robot.userData;
         if (coop && !coopGast()) { if (gestart && !gewonnen) coopDenkt(robot, dt); }   // 🤝 host: robots kiezen de dichtstbijzijnde speler
-        else if (!coop && spelBezig && !dood && !gewonnen && performance.now() - startTijd > WACHTTIJD * 1000) robotDenkt(robot, dagRegel('turbo') ? dt * 1.5 : dt);   // 📅 TURBO
+        else if (!coop && spelBezig && !dood && !gewonnen && !(typeof cutsceneBezig === 'function' && cutsceneBezig()) && performance.now() - startTijd > WACHTTIJD * 1000) robotDenkt(robot, dagRegel('turbo') ? dt * 1.5 : dt);   // 📅 TURBO
         if (u.soort.blob) {   // 🟢 blobs stuiteren: omhoog = uitrekken, op de grond = plat
             const sprong = Math.abs(Math.sin(tijd * 5 + u.fase)), sc = u.soort.schaal;
             robot.position.y = sprong * 0.7;
@@ -3425,7 +3467,8 @@ function gameLoop() {
         else robot.position.y = (u.hoogte ?? (u.soort.vlieg || 0.25)) + Math.sin(tijd * 2 + u.fase) * (u.soort.vlieg ? 0.4 : 0.15);   // 🛸 drones vliegen hoog
         if (u.anim) u.anim.update(tijd + u.fase);   // 👹 poten en vleugels bewegen
         if (u.praat) { u.praat.tijd -= dt; if (u.praat.tijd <= 0) { robot.remove(u.praat.sprite); u.praat = null; } }
-        if (u.kijkRichting) robot.lookAt(robot.position.x + u.kijkRichting.x, robot.position.y, robot.position.z + u.kijkRichting.z);   // 🐉 tijdens het vuurspuwen
+        if (u.soort.vast) { /* 🏭 vaste dingen draaien niet mee */ }
+        else if (u.kijkRichting) robot.lookAt(robot.position.x + u.kijkRichting.x, robot.position.y, robot.position.z + u.kijkRichting.z);   // 🐉 tijdens het vuurspuwen
         else robot.lookAt(camera.position.x, robot.position.y, camera.position.z);
         u.antenneLamp.visible = Math.sin(tijd * 6 + u.fase) > -0.3;
         u.motorGloed.scale.y = 0.8 + Math.sin(tijd * 20 + u.fase) * 0.2;
