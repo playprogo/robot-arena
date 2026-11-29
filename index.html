@@ -138,6 +138,10 @@
     body.br #killFeed { top: 18px; right: 18px; }
     body.touch.br #killFeed { top: 8px; right: 110px; font-size: 11px; }
     .wapenSlot.opslot { opacity: 0.3; filter: grayscale(1); }
+    body:not(.touch) #wapenBalk .wapenSlot { padding-top: 4px; padding-bottom: 4px; font-size: 11px; }   /* 7 wapens: iets kleiner */
+    #slingBalk { position: fixed; left: 50%; top: calc(50% + 34px); transform: translateX(-50%); width: 90px; height: 6px; border-radius: 3px; background: rgba(15, 23, 42, 0.7); border: 1px solid #a3e635; pointer-events: none; z-index: 4; }
+    #slingBalk div { height: 100%; width: 0; background: linear-gradient(90deg, #65a30d, #fde047); box-shadow: 0 0 8px #a3e635; }
+    #slingBalk.verborgen { display: none; }
     /* ✨ killstreak, level en dagelijkse beloning */
     #streakTekst { position: fixed; left: 50%; top: 30%; transform: translate(-50%, -50%); font-family: 'Orbitron'; font-weight: 900; font-size: 54px; letter-spacing: 6px;
                    opacity: 0; pointer-events: none; z-index: 6; white-space: nowrap; }
@@ -507,6 +511,7 @@
 <div id="missieVak" class="verborgen"></div>
 <div id="brInfo" class="verborgen"></div>
 <div id="streakTekst"></div>
+<div id="slingBalk" class="verborgen"><div></div></div>
 <div id="brVak" class="verborgen"></div>
 <div id="radioVak" class="verborgen"></div>
 <div id="balkBoven" class="filmBalk"></div><div id="balkOnder" class="filmBalk"></div>
@@ -649,7 +654,8 @@
         <div class="k"><kbd>📱</kbd></div><div>phone: joystick left, drag right to look</div>
         <div class="k"><kbd>SHIFT</kbd> while moving</div><div>🛝 slide (run + slide = extra far)</div>
         <div class="k"><kbd>P</kbd><kbd>ESC</kbd></div><div>pause (P again = resume)</div>
-        <div class="k"><kbd>5</kbd><kbd>6</kbd><kbd>7</kbd><kbd>8</kbd></div><div>🕺 dance emotes: wave, laugh, cool spin, hearts</div>
+        <div class="k"><kbd>1</kbd>-<kbd>8</kbd> / 🖱️ wheel</div><div>weapons: cannons, sniper, shotgun, minigun, 🔥 flamethrower, 🚀 rocket launcher, ⚡ railgun (hold to charge), 🪃 slingshot (hold, then RELEASE)</div>
+        <div class="k"><kbd>9</kbd><kbd>0</kbd><kbd>-</kbd><kbd>=</kbd></div><div>🕺 dance emotes: wave, laugh, cool spin, hearts</div>
         <div class="k"><kbd>🎮</kbd></div><div>controller works too! Sticks, RT = fire, A = jump, START = play/pause</div>
     </div>
     <button class="terug" data-tab="menu">◀ BACK</button>
@@ -767,14 +773,21 @@ const PORTALEN = [[-11, -11], [11, -11], [-12, 0], [12, 0], [0, -12]];
 const GLOED = 1.1;               // hoe sterk alles gloeit (0 = geen gloed)
 const SCHADUWEN = true;          // echte schaduwen aan/uit (op een telefoon staan ze altijd uit, voor snelheid)
 const BLIKSEM_OPLADEN = 7;
-// 🔫 WAPENS (toets 1-4). vuur = seconden tussen schoten, schade per kogel, kogels per schot, spreiding = hoe ver de kogels uit elkaar gaan
+// 🔫 WAPENS (toets 1-7). vuur = seconden tussen schoten, schade per kogel, kogels per schot, spreiding = hoe ver de kogels uit elkaar gaan
 const WAPENS = {
     kanon:   { naam: 'DUAL CANNONS', icoon: '🦾', vuur: 0.14, schade: 1,   kogels: 1, spreiding: 0,     kleur: '#67e8f9', bereik: 60, vsSchade: 10 },
     sniper:  { naam: 'SNIPER',       icoon: '🎯', vuur: 0.9,  schade: 4,   kogels: 1, spreiding: 0,     kleur: '#f0abfc', bereik: 90, vsSchade: 45 },
     shotgun: { naam: 'SHOTGUN',      icoon: '💥', vuur: 0.75, schade: 0.8, kogels: 8, spreiding: 0.09,  kleur: '#fdba74', bereik: 18, vsSchade: 9 },
-    minigun: { naam: 'MINIGUN',      icoon: '🌀', vuur: 0.16, schade: 0.5, kogels: 1, spreiding: 0.035, kleur: '#fde047', bereik: 55, vsSchade: 5 }   // vuur wordt sneller als hij opwarmt
+    minigun: { naam: 'MINIGUN',      icoon: '🌀', vuur: 0.16, schade: 0.5, kogels: 1, spreiding: 0.035, kleur: '#fde047', bereik: 55, vsSchade: 5 },   // vuur wordt sneller als hij opwarmt
+    // 🆕 nieuwe wapens
+    vlam:    { naam: 'FLAMETHROWER', icoon: '🔥', vuur: 0.07, schade: 0.18, kogels: 3, spreiding: 0.14, kleur: '#fb923c', bereik: 8, vsSchade: 3, soort: 'vlam' },    // dichtbij, en robots gaan branden
+    raketwerper: { naam: 'ROCKET LAUNCHER', icoon: '🚀', vuur: 1.1, schade: 3, kogels: 1, spreiding: 0, kleur: '#f97316', bereik: 80, vsSchade: 35, soort: 'raket' },  // grote ontploffing
+    sling:   { naam: 'SLINGSHOT',    icoon: '🪃', vuur: 0.05, schade: 6,   kogels: 1, spreiding: 0,     kleur: '#a3e635', bereik: 80, vsSchade: 50, soort: 'sling', laadTijd: 1.2 },   // ingedrukt houden = opladen, loslaten = schieten
+    rail:    { naam: 'RAILGUN',      icoon: '⚡', vuur: 0.05, schade: 6,   kogels: 1, spreiding: 0,     kleur: '#a78bfa', bereik: 90, vsSchade: 60, soort: 'rail', laadTijd: 1.0 }   // eerst opladen, dan dwars door alles heen
 };
-const WAPEN_VOLGORDE = ['kanon', 'sniper', 'shotgun', 'minigun'];
+const WAPEN_VOLGORDE = ['kanon', 'sniper', 'shotgun', 'minigun', 'vlam', 'raketwerper', 'rail', 'sling'];
+const BRAND_SCHADE = 1;          // 🔥 schade per seconde als een robot brandt
+const BRAND_TIJD = 2.5;          // 🔥 hoe lang een robot blijft branden
 const HEADSHOT = 2;              // een hoofdtreffer doet zoveel keer meer schade
 // 🚀 JETPACK: houd SPATIE ingedrukt in de lucht
 const JET_BRANDSTOF = 100;
@@ -2013,7 +2026,7 @@ if (TOUCH) {
     vuur.addEventListener('touchend', e => { e.preventDefault(); muisIngedrukt = false; });
     document.getElementById('tSpring').addEventListener('touchstart', e => { e.preventDefault(); springen(); touchSpring = true; });
     document.getElementById('tSpring').addEventListener('touchend', e => { e.preventDefault(); touchSpring = false; });
-    document.getElementById('tWapen').addEventListener('touchstart', e => { e.preventDefault(); kiesWapen(WAPEN_VOLGORDE[(WAPEN_VOLGORDE.indexOf(actiefWapen) + 1) % WAPEN_VOLGORDE.length]); });
+    document.getElementById('tWapen').addEventListener('touchstart', e => { e.preventDefault(); volgendWapen(1); });
     document.getElementById('tBuk').addEventListener('touchstart', e => { e.preventDefault(); touchBukt = !touchBukt; e.currentTarget.classList.toggle('aan', touchBukt); });
     document.getElementById('tZicht').addEventListener('touchstart', e => { e.preventDefault(); dispatchEvent(new KeyboardEvent('keydown', { code: DERDE_PERSOON_TOETS })); });
     document.getElementById('tPauze').addEventListener('touchstart', e => { e.preventDefault(); pauze(); });
@@ -2096,18 +2109,23 @@ function schieten() {
     if (typeof cutsceneBezig === 'function' && cutsceneBezig()) return;   // 🎬
     if (dagRegel('raketten')) { vuurRaket(); return; }   // 📅 ROCKETS ONLY
     const w = WAPENS[actiefWapen];
+    if (w.soort === 'rail' && railLading < 1) return;   // ⚡ nog aan het opladen
+    if (w.soort === 'sling') return;   // 🪃 de slingshot schiet pas als je LOSLAAT (zie de game loop)
+    if (w.soort === 'raket') { schoten++; schietRaket(); return; }
     schoten++;
+    if (w.soort === 'rail') { schietRail(w); return; }
     const arm = armen[volgendeArm];          // om de beurt: rechts, links, rechts...
     volgendeArm = 1 - volgendeArm;
     arm.terugslag = actiefWapen === 'sniper' || actiefWapen === 'shotgun' ? 2 : 1;
     if (actiefWapen === 'sniper' || actiefWapen === 'shotgun') fovSchok = Math.max(fovSchok, 2);
-    arm.flits.visible = true; flitsLicht.intensity = 3;
+    arm.flits.visible = w.soort !== 'vlam'; flitsLicht.intensity = w.soort === 'vlam' ? 0.3 : actiefWapen === 'minigun' ? 1.5 : 3;   // (snelle wapens: minder fel licht, anders wordt alles wit)
     flitsLicht.position.x = 0.32 * arm.kant;
     setTimeout(() => { arm.flits.visible = false; flitsLicht.intensity = 0; }, 50);
     const vizier = document.getElementById('vizier');
     vizier.style.setProperty('--open', '14px');
     setTimeout(() => vizier.style.setProperty('--open', '7px'), 90);
-    geluid(actiefWapen === 'sniper' ? 'sniper' : actiefWapen === 'shotgun' ? 'shotgun' : 'laser');
+    if (w.soort === 'vlam') { vlamWolkjes(); if (Math.random() < 0.3) geluid('schok'); }
+    else geluid(actiefWapen === 'sniper' ? 'sniper' : actiefWapen === 'shotgun' ? 'shotgun' : 'laser');
 
     straal.setFromCamera(new THREE.Vector2(0, 0), camera);
     if (TOUCH && AIM_ASSIST) {   // 🎯 telefoon: net mis? dan buigt je schot naar de robot
@@ -2127,18 +2145,20 @@ function schieten() {
         const raak = straal.intersectObjects([...vijanden, ...kisten, ...(versus ? versusHitboxen() : [])], true)[0];
         straal.far = Infinity;
         const eind = raak ? raak.point : oorsprong.clone().addScaledVector(richting, w.bereik);
-        if (k < 3) laserStraal(loopPunt(arm.kant), eind, (typeof laserKleur === 'function' && laserKleur()) || (k === 0 && arm.kant < 0 && actiefWapen === 'kanon' ? '#f9a8d4' : w.kleur), actiefWapen === 'sniper' ? 0.05 : 0.025, actiefWapen === 'sniper' ? 0.25 : 0.09);
+        if (k < 3 && w.soort !== 'vlam') laserStraal(loopPunt(arm.kant), eind, (typeof laserKleur === 'function' && laserKleur()) || (k === 0 && arm.kant < 0 && actiefWapen === 'kanon' ? '#f9a8d4' : w.kleur), actiefWapen === 'sniper' ? 0.05 : 0.025, actiefWapen === 'sniper' ? 0.25 : 0.09);
         if (!raak) continue;
         const speler = raak.object.userData.speler;
         if (speler) { vsSchade[speler] = (vsSchade[speler] || 0) + w.vsSchade * (raak.object.userData.hoofd ? HEADSHOT : 1); continue; }
         let ding = raak.object;
         while (ding && !vijanden.includes(ding)) ding = ding.parent;
-        vonken(raak.point, ding ? '#fde047' : '#67e8f9', ding ? 8 : 4);
+        if (w.soort === 'vlam') { if (Math.random() < 0.3) vonken(raak.point, '#ea580c', 1, 2); }
+        else vonken(raak.point, ding ? '#fde047' : '#67e8f9', ding ? 8 : 4);
         if (ding) {
             geraakt = true;
             const hoofd = raak.object.userData.hoofd;   // 🎯 HEADSHOT?
             if (hoofd) headshot = true;
             raakRobot(ding, w.schade * (hoofd ? HEADSHOT : 1));
+            if (w.soort === 'vlam' && vijanden.includes(ding)) ding.userData.brand = BRAND_TIJD;   // 🔥 hij gaat branden!
         } else {
             let kist = raak.object;   // 📦 een kist geraakt?
             while (kist && !kisten.includes(kist)) kist = kist.parent;
@@ -2156,6 +2176,62 @@ function schieten() {
 }
 
 /** 🔫 wapen kiezen (1-4) */
+/** het volgende (of vorige) wapen dat je hebt (in Battle Royale sla je wapens over die je nog niet gevonden hebt) */
+function volgendWapen(stap) {
+    let nr = WAPEN_VOLGORDE.indexOf(actiefWapen);
+    for (let i = 0; i < WAPEN_VOLGORDE.length; i++) {
+        nr = (nr + stap + WAPEN_VOLGORDE.length) % WAPEN_VOLGORDE.length;
+        const id = WAPEN_VOLGORDE[nr];
+        if (!(modus === 'br' && typeof brWapens !== 'undefined' && !brWapens.has(id))) { kiesWapen(id); return; }
+    }
+}
+addEventListener('wheel', e => { if (spelBezig && !zoomt) volgendWapen(e.deltaY > 0 ? 1 : -1); });   // 🖱️ scrollwiel = ander wapen
+let railLading = 0;   // ⚡ hoe ver de railgun opgeladen is (0 tot 1)
+let slingLading = 0;  // 🪃 hoe ver de slingshot opgeladen is (0 tot 1)
+const slingers = [];  // 🪃 stenen die door de lucht vliegen
+const SLING_STEEN = new THREE.IcosahedronGeometry(0.13, 0);
+/** 🪃 een steen wegschieten: hoe meer opgeladen, hoe harder en hoe meer schade */
+function schietSling(kracht) {
+    schoten++;
+    terugslagAlles(1 + kracht);
+    geluid(kracht > 0.8 ? 'sniper' : 'spring');
+    const richting = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+    const steen = new THREE.Mesh(SLING_STEEN, neon(kracht > 0.95 ? '#fde047' : '#a3e635'));
+    steen.position.copy(loopPunt(1));
+    scene.add(steen);
+    slingers.push({ mesh: steen, snelheid: richting.multiplyScalar(14 + kracht * 30), schade: WAPENS.sling.schade * (0.25 + kracht * 0.75), tijd: 4, vol: kracht > 0.95 });
+    if (kracht > 0.95) toonPopup('🪃 FULL POWER!', '#a3e635');
+}
+/** de stenen vliegen in een boog (zwaartekracht!) en raken robots, kisten of de grond */
+function updateSlingers(dt) {
+    for (let i = slingers.length - 1; i >= 0; i--) {
+        const s = slingers[i];
+        s.snelheid.y -= 9 * dt;   // zwaartekracht trekt de steen naar beneden
+        s.mesh.position.addScaledVector(s.snelheid, dt);
+        s.mesh.rotation.x += dt * 10;
+        s.tijd -= dt;
+        const p = s.mesh.position;
+        if (Math.random() < 0.5) vonken(p.clone(), s.vol ? '#fde047' : '#bef264', 1, 0.5);   // een spoortje
+        let weg = s.tijd <= 0 || p.y < 0.05 || Math.abs(p.x) > half - 0.5 || Math.abs(p.z) > half - 0.5;
+        if (!weg && kisten.some(k => Math.abs(k.position.x - p.x) < 1.05 && Math.abs(k.position.z - p.z) < 1.05 && p.y < 2.05)) weg = true;
+        if (!weg) {
+            const robot = vijanden.find(v => { const sc = v.userData.soort.schaal; return Math.hypot(v.position.x - p.x, v.position.z - p.z) < 0.75 * sc && p.y > v.position.y && p.y < v.position.y + 2.5 * sc; });
+            if (robot) {
+                const hoofd = p.y > robot.position.y + 1.8 * robot.userData.soort.schaal;   // 🎯 hoog geraakt = headshot
+                raakRobot(robot, s.schade * (hoofd ? HEADSHOT : 1));
+                if (hoofd) { toonPopup('🎯 HEADSHOT!', '#f0abfc'); geluid('headshot'); }
+                raakSchoten++; toonHit(false);
+                vonken(p.clone(), '#bef264', 10, 4);
+                weg = true;
+            }
+        }
+        if (!weg && versus) {   // 🌐 in versus: andere spelers raken
+            const geraakt = Object.entries(spelers).find(([, sp]) => sp.model.visible && Math.hypot(sp.model.position.x - p.x, sp.model.position.z - p.z) < 0.7 && p.y > sp.model.position.y && p.y < sp.model.position.y + 2.2);
+            if (geraakt) { stuur('raak', { to: geraakt[0], dmg: Math.min(100, Math.round(WAPENS.sling.vsSchade * s.schade / WAPENS.sling.schade)) }); toonHit(false); weg = true; }
+        }
+        if (weg) { scene.remove(s.mesh); slingers.splice(i, 1); }
+    }
+}
 function kiesWapen(id) {
     if (!WAPENS[id] || actiefWapen === id) return;
     if (modus === 'br' && typeof brWapens !== 'undefined' && !brWapens.has(id)) { toonPopup(`🔒 ${WAPENS[id].naam}: find it in a 📦 loot chest!`, '#fde047'); return; }
@@ -2181,7 +2257,7 @@ addEventListener('keydown', e => {
     else renderer.domElement.requestPointerLock();
 });
 addEventListener('keydown', e => {
-    const nr = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code);
+    const nr = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8'].indexOf(e.code);
     if (nr >= 0 && spelBezig) kiesWapen(WAPEN_VOLGORDE[nr]);
 });
 
@@ -2210,8 +2286,7 @@ function raakRobot(robot, schade = 1) {
     if (buffs.kracht > 0) schade *= 2;   // 💥 Double Damage
     if (dagRegel('glas')) schade *= 3;   // 📅 GLASS CANNON
     robot.userData.levens -= schade;
-    robot.userData.flits = 0.12;
-    geluid('raak');
+    if (!(robot.userData.flitsPauze > 0)) { robot.userData.flits = 0.12; robot.userData.flitsPauze = 0.25; geluid('raak'); }   // max 4x per seconde flitsen (anders wordt hij wit bij snelle wapens)
     const dood = robot.userData.levens <= 0;
     toonHit(dood);
     if (dood) ontplof(robot);
@@ -2328,6 +2403,57 @@ addEventListener('keydown', e => {
     if (e.code === 'Tab') e.preventDefault();
 });
 
+/** 🚀 ROCKET LAUNCHER: een raket uit je wapen (zonder te hoeven opladen zoals de special) */
+function schietRaket() {
+    terugslagAlles(1.8);
+    fovSchok = Math.max(fovSchok, 3);
+    geluid('raket');
+    const richting = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+    const raket = new THREE.Group();
+    const lijf = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.55, 8), new THREE.MeshStandardMaterial({ color: '#f97316', metalness: 0.6 }));
+    lijf.rotation.x = Math.PI / 2;
+    const vuur = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), neon('#fde047'));
+    vuur.position.z = 0.32;
+    raket.add(lijf, vuur);
+    raket.position.copy(loopPunt());
+    raket.quaternion.copy(camera.quaternion);
+    scene.add(raket);
+    raketten.push({ mesh: raket, richting, tijd: 3, groot: true });
+}
+/** ⚡ RAILGUN: één straal dwars door ALLE robots op een rij (en door spelers in versus) */
+function schietRail(w) {
+    railLading = -0.5;   // na het schieten even wachten voor je opnieuw kunt opladen
+    terugslagAlles(2.5);
+    fovSchok = Math.max(fovSchok, 6);
+    schud = Math.max(schud, 0.15);
+    geluid('megalaser');
+    straal.setFromCamera(new THREE.Vector2(0, 0), camera);
+    const geraakt = new Set();
+    straal.intersectObjects(vijanden, true).forEach(hit => {
+        let ding = hit.object;
+        while (ding && !vijanden.includes(ding)) ding = ding.parent;
+        if (ding) geraakt.add(ding);
+    });
+    const start = loopPunt(), eind = straal.ray.at(w.bereik, new THREE.Vector3());
+    laserStraal(start, eind, '#a78bfa', 0.12, 0.4);
+    laserStraal(start, eind, '#ffffff', 0.04, 0.4);
+    geraakt.forEach(robot => { vonken(robot.position.clone().add(new THREE.Vector3(0, 1.3, 0)), '#c4b5fd', 14, 6); raakRobot(robot, w.schade); });
+    if (geraakt.size >= 2) toonPopup(`⚡ RAIL x${geraakt.size}!`, '#c4b5fd');
+    if (geraakt.size) raakSchoten++;
+    if (versus) versusMegaLaser(start, eind);
+}
+/** 🔥 vuurwolkjes uit je wapen */
+function vlamWolkjes() {
+    const start = loopPunt(volgendeArm ? 1 : -1), vooruit = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+    for (let i = 0; i < 2; i++) {
+        const vuur = new THREE.Mesh(VLAM_GEO, new THREE.MeshBasicMaterial({ color: Math.random() < 0.6 ? '#c2410c' : '#ea580c', transparent: true, opacity: 0.5, depthWrite: false }));   // donker oranje + doorzichtig (anders gloeit het wit)
+        vuur.position.copy(start);
+        scene.add(vuur);
+        const r = vooruit.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.3)).normalize();
+        stukjes.push({ mesh: vuur, snelheid: r.multiplyScalar(11), tijd: 0.55, rook: true });
+    }
+}
+const VLAM_GEO = new THREE.SphereGeometry(0.12, 6, 6);
 function vuurRaket() {
     if (opladen.raket > 0) return;
     opladen.raket = dagRegel('raketten') ? 0.55 : RAKET_OPLADEN;   // 📅 ROCKETS ONLY: super snel opladen
@@ -3293,6 +3419,33 @@ function gameLoop() {
         }
     }
 
+    // ⚡ railgun opladen (muis ingedrukt houden), het vizier wordt steeds groter
+    if (actiefWapen === 'rail') {
+        if (muisIngedrukt && spelBezig && !dood) railLading = Math.min(1, railLading + dt / WAPENS.rail.laadTijd);
+        else if (railLading > 0) railLading = Math.max(0, railLading - dt * 2);
+        else if (railLading < 0) railLading = Math.min(0, railLading + dt);
+        document.getElementById('vizier').style.setProperty('--open', `${7 + Math.max(0, railLading) * 16}px`);
+    }
+    // 🪃 SLINGSHOT: ingedrukt = opladen, loslaten = schieten
+    if (actiefWapen === 'sling') {
+        if (muisIngedrukt && spelBezig && !dood) slingLading = Math.min(1, slingLading + dt / WAPENS.sling.laadTijd);
+        else if (slingLading > 0.08) { schietSling(slingLading); slingLading = 0; }   // losgelaten: weg ermee!
+        else slingLading = 0;
+        document.getElementById('vizier').style.setProperty('--open', `${7 + slingLading * 16}px`);
+        const balk = document.getElementById('slingBalk');
+        balk.classList.toggle('verborgen', slingLading <= 0);
+        balk.firstElementChild.style.width = `${slingLading * 100}%`;
+        armen.forEach(a => { a.arm.position.z = -0.55 + slingLading * 0.18; });   // je armen trekken naar achteren, als bij een echte katapult
+    } else if (slingLading !== 0) { slingLading = 0; armen.forEach(a => { a.arm.position.z = -0.55; }); document.getElementById('slingBalk').classList.add('verborgen'); }
+    updateSlingers(dt);
+    // 🔥 brandende robots
+    vijanden.slice().forEach(v => {
+        if (!(v.userData.brand > 0)) return;
+        v.userData.brand -= dt;
+        v.userData.brandTik = (v.userData.brandTik || 0) - dt;
+        if (Math.random() < 0.3) vonken(v.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.6, 1 + Math.random(), 0)), '#fb923c', 1, 2);
+        if (v.userData.brandTik <= 0) { v.userData.brandTik = 0.5; raakRobot(v, BRAND_SCHADE * 0.5); }
+    });
     // 🔫 blijven schieten zolang de muis ingedrukt is
     vuurTimer -= dt;
     if (muisIngedrukt && spelBezig && !dood && vuurTimer <= 0) { schieten(); vuurTimer = vuurTijd(); }   // ⚡ Rapid Fire = 2x zo snel
@@ -3465,7 +3618,7 @@ function gameLoop() {
         const raakKist = kisten.some(k => Math.abs(k.position.x - p.x) < 1.1 && Math.abs(k.position.z - p.z) < 1.1 && p.y < 2.1);
         const raakMuur = Math.abs(p.x) > half - 0.6 || Math.abs(p.z) > half - 0.6 || p.y < 0.1;
         if (raakVijand || raakKist || raakMuur || r.tijd <= 0) {
-            ontploffing(p.clone(), 4, 2);
+            ontploffing(p.clone(), r.groot ? 5.5 : 4, r.groot ? WAPENS.raketwerper.schade : 2);   // 🚀 rocket launcher = groter
             scene.remove(r.mesh);
             raketten.splice(i, 1);
         }
@@ -3524,7 +3677,7 @@ function gameLoop() {
         else robot.lookAt(camera.position.x, robot.position.y, camera.position.z);
         u.antenneLamp.visible = Math.sin(tijd * 6 + u.fase) > -0.3;
         u.motorGloed.scale.y = 0.8 + Math.sin(tijd * 20 + u.fase) * 0.2;
-        u.flits -= dt;
+        u.flits -= dt; u.flitsPauze = (u.flitsPauze || 0) - dt;
         u.materialen.forEach(m => m.emissive.set(u.flits > 0 ? '#5b5b5b' : u.bevroren > 0 ? '#0369a1' : '#000000'));   // zacht flitsen (fel wit verblindt door de gloed)   // ❄️ blauw als hij bevroren is
     });
     updateBlobPraat(dt);   // 💬
