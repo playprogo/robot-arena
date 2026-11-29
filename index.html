@@ -142,6 +142,20 @@
     #slingBalk { position: fixed; left: 50%; top: calc(50% + 34px); transform: translateX(-50%); width: 90px; height: 6px; border-radius: 3px; background: rgba(15, 23, 42, 0.7); border: 1px solid #a3e635; pointer-events: none; z-index: 4; }
     #slingBalk div { height: 100%; width: 0; background: linear-gradient(90deg, #65a30d, #fde047); box-shadow: 0 0 8px #a3e635; }
     #slingBalk.verborgen { display: none; }
+    /* 🤖 robot-POV: doel-markeringen, schade-richting, barsten, hitte */
+    #doelCanvas { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
+    #schadeLaag { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
+    .schadeBoog { position: fixed; left: 50%; top: 50%; width: min(70vh, 70vw); height: min(70vh, 70vw); border-radius: 50%; pointer-events: none;
+                  border-top: 10px solid rgba(239, 68, 68, 0.85); border-right: 10px solid transparent; border-left: 10px solid transparent; border-bottom: 10px solid transparent;
+                  filter: drop-shadow(0 0 10px #ef4444); animation: boogWeg 0.9s ease-out forwards; }
+    @keyframes boogWeg { from { opacity: 1; } to { opacity: 0; } }
+    #barsten { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
+    #barsten svg { width: 100%; height: 100%; }
+    #barsten g { transition: opacity 0.4s; filter: drop-shadow(0 0 3px #67e8f9); }
+    #hitteBalk { position: fixed; left: 50%; top: calc(50% + 34px); transform: translateX(-50%); width: 90px; height: 6px; border-radius: 3px; background: rgba(15, 23, 42, 0.7); border: 1px solid #f97316; pointer-events: none; z-index: 4; }
+    #hitteBalk div { height: 100%; width: 0; background: linear-gradient(90deg, #f59e0b, #ef4444); box-shadow: 0 0 8px #f97316; }
+    #hitteBalk::after { content: attr(data-label); position: absolute; top: 9px; left: 50%; transform: translateX(-50%); font-family: 'Orbitron'; font-size: 9px; letter-spacing: 2px; color: #fdba74; white-space: nowrap; }
+    #hitteBalk.verborgen { display: none; }
     /* ✨ killstreak, level en dagelijkse beloning */
     #streakTekst { position: fixed; left: 50%; top: 30%; transform: translate(-50%, -50%); font-family: 'Orbitron'; font-weight: 900; font-size: 54px; letter-spacing: 6px;
                    opacity: 0; pointer-events: none; z-index: 6; white-space: nowrap; }
@@ -425,6 +439,20 @@
 </style>
 </head>
 <body>
+<canvas id="doelCanvas"></canvas>
+<div id="schadeLaag"></div>
+<div id="barsten">
+    <svg viewBox="0 0 1000 600" preserveAspectRatio="none">
+        <g id="barst1" stroke="#e0f2fe" stroke-width="1.6" fill="none" vector-effect="non-scaling-stroke" opacity="0">
+            <path d="M820 70 L760 150 L780 210 L700 300 M760 150 L690 170 L640 140 M780 210 L860 260 L900 250 M700 300 L720 360"/>
+        </g>
+        <g id="barst2" stroke="#e0f2fe" stroke-width="1.8" fill="none" vector-effect="non-scaling-stroke" opacity="0">
+            <path d="M150 520 L230 450 L210 390 L300 330 L280 260 M230 450 L310 470 L370 440 M210 390 L130 360 L90 380 M300 330 L360 350"/>
+            <path d="M500 40 L520 110 L490 160 M520 110 L580 130"/>
+        </g>
+    </svg>
+</div>
+<div id="hitteBalk" class="verborgen"><div></div></div>
 <div id="scanlijnen" class="verborgen"></div>
 <div id="helm" class="verborgen">
     <!-- de rand van je robothelm: een donker vlak met een "gat" in het midden (even-odd), plus cyaan lijntjes -->
@@ -2635,6 +2663,7 @@ const vijandKogels = [];
 
 let laatsteBron = null;   // ☠️ welke robot je het laatst raakte (voor de killcam)
 function auw(schade, bron = null) {
+    if (bron && bron.position && typeof schadeRichting === 'function' && !dood) schadeRichting(bron.position);   // 🔴 waar kwam het vandaan?
     if (typeof cutsceneBezig === 'function' && cutsceneBezig()) return;   // 🎬 tijdens een cutscene kun je niet geraakt worden
     if (modus === 'training') { if (Math.random() < 0.3) toonPopup('🛡️ TRAINING: NO DAMAGE', '#94a3b8'); return; }   // 🎯 in training kun je niet doodgaan
     if (coopDoel) {   // 🤝 de robot valt een andere speler aan: die krijgt de schade (via een bericht)
@@ -3563,6 +3592,7 @@ function gameLoop() {
     if (typeof updateMissie === 'function') updateMissie(dt);            // 📖 de opdrachten van de story
     if (typeof updateBR === 'function') updateBR(dt);                    // 👑 battle royale
     if (typeof updateDans === 'function') updateDans(dt);                // 🕺 emotes
+    if (typeof updateRobotPOV === 'function') updateRobotPOV(dt);        // 🤖 robot-zicht
     if (typeof updateVersus === 'function') updateVersus(dt);
     // (armen zichtbaar of niet: zie bij de sniper-zoom hieronder)
 
@@ -3844,6 +3874,7 @@ function gameLoop() {
         camera.position.z = Math.max(-half + 0.7, Math.min(half - 0.7, camera.position.z));
         camera.position.y = Math.max(0.6, camera.position.y);
     }
+    if (!derdePersoon && gestart && typeof povBob !== 'undefined' && !(typeof cutsceneBezig === 'function' && cutsceneBezig())) camera.position.y += povBob;   // 🦶 robotstappen
     if (composer && gloedAan) composer.render(); else renderer.render(scene, camera);
     camera.position.copy(oog);
 }
@@ -3864,5 +3895,6 @@ addEventListener('resize', () => {
 <script src="br.js"></script>
 <script src="beter.js"></script>
 <script src="physics.js"></script>
+<script src="robotpov.js"></script>
 </body>
 </html>
