@@ -2057,6 +2057,7 @@ function begin() {   // het spel begint: de camera gaat naar jouw plek
     updateInfo();
     if (!versus && !coop && modus !== 'training') setTimeout(() => { toonBanner(`WAVE 1`, 'GET READY'); bobZegt('Hi friend! Bob here. Let\'s smash some robots! 🤖💚', true); }, 1800);
     opstarten();
+    if (typeof spawnBallen === 'function') setTimeout(spawnBallen, 300);   // ⚽
 }
 document.addEventListener('pointerlockchange', () => {
     spelBezig = document.pointerLockElement === renderer.domElement;
@@ -2233,13 +2234,15 @@ function schieten() {
         const richting = basis.clone().addScaledVector(rechts, (Math.random() - 0.5) * 2 * spreiding).addScaledVector(omhoog, (Math.random() - 0.5) * 2 * spreiding).normalize();
         straal.set(oorsprong, richting);
         straal.far = w.bereik;
-        const raak = straal.intersectObjects([...vijanden, ...kisten, ...(versus ? versusHitboxen() : [])], true)[0];
+        const raak = straal.intersectObjects([...vijanden, ...kisten, ...(versus ? versusHitboxen() : []), ...(typeof ballen !== 'undefined' ? ballen.map(b => b.mesh) : [])], true)[0];
         straal.far = Infinity;
         const eind = raak ? raak.point : oorsprong.clone().addScaledVector(richting, w.bereik);
         if (k < 3 && w.soort !== 'vlam') laserStraal(loopPunt(arm.kant), eind, (typeof laserKleur === 'function' && laserKleur()) || (k === 0 && arm.kant < 0 && actiefWapen === 'kanon' ? '#f9a8d4' : w.kleur), actiefWapen === 'sniper' ? 0.05 : 0.025, actiefWapen === 'sniper' ? 0.25 : 0.09);
         if (!raak) continue;
         const speler = raak.object.userData.speler;
         if (speler) { vsSchade[speler] = (vsSchade[speler] || 0) + w.vsSchade * (raak.object.userData.hoofd ? HEADSHOT : 1); continue; }
+        const bal = typeof balVan === 'function' ? balVan(raak.object) : null;   // ⚽ een bal geraakt? wegschieten!
+        if (bal) { bal.v.addScaledVector(richting, 4 + w.schade * 2.5); bal.v.y += 2.5; vonken(raak.point, '#e2e8f0', 5, 3); continue; }
         let ding = raak.object;
         while (ding && !vijanden.includes(ding)) ding = ding.parent;
         if (w.soort === 'vlam') { if (Math.random() < 0.3) vonken(raak.point, '#ea580c', 1, 2); }
@@ -2249,6 +2252,7 @@ function schieten() {
             const hoofd = raak.object.userData.hoofd;   // 🎯 HEADSHOT?
             if (hoofd) headshot = true;
             raakRobot(ding, w.schade * (hoofd ? HEADSHOT : 1));
+            if (typeof duwRobot === 'function') duwRobot(ding, richting, DUW_WAPEN[actiefWapen]);   // 💥 terugslag
             if (w.soort === 'vlam' && vijanden.includes(ding)) ding.userData.brand = BRAND_TIJD;   // 🔥 hij gaat branden!
         } else {
             let kist = raak.object;   // 📦 een kist geraakt?
@@ -2310,6 +2314,7 @@ function updateSlingers(dt) {
             if (robot) {
                 const hoofd = p.y > robot.position.y + 1.8 * robot.userData.soort.schaal;   // 🎯 hoog geraakt = headshot
                 raakRobot(robot, s.schade * (hoofd ? HEADSHOT : 1));
+                if (typeof duwRobot === 'function') duwRobot(robot, s.snelheid.clone().normalize(), DUW_WAPEN.sling);
                 if (hoofd) { toonPopup('🎯 HEADSHOT!', '#f0abfc'); geluid('headshot'); }
                 raakSchoten++; toonHit(false);
                 vonken(p.clone(), '#bef264', 10, 4);
@@ -2528,7 +2533,7 @@ function schietRail(w) {
     const start = loopPunt(), eind = straal.ray.at(w.bereik, new THREE.Vector3());
     laserStraal(start, eind, '#a78bfa', 0.12, 0.4);
     laserStraal(start, eind, '#ffffff', 0.04, 0.4);
-    geraakt.forEach(robot => { vonken(robot.position.clone().add(new THREE.Vector3(0, 1.3, 0)), '#c4b5fd', 14, 6); raakRobot(robot, w.schade); });
+    geraakt.forEach(robot => { vonken(robot.position.clone().add(new THREE.Vector3(0, 1.3, 0)), '#c4b5fd', 14, 6); raakRobot(robot, w.schade); if (typeof duwRobot === 'function') duwRobot(robot, straal.ray.direction, DUW_WAPEN.rail); });
     if (geraakt.size >= 2) toonPopup(`⚡ RAIL x${geraakt.size}!`, '#c4b5fd');
     if (geraakt.size) raakSchoten++;
     if (versus) versusMegaLaser(start, eind);
@@ -2564,6 +2569,7 @@ function vuurRaket() {
 }
 
 function ontploffing(plek, straalGrootte, schade) {
+    if (typeof explosieDuw === 'function') explosieDuw(plek, straalGrootte, 9 + schade * 2);   // 🚀 alles wegduwen (ook jij: rocket jump!)
     if (versus) versusBoem(plek, straalGrootte, schade >= 3 ? VERSUS_SCHADE.granaat : VERSUS_SCHADE.raket);   // 🌐
     ontploffingsEffect(plek, straalGrootte, '#fb923c');
     vonken(plek, '#fde047', 20, 8);
@@ -3772,6 +3778,7 @@ function gameLoop() {
         u.flits -= dt; u.flitsPauze = (u.flitsPauze || 0) - dt;
         u.materialen.forEach(m => m.emissive.set(u.flits > 0 ? '#5b5b5b' : u.bevroren > 0 ? '#0369a1' : '#000000'));   // zacht flitsen (fel wit verblindt door de gloed)   // ❄️ blauw als hij bevroren is
     });
+    if (typeof updatePhysics === 'function') updatePhysics(dt);   // ⚽ terugslag, explosies en ballen
     updateBlobPraat(dt);   // 💬
     // levensbalken boven de robots, altijd naar jou gedraaid
     levensBalken.forEach(balk => {
@@ -3856,5 +3863,6 @@ addEventListener('resize', () => {
 <script src="verhaal.js"></script>
 <script src="br.js"></script>
 <script src="beter.js"></script>
+<script src="physics.js"></script>
 </body>
 </html>
