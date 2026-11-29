@@ -101,6 +101,8 @@
         .menuTegels .tegel { font-size: 0; padding: 6px 12px; gap: 0; }
         .menuTegels .tegel span { font-size: 20px; }
     }
+    #leaveKnop { width: 280px; border-color: #f87171; color: #fecaca; }
+    #leaveKnop:hover { background: rgba(239, 68, 68, 0.18); box-shadow: 0 0 18px rgba(239, 68, 68, 0.35); }
     #adminWereldKnop { width: 100%; border-color: #f43f5e; color: #fecdd3; background: rgba(136, 19, 55, 0.5); animation: adminFlits 1s ease-in-out infinite; }
     @keyframes adminFlits { 50% { box-shadow: 0 0 22px rgba(244, 63, 94, 0.8); } }
     #adminLading { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); font-family: 'Orbitron'; font-size: 13px; letter-spacing: 2px; padding: 6px 14px; border-radius: 10px;
@@ -298,6 +300,7 @@
         #besteScore { margin: 2px 0 6px; font-size: 11px; min-height: 0; }
         #dailyInfo { font-size: 11px; max-width: 280px; min-height: 0; }
         .menuLinks .knop { padding: 7px 0; font-size: 15px; width: 240px; }
+        #leaveKnop { width: 240px; padding: 5px 0; font-size: 11px; }
         .modusRij .menuKnop { padding: 5px 0; width: 116px; font-size: 11px; }
         /* 📱 laag scherm: tegels als één rij onderaan, geen uitlegtekstjes */
         #tab-menu { flex-direction: column; align-items: center; gap: 6px; margin-top: 0; }
@@ -451,6 +454,7 @@
         <div class="menuLinks paneel">
             <button class="menuKnop verborgen" id="adminWereldKnop">📡 ADMIN WORLD IS OPEN! JOIN</button>
             <button class="knop" id="startKnop">▶ PLAY</button>
+            <button class="menuKnop verborgen" id="leaveKnop">🚪 LEAVE</button>
             <div class="modusRij">
                 <button class="menuKnop" id="endlessKnop">♾️ ENDLESS</button>
                 <button class="menuKnop" id="dailyKnop">📅 DAILY</button>
@@ -560,6 +564,7 @@
         <div class="k"><kbd>H</kbd></div><div>🌀 black hole</div>
         <div class="k"><kbd>T</kbd></div><div>👁️ first / third person</div>
         <div class="k"><kbd>📱</kbd></div><div>phone: joystick left, drag right to look</div>
+        <div class="k"><kbd>SHIFT</kbd> while moving</div><div>🛝 slide (run + slide = extra far)</div>
         <div class="k"><kbd>P</kbd><kbd>ESC</kbd></div><div>pause (P again = resume)</div>
         <div class="k"><kbd>5</kbd><kbd>6</kbd><kbd>7</kbd><kbd>8</kbd></div><div>emotes 👋 😂 😎 💚</div>
         <div class="k"><kbd>🎮</kbd></div><div>controller works too! Sticks, RT = fire, A = jump, START = play/pause</div>
@@ -1762,10 +1767,17 @@ function pauze() {   // ⏸ (telefoon): terug naar het menu
     scherm.classList.remove('verborgen');
     toonTab(modus === 'training' ? 'training' : 'menu');
     document.getElementById('startKnop').textContent = '▶ RESUME';
+    document.getElementById('leaveKnop').classList.remove('verborgen');   // 🚪
     ['keuzes', 'dailyInfo'].forEach(id => document.getElementById(id).classList.add('verborgen'));
     document.querySelector('.modusRij').classList.add('verborgen');
 }
 document.getElementById('startKnop').addEventListener('click', e => { e.stopPropagation(); if (!gestart) modus = 'campaign'; startSpelen(); });
+// 🚪 LEAVE: stoppen en terug naar het startmenu (je bolts, skins en records zijn al bewaard)
+document.getElementById('leaveKnop').addEventListener('click', e => {
+    e.stopPropagation();
+    if (typeof cloudOpslaan === 'function' && typeof cloudCode !== 'undefined' && cloudCode) cloudOpslaan().finally(() => location.reload());
+    else location.reload();
+});
 document.getElementById('endlessKnop').addEventListener('click', e => { e.stopPropagation(); if (gestart) return; modus = 'endless'; startSpelen(); });
 document.getElementById('dailyKnop').addEventListener('click', e => { e.stopPropagation(); if (gestart) return; modus = 'daily'; if (dagRegel('glas')) { leven = 30; } startSpelen(); });
 // ⚙️ moeilijkheid kiezen
@@ -1862,6 +1874,7 @@ document.addEventListener('pointerlockchange', () => {
         scherm.classList.toggle('verborgen', spelBezig);
         const knop = document.getElementById('startKnop');
         if (gestart && knop) knop.textContent = '▶ RESUME';
+        if (gestart) document.getElementById('leaveKnop').classList.remove('verborgen');   // 🚪 LEAVE onder RESUME
         if (gestart) ['keuzes', 'dailyInfo'].forEach(id => document.getElementById(id).classList.add('verborgen'));
         if (gestart) document.querySelector('.modusRij').classList.add('verborgen');
         if (!spelBezig) toonTab(modus === 'training' ? 'training' : 'menu');   // pauze: terug naar het menu (met RESUME), in training: het trainingsmenu
@@ -2920,6 +2933,10 @@ function grijphaak() {
 }
 
 let valSnelheid = 0, ooghoogte = 1.6;
+// 🛝 SLIDE: terwijl je loopt of rent op bukken drukken = een stuk vooruit glijden
+const SLIDE_TIJD = 0.65;     // hoe lang een slide duurt (seconden)
+const SLIDE_KRACHT = 2.4;    // hoe snel je begint te glijden (x je loopsnelheid); daarna rem je af
+let slideTijd = 0, slideKlaar = 0, slideRichting = { x: 0, z: 0 }, bukVorige = false, slideRol = 0;
 const bukt = () => toetsen[BUKKEN_TOETS] || (BUKKEN_TOETS === 'ShiftLeft' && toetsen['ShiftRight']) || touchBukt;
 function springen() {
     if (camera.position.y > ooghoogte + 0.01 || bukt()) return;   // niet springen in de lucht of tijdens bukken (in de lucht: houd spatie vast voor je jetpack!)
@@ -3031,7 +3048,7 @@ function gameLoop() {
         camera.lookAt(0, 1, 0);
     } else {
         // 🙃 FIX: z altijd 0, anders kan het beeld scheef of op z'n kop staan (na het rondjes draaien op het startscherm)
-        if (!(typeof updateKillcam === 'function' && updateKillcam(dt))) camera.rotation.set(kanteling, draaiing, 0, 'YXZ');   // ☠️ killcam bestuurt de camera
+        if (!(typeof updateKillcam === 'function' && updateKillcam(dt))) camera.rotation.set(kanteling, draaiing, slideRol, 'YXZ');   // ☠️ killcam bestuurt de camera (🛝 slideRol = schuin bij een slide)
     }
 
     if (spelBezig && !dood && !(versus && versusBevroren())) {   // ❄️ bevroren in versus = niet lopen
@@ -3040,12 +3057,30 @@ function gameLoop() {
         const opzij = Math.max(-1, Math.min(1, (toetsen['KeyD'] || toetsen['ArrowRight'] ? 1 : 0) - (toetsen['KeyA'] || toetsen['ArrowLeft'] ? 1 : 0) + stick.x));
         webTijd = Math.max(0, webTijd - dt);
         const snelheid = LOOP_SNELHEID * (bukt() ? 0.5 : toetsen[SPRINT_TOETS] ? SPRINT : 1) * (dagRegel('turbo') ? 1.35 : 1) * (webTijd > 0 ? 0.4 : 1);   // 🕸️ web = langzaam   // bukken = langzamer, sprinten = sneller
+        // 🛝 SLIDE starten: je drukt NET op bukken (niet vasthouden), je loopt, je staat op de grond en de slide is opgeladen
+        const bukNu = bukt();
+        if (bukNu && !bukVorige && (vooruit || opzij) && slideTijd <= 0 && slideKlaar <= 0 && camera.position.y <= ooghoogte + 0.1) {
+            const rx = -Math.sin(draaiing) * vooruit + Math.cos(draaiing) * opzij, rz = -Math.cos(draaiing) * vooruit - Math.sin(draaiing) * opzij, l = Math.hypot(rx, rz) || 1;
+            slideRichting = { x: rx / l, z: rz / l };
+            slideTijd = SLIDE_TIJD;
+            slideKlaar = SLIDE_TIJD + 1;   // daarna 1 seconde opladen
+            geluid('spring');
+        }
+        bukVorige = bukNu;
+        slideKlaar = Math.max(0, slideKlaar - dt);
         const wensX = (-Math.sin(draaiing) * vooruit + Math.cos(draaiing) * opzij) * snelheid;
         const wensZ = (-Math.cos(draaiing) * vooruit - Math.sin(draaiing) * opzij) * snelheid;
         // 🧊 op ijs verandert je snelheid maar een klein beetje per frame, dus je glijdt door (normaal: meteen)
         const grip = ARENAS[arena].glad ? Math.min(1, dt * 2.2) : 1;
         glijV.x += (wensX - glijV.x) * grip;
         glijV.z += (wensZ - glijV.z) * grip;
+        if (slideTijd > 0) {   // 🛝 tijdens de slide: snel vooruit, en steeds langzamer (afremmen)
+            slideTijd -= dt;
+            const v = LOOP_SNELHEID * SLIDE_KRACHT * (0.35 + 0.65 * Math.max(0, slideTijd) / SLIDE_TIJD);
+            glijV.x = slideRichting.x * v; glijV.z = slideRichting.z * v;
+            if (Math.random() < 0.5) vonken(new THREE.Vector3(camera.position.x + slideRichting.x * 1.2, 0.05, camera.position.z + slideRichting.z * 1.2), '#fde68a', 2, 2);   // vonken onder je voeten
+        }
+        slideRol += ((slideTijd > 0 ? 0.08 : 0) - slideRol) * Math.min(1, dt * 10);   // de camera kantelt een beetje
         camera.position.x += glijV.x * dt;
         camera.position.z += glijV.z * dt;
         // niet door de muren lopen
@@ -3202,7 +3237,7 @@ function gameLoop() {
 
     // 🦘 springen en vallen (zwaartekracht)
     if (gestart) {
-        const doelHoogte = spelBezig && bukt() ? 1.0 : 1.6;
+        const doelHoogte = spelBezig && slideTijd > 0 ? 0.75 : spelBezig && bukt() ? 1.0 : 1.6;   // 🛝 bij een slide nog lager
         ooghoogte += (doelHoogte - ooghoogte) * Math.min(1, dt * 12);   // rustig zakken en weer opstaan
         // 🚀 JETPACK: spatie ingedrukt houden terwijl je in de lucht bent
         const inDeLucht = camera.position.y > ooghoogte + 0.05;
