@@ -157,7 +157,13 @@ function tekenShop() {
     const vak = document.getElementById('tab-shop');
     const tabKnop = (id, tekst) => `<button class="shopTab ${shopTab === id ? 'aan' : ''}" data-shoptab="${id}">${tekst}</button>`;
     let inhoud = '';
-    if (shopTab === 'up') {   // ⬆️ wapen-upgrades
+    if (shopTab === 'bouw') {   // 🔧 robot-bouwer (gratis!)
+        const keuze = opslag.bouw || { hoofd: 'standaard', benen: 'benen' };
+        const rij = (soort, lijst) => Object.entries(lijst).map(([id, d]) => `<div class="skinKaart ${keuze[soort] === id ? 'gekozen' : ''}"><div class="skinVoorbeeld" style="background:#020617;font-size:30px;line-height:54px">${d.icoon}</div><b>${d.naam}</b>
+            ${keuze[soort] === id ? '<button class="skinKnop kies" disabled>✅ ON</button>' : `<button class="skinKnop kies" data-bouw="${soort}:${id}">CHOOSE</button>`}</div>`).join('');
+        inhoud = `<div class="tabInhoud"><div class="fxKop">🔧 HEAD (see it in third person: T)</div><div class="kaartjes">${rij('hoofd', HOOFDEN)}</div>
+            <div class="fxKop">🦿 LEGS</div><div class="kaartjes">${rij('benen', BENEN)}</div></div>`;
+    } else if (shopTab === 'up') {   // ⬆️ wapen-upgrades
         inhoud = `<div class="tabInhoud"><div class="fxKop">⬆️ WEAPON UPGRADES • every level = +15% damage</div><div class="kaartjes">` + WAPEN_VOLGORDE.filter(id => WAPENS[id].schade > 0).map(id => {
             const lvl = upgradeLvl(id), max = lvl >= UPGRADE_MAX;
             return `<div class="skinKaart"><div class="skinVoorbeeld" style="background:#020617;font-size:30px;line-height:54px">${WAPENS[id].icoon}</div><b>${WAPENS[id].naam}</b>
@@ -208,7 +214,7 @@ function tekenShop() {
     }
     vak.innerHTML = `<h2>SHOP</h2>
         <div class="shopKop"><div class="bolts">⚙️ ${opslag.bolts} BOLTS</div>
-            <div class="shopTabs">${tabKnop('robot', '🤖 ROBOT')}${tabKnop('bob', '💚 BOB')}${tabKnop('fx', '🎨 FX')}${tabKnop('up', '⬆️ UPGRADES')}${tabKnop('pas', '🎟️ PASS')}</div></div>
+            <div class="shopTabs">${tabKnop('robot', '🤖 ROBOT')}${tabKnop('bob', '💚 BOB')}${tabKnop('fx', '🎨 FX')}${tabKnop('up', '⬆️ UPGRADES')}${tabKnop('bouw', '🔧 BUILD')}${tabKnop('pas', '🎟️ PASS')}</div></div>
         ${inhoud}
         <div style="color:#64748b;font-size:13px;margin-bottom:8px">Earn bolts by playing: destroy robots, clear waves, win! (In-game only, no real money.)</div>
         <button class="terug" data-tab="menu">◀ BACK</button>`;
@@ -218,6 +224,7 @@ function tekenShop() {
     vak.querySelectorAll('[data-koop]').forEach(k => k.addEventListener('click', e => { e.stopPropagation(); koop(k.dataset.koop); }));
     vak.querySelectorAll('[data-kies]').forEach(k => k.addEventListener('click', e => { e.stopPropagation(); kies(k.dataset.kies); }));
     vak.querySelectorAll('[data-kooppas]').forEach(k => k.addEventListener('click', e => { e.stopPropagation(); koopPas(); }));
+    vak.querySelectorAll('[data-bouw]').forEach(k => k.addEventListener('click', e => { e.stopPropagation(); const [s, id] = k.dataset.bouw.split(':'); kiesBouw(s, id); }));
     vak.querySelectorAll('[data-upgrade]').forEach(k => k.addEventListener('click', e => { e.stopPropagation(); koopUpgrade(k.dataset.upgrade); }));
     vak.querySelectorAll('[data-fxkoop]').forEach(k => k.addEventListener('click', e => { e.stopPropagation(); koopFx(...k.dataset.fxkoop.split(':')); }));
     vak.querySelectorAll('[data-fxkies]').forEach(k => k.addEventListener('click', e => { e.stopPropagation(); const [s, id] = k.dataset.fxkies.split(':'); opslag.fx[s] = id; bewaar(); tekenShop(); }));

@@ -640,6 +640,7 @@
             <div class="instRij"><b></b><input id="cloudInvoer" maxlength="14" placeholder="CODE"><button class="menuKnop" id="cloudLaad">📥 LOAD CODE</button><span id="cloudStatus"></span></div>
             <div class="instRij"><b>💥 NUMBERS</b><button class="menuKnop" id="getallenKnop">💥 DAMAGE NUMBERS: ON</button></div>
             <div class="instRij"><b>🔫 AMMO</b><button class="menuKnop" id="munitieKnop">🔫 AMMO & RELOAD: OFF</button></div>
+            <div class="instRij"><b>🗣️ VOICE</b><button class="menuKnop" id="stemKnop">🗣️ ROBOT VOICE: ON</button></div>
             <div class="instRij"><b>🎵 MUSIC</b><button class="menuKnop" id="muziekKnop">🎵 BOSS MUSIC: ON</button></div>
             <div class="instRij"><b>💚 BOB</b><button class="menuKnop" id="bobKnop">💚 BOB: ON</button></div>
         </div>
@@ -678,7 +679,7 @@
     <div class="toetsen tabInhoud paneel">
         <div class="k"><kbd>🖱️</kbd></div><div>look around</div>
         <div class="k"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>⬆</kbd><kbd>⬇</kbd><kbd>⬅</kbd><kbd>➡</kbd></div><div>move</div>
-        <div class="k"><kbd>SPACE</kbd></div><div>jump</div>
+        <div class="k"><kbd>SPACE</kbd></div><div>jump • in the air: 🦘 double jump • hold: jetpack • run along a wall in the air = 🏃 wall run</div>
         <div class="k"><kbd>SHIFT</kbd></div><div>crouch</div>
         <div class="k"><kbd>M</kbd></div><div>sprint (hold)</div>
         <div class="k"><kbd>CLICK</kbd></div><div>shoot (hold = auto fire)</div>
@@ -1253,7 +1254,7 @@ function updateArena(dt, tijd) {
         if (v.aan && Math.random() < 0.3) vonken(new THREE.Vector3(v.x + (Math.random() - 0.5) * 3, 0.1, v.z + (Math.random() - 0.5) * 3), '#fde047', 1, 3);
     });
     if (!spelBezig || dood || gewonnen) return;
-    const p = camera.position, opGrond = p.y <= ooghoogte + 0.05;
+    const p = camera.position, opGrond = p.y <= ooghoogte + (typeof grondOnder === 'function' ? grondOnder(p.x, p.z) : 0) + 0.05;
     if (!opGrond) return;
     // 🟢 op een springpad? dan de lucht in!
     springpads.forEach(pad => {
@@ -2509,6 +2510,7 @@ function ontplof(robot) {
     const doorJou = !(robot.userData.brDoder && robot.userData.brDoder !== 'jij');   // 👑 in battle royale: alleen JOUW kills tellen
     if (typeof prestatieKill === 'function' && doorJou) prestatieKill(soort, combo);   // 🏆
     if (typeof killstreak === 'function' && doorJou && !robot.userData.soort.oefen) killstreak(combo);   // 🔥
+    if (typeof stemBijKill === 'function' && doorJou && !robot.userData.soort.oefen) stemBijKill(soort);   // 🗣️
     if (typeof longShot === 'function' && doorJou && !robot.userData.soort.oefen && !robot.userData.soort.vast) longShot(robot);   // 🎯
     if (typeof slowMo === 'function' && soort.eindbaas && doorJou) { slowMo(1.4); toonBanner(`${soort.icoon || '💥'} ${soort.naam.toUpperCase()} DESTROYED!`, 'BOSS DEFEATED'); }   // 🐌
     if (typeof killEffect === 'function') killEffect(robot.position.clone().add(new THREE.Vector3(0, 1.3 * soort.schaal, 0)), soort.kleur);   // 🎨 kill-effect uit de shop
@@ -2570,7 +2572,7 @@ addEventListener('keydown', e => {
     if (e.code === 'KeyB') orbitaleAanval();
     if (e.code === 'KeyH') zwartGat();
     if (e.code === GRIJP_TOETS) grijphaak();
-    if (e.code === SPRING_TOETS) { e.preventDefault(); springen(); }
+    if (e.code === SPRING_TOETS) { e.preventDefault(); if (!e.repeat) springen(); }   // (vasthouden telt niet als nog een sprong)
     if (e.code === 'Tab') e.preventDefault();
 });
 
@@ -3352,7 +3354,10 @@ const SLIDE_KRACHT = 2.4;    // hoe snel je begint te glijden (x je loopsnelheid
 let slideTijd = 0, slideKlaar = 0, slideRichting = { x: 0, z: 0 }, bukVorige = false, slideRol = 0;
 const bukt = () => toetsen[BUKKEN_TOETS] || (BUKKEN_TOETS === 'ShiftLeft' && toetsen['ShiftRight']) || touchBukt;
 function springen() {
-    if (camera.position.y > ooghoogte + 0.01 || bukt()) return;   // niet springen in de lucht of tijdens bukken (in de lucht: houd spatie vast voor je jetpack!)
+    if (typeof muurSprong === 'function' && muurSprong()) return;   // 🏃 tijdens muurrennen: wegzetten van de muur
+    const grond = typeof grondOnder === 'function' ? grondOnder(camera.position.x, camera.position.z) : 0;
+    if (camera.position.y > ooghoogte + grond + 0.01) { if (typeof dubbeleSprong === 'function') dubbeleSprong(); return; }   // 🦘 in de lucht: dubbele sprong (houd spatie vast voor je jetpack!)
+    if (bukt()) return;
     valSnelheid = SPRING_KRACHT;
     geluid('spring');
 }
@@ -3463,7 +3468,7 @@ function gameLoop() {
         camera.lookAt(0, 1, 0);
     } else {
         // 🙃 FIX: z altijd 0, anders kan het beeld scheef of op z'n kop staan (na het rondjes draaien op het startscherm)
-        if (!(typeof updateKillcam === 'function' && updateKillcam(dt)) && !(typeof updateCutscene === 'function' && updateCutscene(dt))) camera.rotation.set(kanteling, draaiing, slideRol, 'YXZ');   // ☠️ killcam bestuurt de camera (🛝 slideRol = schuin bij een slide)
+        if (!(typeof updateKillcam === 'function' && updateKillcam(dt)) && !(typeof updateCutscene === 'function' && updateCutscene(dt))) camera.rotation.set(kanteling, draaiing, slideRol + (typeof muurRol !== 'undefined' ? muurRol : 0), 'YXZ');   // ☠️ killcam bestuurt de camera (🛝 slideRol = schuin bij een slide)
     }
 
     if (spelBezig && !dood && !(versus && versusBevroren()) && !(typeof cutsceneBezig === 'function' && cutsceneBezig())) {   // ❄️ bevroren in versus = niet lopen (🎬 en niet tijdens een cutscene)
@@ -3471,10 +3476,11 @@ function gameLoop() {
         const vooruit = Math.max(-1, Math.min(1, (toetsen['KeyW'] || toetsen['ArrowUp'] ? 1 : 0) - (toetsen['KeyS'] || toetsen['ArrowDown'] ? 1 : 0) - stick.y));
         const opzij = Math.max(-1, Math.min(1, (toetsen['KeyD'] || toetsen['ArrowRight'] ? 1 : 0) - (toetsen['KeyA'] || toetsen['ArrowLeft'] ? 1 : 0) + stick.x));
         webTijd = Math.max(0, webTijd - dt);
+        if (typeof updateMuurRennen === 'function') updateMuurRennen(dt, vooruit);   // 🏃
         const snelheid = LOOP_SNELHEID * (bukt() ? 0.5 : toetsen[SPRINT_TOETS] ? SPRINT : 1) * (dagRegel('turbo') ? 1.35 : 1) * (webTijd > 0 ? 0.4 : 1);   // 🕸️ web = langzaam   // bukken = langzamer, sprinten = sneller
         // 🛝 SLIDE starten: je drukt NET op bukken (niet vasthouden), je loopt, je staat op de grond en de slide is opgeladen
         const bukNu = bukt();
-        if (bukNu && !bukVorige && (vooruit || opzij) && slideTijd <= 0 && slideKlaar <= 0 && camera.position.y <= ooghoogte + 0.1) {
+        if (bukNu && !bukVorige && (vooruit || opzij) && slideTijd <= 0 && slideKlaar <= 0 && camera.position.y <= ooghoogte + (typeof grondOnder === 'function' ? grondOnder(camera.position.x, camera.position.z) : 0) + 0.1) {
             const rx = -Math.sin(draaiing) * vooruit + Math.cos(draaiing) * opzij, rz = -Math.cos(draaiing) * vooruit - Math.sin(draaiing) * opzij, l = Math.hypot(rx, rz) || 1;
             slideRichting = { x: rx / l, z: rz / l };
             slideTijd = SLIDE_TIJD;
@@ -3689,7 +3695,8 @@ function gameLoop() {
         const doelHoogte = spelBezig && slideTijd > 0 ? 0.75 : spelBezig && bukt() ? 1.0 : 1.6;   // 🛝 bij een slide nog lager
         ooghoogte += (doelHoogte - ooghoogte) * Math.min(1, dt * 12);   // rustig zakken en weer opstaan
         // 🚀 JETPACK: spatie ingedrukt houden terwijl je in de lucht bent
-        const inDeLucht = camera.position.y > ooghoogte + 0.05;
+        const grondY = typeof grondOnder === 'function' ? grondOnder(camera.position.x, camera.position.z) : 0;   // 🧱 sta je op iets? (een kist, een dak...)
+        const inDeLucht = camera.position.y > ooghoogte + grondY + 0.05;
         jetAan = spelBezig && !dood && inDeLucht && (toetsen[SPRING_TOETS] || touchSpring) && brandstof > 0 && !grijp;
         if (jetAan) {
             valSnelheid = Math.min(valSnelheid + JET_KRACHT * dt, 5);
@@ -3699,8 +3706,8 @@ function gameLoop() {
         document.getElementById('jetVul').style.width = `${brandstof / JET_BRANDSTOF * 100}%`;
         if (!grijp) valSnelheid -= (dagRegel('maan') || (typeof maanTot !== 'undefined' && Date.now() < maanTot) ? 7 : ARENAS[arena].zwaarte || 20) * dt;   // 📅 MOON GRAVITY / 🪐 ruimtestation = minder zwaartekracht
         camera.position.y += valSnelheid * dt;
-        camera.position.y = Math.min(camera.position.y, 10);   // niet de ruimte in vliegen 😄
-        if (camera.position.y < ooghoogte) { camera.position.y = ooghoogte; valSnelheid = 0; }
+        camera.position.y = Math.min(camera.position.y, 14);   // niet de ruimte in vliegen 😄
+        if (camera.position.y < ooghoogte + grondY) { camera.position.y = ooghoogte + grondY; valSnelheid = 0; if (typeof dubbelGebruikt !== 'undefined') dubbelGebruikt = false; }   // geland (op de vloer of ergens bovenop)
         updateArena(dt, tijd);   // 🟢🔥⚡ springpads en valstrikken
     }
 
@@ -3946,5 +3953,6 @@ addEventListener('resize', () => {
 <script src="physics.js"></script>
 <script src="robotpov.js"></script>
 <script src="wapens2.js"></script>
+<script src="beweging.js"></script>
 </body>
 </html>

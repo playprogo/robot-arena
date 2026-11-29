@@ -101,7 +101,7 @@ function stapGeluid(hard = 0.12) {
     } catch (e) { /* geen geluid: niet erg */ }
 }
 function updateStappen(dt) {
-    const opGrond = camera.position.y <= ooghoogte + 0.05;
+    const opGrond = camera.position.y <= ooghoogte + (typeof grondOnder === 'function' ? grondOnder(camera.position.x, camera.position.z) : 0) + 0.05;
     const snelheid = Math.hypot(glijV.x, glijV.z);
     if (povMag() && opGrond && snelheid > 1) {
         stapFase += dt * snelheid * 1.25;
