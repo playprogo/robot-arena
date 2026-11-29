@@ -49,6 +49,8 @@ function cloudSamen(cloud) {
         opslag.pas.gekocht = opslag.pas.gekocht || !!cp.gekocht;
         opslag.pas.xp = Math.max(opslag.pas.xp, Number(cp.xp) || 0);
         opslag.pas.geclaimd = Math.max(opslag.pas.geclaimd, Number(cp.geclaimd) || 0);
+        opslag.xpTotaal = Math.max(opslag.xpTotaal || 0, Number(c.xpTotaal) || 0);   // ⭐ het hoogste level
+        if (typeof tekenLevel === 'function') tekenLevel();
         if (cloudMeer && c.gekozen) {   // de skins die je op dat apparaat aan had
             if (opslag.spelerSkins.includes(c.gekozen.speler)) opslag.gekozen.speler = c.gekozen.speler;
             if (opslag.bobSkins.includes(c.gekozen.bob)) opslag.gekozen.bob = c.gekozen.bob;

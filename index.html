@@ -138,6 +138,24 @@
     body.br #killFeed { top: 18px; right: 18px; }
     body.touch.br #killFeed { top: 8px; right: 110px; font-size: 11px; }
     .wapenSlot.opslot { opacity: 0.3; filter: grayscale(1); }
+    /* ✨ killstreak, level en dagelijkse beloning */
+    #streakTekst { position: fixed; left: 50%; top: 30%; transform: translate(-50%, -50%); font-family: 'Orbitron'; font-weight: 900; font-size: 54px; letter-spacing: 6px;
+                   opacity: 0; pointer-events: none; z-index: 6; white-space: nowrap; }
+    #streakTekst.knal { animation: knal 1.3s ease-out forwards; }
+    @keyframes knal { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2.2); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -60%) scale(0.95); } }
+    body.touch #streakTekst { font-size: 30px; }
+    #levelBalk { display: flex; align-items: center; gap: 10px; font-family: 'Orbitron'; font-size: 12px; letter-spacing: 2px; color: #fde68a; margin: -6px 0 12px; }
+    #levelBalk:empty { display: none; }
+    #levelBalk span { color: #94a3b8; font-size: 10px; }
+    .lvlBalk { width: 160px; height: 8px; border-radius: 4px; background: #1e293b; overflow: hidden; border: 1px solid #a16207; }
+    .lvlBalk div { height: 100%; background: linear-gradient(90deg, #f59e0b, #fde047); box-shadow: 0 0 8px #f59e0b; }
+    #dagBeloning { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 66; padding: 12px 20px; border-radius: 14px; text-align: center;
+                   background: rgba(2, 6, 23, 0.95); border: 1px solid #fde047; box-shadow: 0 0 24px rgba(253, 224, 71, 0.35); font-family: 'Orbitron'; color: #fef9c3; font-size: 14px; letter-spacing: 2px; }
+    #dagBeloning .dagen { display: flex; gap: 6px; justify-content: center; margin: 8px 0 4px; }
+    #dagBeloning .dagen span { width: 26px; height: 26px; border-radius: 7px; display: flex; align-items: center; justify-content: center; background: #1e293b; color: #64748b; font-size: 12px; }
+    #dagBeloning .dagen span.ja { background: #ca8a04; color: #fff; }
+    #dagBeloning small { color: #94a3b8; font-size: 10px; }
+    @media (max-height: 520px) { #levelBalk { margin: 0 0 4px; font-size: 10px; } .lvlBalk { width: 110px; } }
     /* 📻 radio: personages praten tijdens het spelen */
     #radioVak { position: fixed; left: 18px; bottom: 150px; display: flex; gap: 10px; align-items: center; max-width: min(430px, 70vw); padding: 10px 14px; border-radius: 14px;
                 background: rgba(2, 6, 23, 0.88); border: 1px solid #334155; z-index: 5; pointer-events: none; font-family: 'Rajdhani', sans-serif; animation: radioIn 0.25s ease-out; }
@@ -377,7 +395,8 @@
     .moeiKnop.aan { color: #fff; border-color: var(--roze); box-shadow: 0 0 12px rgba(244, 114, 182, 0.45); }
     .modusRij { display: flex; gap: 10px; }
     .modusRij .menuKnop { width: 135px; }
-    .modusRij { flex-wrap: wrap; justify-content: center; }
+    .modusRij { flex-wrap: wrap; justify-content: center; gap: 6px !important; max-width: 560px; }
+    .modusRij .menuKnop { width: auto !important; padding: 8px 11px !important; font-size: 11px !important; letter-spacing: 1px; }   /* 5 modi op één rij */
     #dailyInfo { font-size: 14px; color: #fde68a; max-width: 300px; text-align: center; min-height: 18px; }
     /* 🔫 wapenbalk */
     #wapenBalk { position: fixed; right: 22px; bottom: 186px; display: flex; flex-direction: column; gap: 6px; }
@@ -487,6 +506,7 @@
 <div id="gesprekVak" class="verborgen"></div>
 <div id="missieVak" class="verborgen"></div>
 <div id="brInfo" class="verborgen"></div>
+<div id="streakTekst"></div>
 <div id="brVak" class="verborgen"></div>
 <div id="radioVak" class="verborgen"></div>
 <div id="balkBoven" class="filmBalk"></div><div id="balkOnder" class="filmBalk"></div>
@@ -497,6 +517,8 @@
     <h1>ROBOT ARENA</h1>
     <div class="sub">Survive 10 waves • defeat the bosses</div>
     <div id="besteScore"></div>
+    <div id="levelBalk"></div>
+    <div id="dagBeloning" class="verborgen"></div>
 
     <!-- 🏠 hoofdmenu -->
     <div class="menu" id="tab-menu">
@@ -566,6 +588,7 @@
             <div class="instRij"><b>🖱️ LOOK SPEED</b><input type="range" id="gevoelSlider" min="3" max="20" step="1"><span id="gevoelGetal"></span></div>
             <div class="instRij"><b>☁️ CLOUD SAVE</b><span id="cloudTekst"></span><button class="menuKnop" id="cloudAan">☁️ TURN ON</button></div>
             <div class="instRij"><b></b><input id="cloudInvoer" maxlength="14" placeholder="CODE"><button class="menuKnop" id="cloudLaad">📥 LOAD CODE</button><span id="cloudStatus"></span></div>
+            <div class="instRij"><b>💥 NUMBERS</b><button class="menuKnop" id="getallenKnop">💥 DAMAGE NUMBERS: ON</button></div>
             <div class="instRij"><b>🎵 MUSIC</b><button class="menuKnop" id="muziekKnop">🎵 BOSS MUSIC: ON</button></div>
             <div class="instRij"><b>💚 BOB</b><button class="menuKnop" id="bobKnop">💚 BOB: ON</button></div>
         </div>
@@ -2176,7 +2199,7 @@ function raakRobot(robot, schade = 1) {
         if (Math.random() < 0.15) toonPopup('🛡️ SHIELDED! Destroy the pylons first!', '#22d3ee');
         return;
     }
-    if (modus === 'training' && typeof trainingSchade === 'function') trainingSchade(robot, schade * (buffs.kracht > 0 ? 2 : 1));   // 🎯 schade-getallen
+    if ((modus === 'training' || (typeof schadeGetallen !== 'undefined' && schadeGetallen)) && typeof trainingSchade === 'function') trainingSchade(robot, schade * (buffs.kracht > 0 ? 2 : 1));   // 💥 schade-getallen
     if (coopGast()) {   // 🤝 gast: de host bepaalt de HP, dus we sturen de schade naar hem
         if (buffs.kracht > 0) schade *= 2;
         if (robot.userData.netId) stuur('rraak', { to: robot.userData.netId, dmg: Math.max(0.5, Math.min(100, schade)) });
@@ -2240,6 +2263,8 @@ function ontplof(robot) {
     comboTijd = 3;
     const doorJou = !(robot.userData.brDoder && robot.userData.brDoder !== 'jij');   // 👑 in battle royale: alleen JOUW kills tellen
     if (typeof prestatieKill === 'function' && doorJou) prestatieKill(soort, combo);   // 🏆
+    if (typeof killstreak === 'function' && doorJou && !robot.userData.soort.oefen) killstreak(combo);   // 🔥
+    if (typeof slowMo === 'function' && soort.eindbaas && doorJou) { slowMo(1.4); toonBanner(`${soort.icoon || '💥'} ${soort.naam.toUpperCase()} DESTROYED!`, 'BOSS DEFEATED'); }   // 🐌
     if (typeof killEffect === 'function') killEffect(robot.position.clone().add(new THREE.Vector3(0, 1.3 * soort.schaal, 0)), soort.kleur);   // 🎨 kill-effect uit de shop
     const punten = (soort.punten || 100) * combo;
     if (robot.userData.goud) { if (typeof verdien === 'function') verdien(50, 20); setTimeout(() => toonPopup('💰 GOLDEN ROBOT! +50 ⚙️', '#fde047'), 200); vonken(robot.position.clone().add(new THREE.Vector3(0, 1.3, 0)), '#fde047', 30, 8); }
@@ -3129,7 +3154,7 @@ startGolf(1, true);   // 🌊 wave 1 staat meteen in de arena
 const klok = new THREE.Clock();
 function gameLoop() {
     requestAnimationFrame(gameLoop);
-    const dt = Math.min(0.05, klok.getDelta());
+    const dt = Math.min(0.05, klok.getDelta()) * (typeof tijdSchaal !== 'undefined' ? tijdSchaal : 1);   // 🐌 (slow-motion)
     const tijd = klok.elapsedTime;
 
     if (!gestart) {
@@ -3585,5 +3610,6 @@ addEventListener('resize', () => {
 <script src="extra.js"></script>
 <script src="verhaal.js"></script>
 <script src="br.js"></script>
+<script src="beter.js"></script>
 </body>
 </html>

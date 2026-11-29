@@ -85,6 +85,7 @@ function verdien(bolts, xp) {
     if (typeof modus !== 'undefined' && modus === 'admin') bolts *= 2;   // 📡 Admin World: dubbele bolts
     opslag.bolts += bolts;
     opslag.pas.xp += xp;
+    if (typeof xpErbij === 'function' && xp > 0) xpErbij(xp);   // ⭐ speler-level
     pasBeloningen();
     bewaar();
 }
