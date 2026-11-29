@@ -3337,7 +3337,7 @@ const scanStraal = new THREE.Raycaster();
 function updateScanner() {
     const info = document.getElementById('doelInfo');
     scanStraal.setFromCamera(new THREE.Vector2(0, 0), camera);
-    const hit = scanStraal.intersectObjects(vijanden, true)[0];
+    const hit = scanStraal.intersectObjects([...vijanden, ...kisten], true)[0];   // (staat er een kist voor? dan scan je de kist, niet de robot erachter)
     let robot = hit && hit.object;
     while (robot && !vijanden.includes(robot)) robot = robot.parent;
     if (!robot) { info.style.opacity = 0; return; }

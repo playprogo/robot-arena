@@ -13,12 +13,27 @@ const doelCtx = doelDoek.getContext('2d');
 function passDoekAan() { doelDoek.width = innerWidth; doelDoek.height = innerHeight; }
 passDoekAan();
 addEventListener('resize', passDoekAan);
+// 👁️ kun je de robot echt zien? (een onzichtbare lijn van jouw ogen naar de robot: zit er een kist of muur tussen, dan niet)
+const povZicht = new THREE.Raycaster();
+let zichtTeller = 0;
+function kanIkZien(robot) {
+    const doel = robot.position.clone().add(new THREE.Vector3(0, 1.3 * robot.userData.soort.schaal, 0));
+    const richting = doel.clone().sub(camera.position), afstand = richting.length();
+    povZicht.set(camera.position, richting.normalize());
+    povZicht.far = afstand;
+    const hit = povZicht.intersectObjects(kisten, false)[0];
+    return !hit;
+}
 const povMag = () => gestart && spelBezig && !dood && !derdePersoon && !(typeof cutsceneBezig === 'function' && cutsceneBezig()) && !(typeof killcam !== 'undefined' && killcam) && !zoomt;
 function tekenDoelen() {
     doelCtx.clearRect(0, 0, doelDoek.width, doelDoek.height);
     if (!povMag()) return;
     const w = doelDoek.width, h = doelDoek.height;
-    vijanden.forEach(robot => {
+    zichtTeller++;
+    vijanden.forEach((robot, i) => {
+        // (niet elke frame voor elke robot rekenen: om de beurt, dat is sneller)
+        if (robot.userData.zichtbaar === undefined || (zichtTeller + i) % 5 === 0) robot.userData.zichtbaar = kanIkZien(robot);
+        if (!robot.userData.zichtbaar) return;   // achter een kist of muur: geen markering (geen walhacks!)
         const sc = robot.userData.soort.schaal, afstand = robot.position.distanceTo(camera.position);
         if (afstand > POV_MARKERING_AFSTAND) return;
         const midden = robot.position.clone().add(new THREE.Vector3(0, 1.3 * sc, 0)).project(camera);   // 3D → plek op je scherm
