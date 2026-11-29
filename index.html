@@ -107,6 +107,9 @@
                    background: rgba(136, 19, 55, 0.6); border: 1px solid #f43f5e; color: #fecdd3; cursor: pointer; z-index: 4; }
     #adminLading.klaar { background: rgba(244, 63, 94, 0.85); color: #fff; box-shadow: 0 0 22px #f43f5e; animation: adminFlits 0.6s ease-in-out infinite; }
     body.touch #adminLading { bottom: auto; top: 96px; }
+    #trainingInfo { position: fixed; left: 50%; top: 96px; transform: translateX(-50%); font-family: 'Orbitron'; font-size: 13px; letter-spacing: 2px; padding: 6px 14px;
+                    border-radius: 10px; background: rgba(15, 23, 42, 0.75); border: 1px solid #f59e0b; color: #fde68a; z-index: 4; pointer-events: none; text-align: center; }
+    body.touch #trainingInfo { top: 96px; font-size: 11px; }
     /* 🛡️ admin-paneel */
     #adminVak { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
                 background: rgba(2, 6, 23, 0.92); font-family: 'Rajdhani', sans-serif; color: #e2e8f0; text-align: center; padding: 16px; }
@@ -327,6 +330,7 @@
     .moeiKnop.aan { color: #fff; border-color: var(--roze); box-shadow: 0 0 12px rgba(244, 114, 182, 0.45); }
     .modusRij { display: flex; gap: 10px; }
     .modusRij .menuKnop { width: 135px; }
+    .modusRij { flex-wrap: wrap; justify-content: center; }
     #dailyInfo { font-size: 14px; color: #fde68a; max-width: 300px; text-align: center; min-height: 18px; }
     /* 🔫 wapenbalk */
     #wapenBalk { position: fixed; right: 22px; bottom: 186px; display: flex; flex-direction: column; gap: 6px; }
@@ -392,6 +396,7 @@
 <div id="baasBalk" class="verborgen"><div class="naam">👑 MEGA BOSS</div><div class="balk"><div class="vul" id="baasVul"></div></div></div>
 <canvas id="radar" width="300" height="300" class="verborgen"></canvas>
 <div id="buffs"></div>
+<div id="trainingInfo" class="verborgen"></div>
 <div id="adminLading" class="verborgen"></div>
 <div id="popup"></div>
 <div id="bobPraat"></div>
@@ -449,6 +454,7 @@
             <div class="modusRij">
                 <button class="menuKnop" id="endlessKnop">♾️ ENDLESS</button>
                 <button class="menuKnop" id="dailyKnop">📅 DAILY</button>
+                <button class="menuKnop" id="trainingKnop">🎯 TRAINING</button>
             </div>
             <div id="dailyInfo"></div>
             <div id="keuzes">
@@ -468,6 +474,15 @@
             <button class="tegel" data-tab="attacks"><span>💥</span>ATTACKS</button>
             <button class="tegel breed" data-tab="awards"><span>🏆</span>ACHIEVEMENTS</button>
         </div>
+    </div>
+
+    <!-- 🎯 tabblad: training (dit zie je als je pauzeert in de Training Grounds) -->
+    <div class="tab verborgen" id="tab-training">
+        <h2>🎯 TRAINING GROUNDS</h2>
+        <div class="paneel adminRaster" id="trainingKnoppen" style="width:min(720px,92vw)"></div>
+        <div style="color:#94a3b8;font-size:14px;margin:6px 0">You can't take damage here • specials charge 4x faster • no bolts or achievements</div>
+        <button class="knop" id="trainingVerder">▶ BACK TO TRAINING</button>
+        <button class="terug" onclick="location.reload()">🚪 EXIT TRAINING</button>
     </div>
 
     <!-- 🏆 tabblad: achievements -->
@@ -648,6 +663,9 @@ const ROBOT_SOORTEN = {
     spinnetje:{ naam: 'Spiderling', kleur: '#a78bfa', levens: 1, snelheid: 5.2, schaal: 0.5, aanval: 'ram', herlaad: 1.2, schade: 4, punten: 50 },
     draak:    { naam: 'Dragon Bot', kleur: '#ea580c', levens: 55, snelheid: 4.5, schaal: 1.5, aanval: 'draak', herlaad: 2.6, schade: 8, afstand: 11, kogel: 0.4, kogelSnelheid: 11, kogelKleur: '#fb923c', vlieg: 5, punten: 3000, eindbaas: true, icoon: '🐉', model: 'draak', balk: 2.0,
                 intro: '🐉 DRAGON BOT: it flies, and watch out for its FIRE BREATH!' },
+    // 🎯 TRAINING: oefenpoppen (ze vallen niet aan en komen terug als ze kapot zijn)
+    dummy:    { naam: 'Target Dummy', kleur: '#f59e0b', levens: 40, snelheid: 0,   schaal: 1.0, aanval: 'stil', punten: 0, oefen: true },
+    loopdummy:{ naam: 'Moving Dummy', kleur: '#38bdf8', levens: 25, snelheid: 3.5, schaal: 0.9, aanval: 'heen', punten: 0, oefen: true },
     overlord: { naam: 'Admin Overlord', kleur: '#f43f5e', levens: 150, snelheid: 1.4, schaal: 3.0, aanval: 'baas', herlaad: 2.0, schade: 11, afstand: 10, kogel: 0.4, kogelSnelheid: 10, kogelKleur: '#fb7185', punten: 8000, eindbaas: true, icoon: '👑', kroon: true,
                 intro: '👑 THE ADMIN OVERLORD HAS ARRIVED! Only in the Admin World!' },
     evilbob:  { naam: 'Evil Bob', kleur: '#dc2626', levens: 70, snelheid: 3.5, schaal: 1.8, aanval: 'evilbob', herlaad: 1.8, schade: 7, afstand: 9, kogel: 0.2, kogelSnelheid: 15, kogelKleur: '#f43f5e', vlieg: 2.2, punten: 5000, eindbaas: true, icoon: '😈', model: 'evilbob', balk: 2.3 },
@@ -1742,7 +1760,7 @@ function pauze() {   // ⏸ (telefoon): terug naar het menu
     stopSpelen();
     if (gewonnen || dood) return;
     scherm.classList.remove('verborgen');
-    toonTab('menu');
+    toonTab(modus === 'training' ? 'training' : 'menu');
     document.getElementById('startKnop').textContent = '▶ RESUME';
     ['keuzes', 'dailyInfo'].forEach(id => document.getElementById(id).classList.add('verborgen'));
     document.querySelector('.modusRij').classList.add('verborgen');
@@ -1803,7 +1821,7 @@ zetBob(bobAan);
 document.getElementById('dailyInfo').textContent = `📅 Today: ${regelVanVandaag().naam} — ${regelVanVandaag().uitleg}`;
 // 🗂️ TABBLADEN: één tab tegelijk zichtbaar (het menu is ook een "tab")
 function toonTab(naam) {
-    ['menu', 'shop', 'online', 'settings', 'controls', 'enemies', 'attacks', 'awards'].forEach(t => document.getElementById('tab-' + t).classList.toggle('verborgen', t !== naam));
+    ['menu', 'shop', 'online', 'settings', 'controls', 'enemies', 'attacks', 'awards', 'training'].forEach(t => document.getElementById('tab-' + t).classList.toggle('verborgen', t !== naam));
 }
 document.querySelectorAll('[data-tab]').forEach(knop => knop.addEventListener('click', e => { e.stopPropagation(); toonTab(knop.dataset.tab); geluid('raak'); }));
 // 🤖 de vijand-kaartjes maken we uit de lijst ROBOT_SOORTEN (zo kloppen ze altijd met het spel!)
@@ -1834,7 +1852,7 @@ function begin() {   // het spel begint: de camera gaat naar jouw plek
     if (!versus && arena === 'kasteel') setTimeout(() => bobZegt('My old home! The blobs followed me here! 🏰', true), 6000);
     if (!versus && arena !== 'neon') setTimeout(() => toonPopup(`${ARENAS[arena].icoon} ${ARENAS[arena].naam} • ${ARENAS[arena].tip}`, ARENAS[arena].raster), 3300);
     updateInfo();
-    if (!versus) setTimeout(() => { toonBanner(`WAVE 1`, 'GET READY'); bobZegt('Hi friend! Bob here. Let\'s smash some robots! 🤖💚', true); }, 1800);
+    if (!versus && !coop && modus !== 'training') setTimeout(() => { toonBanner(`WAVE 1`, 'GET READY'); bobZegt('Hi friend! Bob here. Let\'s smash some robots! 🤖💚', true); }, 1800);
     opstarten();
 }
 document.addEventListener('pointerlockchange', () => {
@@ -1846,7 +1864,7 @@ document.addEventListener('pointerlockchange', () => {
         if (gestart && knop) knop.textContent = '▶ RESUME';
         if (gestart) ['keuzes', 'dailyInfo'].forEach(id => document.getElementById(id).classList.add('verborgen'));
         if (gestart) document.querySelector('.modusRij').classList.add('verborgen');
-        if (!spelBezig) toonTab('menu');   // pauze: terug naar het menu (met RESUME)
+        if (!spelBezig) toonTab(modus === 'training' ? 'training' : 'menu');   // pauze: terug naar het menu (met RESUME), in training: het trainingsmenu
     }
 });
 document.addEventListener('mousemove', e => {
@@ -2074,6 +2092,7 @@ function vuurTijd() {
 
 function raakRobot(robot, schade = 1) {
     if (!vijanden.includes(robot)) return;
+    if (modus === 'training' && typeof trainingSchade === 'function') trainingSchade(robot, schade * (buffs.kracht > 0 ? 2 : 1));   // 🎯 schade-getallen
     if (coopGast()) {   // 🤝 gast: de host bepaalt de HP, dus we sturen de schade naar hem
         if (buffs.kracht > 0) schade *= 2;
         if (robot.userData.netId) stuur('rraak', { to: robot.userData.netId, dmg: Math.max(0.5, Math.min(100, schade)) });
@@ -2092,6 +2111,10 @@ function raakRobot(robot, schade = 1) {
 }
 
 function ontplof(robot) {
+    if (modus === 'training' && robot.userData.soort.oefen) {   // 🎯 een oefenpop komt na 1,5 seconde terug op dezelfde plek
+        const naam = Object.keys(ROBOT_SOORTEN).find(k => ROBOT_SOORTEN[k] === robot.userData.soort), x = robot.position.x, z = robot.position.z;
+        setTimeout(() => { if (modus === 'training') spawnRobot(naam, x, z); }, 1500);
+    }
     if (robot.userData.straal) scene.remove(robot.userData.straal.mesh);          // 😈 de laserstraal verdwijnt mee
     if (robot.userData.sprong) scene.remove(robot.userData.sprong.doelwit);       // 🕷️ de waarschuwingscirkel ook
     if (robot.userData.soort.aanval === 'evilbob') setTimeout(() => bobZegt('Bye bye, evil me! The good guys win! 💚', true), 800);
@@ -2277,6 +2300,7 @@ const vijandKogels = [];
 
 let laatsteBron = null;   // ☠️ welke robot je het laatst raakte (voor de killcam)
 function auw(schade, bron = null) {
+    if (modus === 'training') { if (Math.random() < 0.3) toonPopup('🛡️ TRAINING: NO DAMAGE', '#94a3b8'); return; }   // 🎯 in training kun je niet doodgaan
     if (coopDoel) {   // 🤝 de robot valt een andere speler aan: die krijgt de schade (via een bericht)
         if (typeof stuur === 'function') stuur('raak', { to: coopDoel, dmg: Math.max(1, Math.min(100, Math.round(schade * VIJAND_SCHADE * moei().schade))) });
         return;
@@ -2681,6 +2705,10 @@ function robotDenkt(robot, dt) {
         else beweeg = { x: -naarJou.z * u.kant * 0.7, z: naarJou.x * u.kant * 0.7 };   // zijwaarts = 90 graden gedraaid
         if (Math.random() < dt * 0.3) u.kant *= -1;   // soms de andere kant op
         if (u.herlaad <= 0 && afstand < 24 && kanZien(robot)) { u.herlaad = s.herlaad * (0.8 + Math.random() * 0.4); vijandSchiet(robot); }
+    } else if (s.aanval === 'stil') {
+        beweeg = { x: 0, z: 0 };   // 🎯 oefenpop: staat stil
+    } else if (s.aanval === 'heen') {
+        beweeg = { x: Math.sin(performance.now() / 700 + u.fase) > 0 ? 1 : -1, z: 0 };   // 🎯 loopt heen en weer: oefen het raken van iets dat beweegt
     } else {
         // 🟡 SCOUT: dwaalt rond naar willekeurige plekken
         if (!u.doel || Math.hypot(u.doel.x - robot.position.x, u.doel.z - robot.position.z) < 1) {
@@ -2942,7 +2970,7 @@ function updateInfo() {
     document.getElementById('bolletjes').innerHTML = Array.from({ length: Math.max(golfTotaal, over) }, (_, i) => `<span class="${i < over ? '' : 'weg'}"></span>`).join('');
     const golfVak = document.getElementById('golfGetal');
     if (golfVak) golfVak.textContent = `${golf}/${maxGolven() === Infinity ? '∞' : maxGolven()}`;
-    if (over === 0 && gestart && !gewonnen && (!dood || coop) && golfPauze <= 0 && !versus && !coopGast()) golfKlaar();
+    if (over === 0 && gestart && !gewonnen && (!dood || coop) && golfPauze <= 0 && !versus && !coopGast() && modus !== 'training') golfKlaar();
 }
 
 function bewaarBeste() {
@@ -3202,7 +3230,7 @@ function gameLoop() {
     // ⏳ special attacks opladen
     Object.entries(OPLAAD_TIJDEN).forEach(([naam, totaal]) => {
         const was = opladen[naam];
-        opladen[naam] = Math.max(0, opladen[naam] - dt);
+        opladen[naam] = Math.max(0, opladen[naam] - dt * (modus === 'training' ? 4 : 1));   // 🎯 training: 4x zo snel opladen
         const knop = document.getElementById('sp-' + naam);
         const deel = opladen[naam] / totaal;   // 1 = net gebruikt, 0 = klaar
         knop.querySelector('.laad').style.height = `${(1 - deel) * 100}%`;

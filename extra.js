@@ -44,13 +44,13 @@ function prestatie(id) {
 }
 /** Een teller ophogen (bijv. kills) en kijken of je een prestatie hebt gehaald. */
 function prestatieTel(teller, erbij = 1) {
-    if (versus) return;
+    if (versus || modus === 'training') return;
     prestaties.tel[teller] = (prestaties.tel[teller] || 0) + erbij;
     bewaarPrestaties();
     Object.entries(PRESTATIES).forEach(([id, p]) => { if (p.tel === teller && prestaties.tel[teller] >= p.doel) prestatie(id); });
 }
 function prestatieKill(soort, combo) {
-    if (versus) return;
+    if (versus || modus === 'training') return;
     prestatie('eersteKill');
     prestatieTel('kills');
     if (soort.blob) prestatieTel('blobs');
@@ -305,3 +305,69 @@ addEventListener('keydown', e => { if (e.code === 'KeyN') adminStrike(); });
 document.getElementById('adminLading').addEventListener('click', e => { e.stopPropagation(); adminStrike(); });
 document.getElementById('adminLading').addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); adminStrike(); });
 setInterval(tekenAdminLading, 1000);
+
+// ---------------------------------------------------------------------
+// 🎯 TRAINING GROUNDS: oefenen met alle wapens en specials, op oefenpoppen
+// ---------------------------------------------------------------------
+const TRAINING_KNOPPEN = [
+    ['dummy', '🎯 + TARGET DUMMY'], ['loopdummy', '🏃 + MOVING DUMMY'], ['schutter', '🔴 + SHOOTER'], ['rusher', '🟠 + RUSHER'],
+    ['tank', '🟣 + TANK'], ['drone', '🛸 + DRONE'], ['spin', '🕷️ + SPIDER BOT'], ['draak', '🐉 + DRAGON BOT'], ['evilbob', '😈 + EVIL BOB']
+];
+let trainingTreffers = [];   // [tijd, schade] van de laatste seconden (voor de DPS-meter)
+function startTraining() {
+    if (gestart) return;
+    modus = 'training';
+    // geen waves: de arena leeg maken en oefenpoppen neerzetten
+    vijanden.slice().forEach(v => scene.remove(v)); vijanden.length = 0;
+    levensBalken.forEach(b => scene.remove(b)); levensBalken.length = 0;
+    spawnRij = []; golfPauze = 0; golfTotaal = 0;
+    [[-4, -2], [0, -4], [4, -2]].forEach(([x, z]) => spawnRobot('dummy', x, z, false));
+    spawnRobot('loopdummy', 0, -9, false);
+    tekenTrainingKnoppen();
+    startSpelen();
+    setTimeout(() => toonBanner('🎯 TRAINING GROUNDS', TOUCH ? 'PAUSE (⏸) TO ADD ROBOTS' : 'PRESS ESC OR P TO ADD ROBOTS'), 2500);
+}
+function tekenTrainingKnoppen() {
+    const vak = document.getElementById('trainingKnoppen');
+    vak.innerHTML = TRAINING_KNOPPEN.map(([id, tekst]) => `<button class="moeiKnop" data-train="${id}">${tekst}</button>`).join('')
+        + `<button class="moeiKnop" data-train="weg">🧹 CLEAR ALL</button>`;
+    vak.querySelectorAll('[data-train]').forEach(k => k.addEventListener('click', e => {
+        e.stopPropagation();
+        if (k.dataset.train === 'weg') {   // 🧹 alles weg (zonder ontploffingen, anders wordt je scherm helemaal wit!)
+            vijanden.forEach(v => { scene.remove(v); if (v.userData.straal) scene.remove(v.userData.straal.mesh); if (v.userData.sprong) scene.remove(v.userData.sprong.doelwit); });
+            vijanden.length = 0;
+            levensBalken.forEach(b => scene.remove(b)); levensBalken.length = 0;
+            vijandKogels.forEach(kg => scene.remove(kg.mesh)); vijandKogels.length = 0;
+            toonPopup('🧹 ALL CLEAR', '#94a3b8');
+            return;
+        }
+        const x = camera.position.x - Math.sin(draaiing) * 9, z = camera.position.z - Math.cos(draaiing) * 9;   // 9 meter voor je
+        spawnRobot(k.dataset.train, Math.max(-12, Math.min(12, x)), Math.max(-12, Math.min(12, z)));
+        geluid('raak');
+        k.textContent = k.textContent.replace(' ✓', '') + ' ✓';
+    }));
+}
+/** 🎯 elke treffer: een zwevend getal boven de robot, en meetellen voor de DPS */
+function trainingSchade(robot, schade) {
+    trainingTreffers.push([performance.now(), schade]);
+    const doek = document.createElement('canvas'); doek.width = 128; doek.height = 64;
+    const c = doek.getContext('2d'); c.font = 'bold 44px Orbitron, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = schade >= 3 ? '#f43f5e' : '#fde047'; c.fillText(`-${Math.round(schade * 10) / 10}`, 64, 34);
+    const getal = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(doek), transparent: true, depthTest: false }));
+    getal.scale.set(1.2, 0.6, 1);
+    getal.position.copy(robot.position).add(new THREE.Vector3((Math.random() - 0.5) * 0.8, 2.6 * robot.userData.soort.schaal, (Math.random() - 0.5) * 0.4));
+    scene.add(getal);
+    stukjes.push({ mesh: getal, snelheid: new THREE.Vector3(0, 1.8, 0), tijd: 0.9, rook: true });
+}
+function updateTraining() {
+    const el = document.getElementById('trainingInfo');
+    el.classList.toggle('verborgen', modus !== 'training' || !gestart || !spelBezig);
+    if (modus !== 'training') return;
+    const nu = performance.now();
+    trainingTreffers = trainingTreffers.filter(([t]) => nu - t < 3000);
+    const dps = trainingTreffers.reduce((som, [, s]) => som + s, 0) / 3;   // schade van de laatste 3 seconden / 3 = schade per seconde
+    el.textContent = `🎯 TRAINING • ${WAPENS[actiefWapen].naam} • DPS ${dps.toFixed(1)}`;
+}
+setInterval(updateTraining, 200);
+document.getElementById('trainingKnop').addEventListener('click', e => { e.stopPropagation(); startTraining(); });
+document.getElementById('trainingVerder').addEventListener('click', e => { e.stopPropagation(); startSpelen(); });

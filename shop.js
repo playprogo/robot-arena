@@ -78,6 +78,7 @@ function bewaar() { try { localStorage.setItem('robotarena_shop', JSON.stringify
 
 // ⚙️ verdienen (wordt vanuit het spel aangeroepen)
 function verdien(bolts, xp) {
+    if (typeof modus !== 'undefined' && modus === 'training') return;   // 🎯 oefenen = geen beloningen
     if (typeof moei === 'function') bolts = Math.round(bolts * moei().bolts);   // ⚙️ moeilijker = meer bolts
     if (typeof dubbelTot !== 'undefined' && Date.now() < dubbelTot) { bolts *= 2; xp *= 2; }   // 📡 admin event: Double XP
     if (typeof modus !== 'undefined' && modus === 'admin') bolts *= 2;   // 📡 Admin World: dubbele bolts
