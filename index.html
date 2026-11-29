@@ -626,7 +626,7 @@
         <div class="k"><kbd>📱</kbd></div><div>phone: joystick left, drag right to look</div>
         <div class="k"><kbd>SHIFT</kbd> while moving</div><div>🛝 slide (run + slide = extra far)</div>
         <div class="k"><kbd>P</kbd><kbd>ESC</kbd></div><div>pause (P again = resume)</div>
-        <div class="k"><kbd>5</kbd><kbd>6</kbd><kbd>7</kbd><kbd>8</kbd></div><div>emotes 👋 😂 😎 💚</div>
+        <div class="k"><kbd>5</kbd><kbd>6</kbd><kbd>7</kbd><kbd>8</kbd></div><div>🕺 dance emotes: wave, laugh, cool spin, hearts</div>
         <div class="k"><kbd>🎮</kbd></div><div>controller works too! Sticks, RT = fire, A = jump, START = play/pause</div>
     </div>
     <button class="terug" data-tab="menu">◀ BACK</button>
@@ -3287,6 +3287,7 @@ function gameLoop() {
     if (typeof updateNovaMech === 'function') updateNovaMech(dt, tijd);   // 🦾 Nova vecht mee in de story
     if (typeof updateMissie === 'function') updateMissie(dt);            // 📖 de opdrachten van de story
     if (typeof updateBR === 'function') updateBR(dt);                    // 👑 battle royale
+    if (typeof updateDans === 'function') updateDans(dt);                // 🕺 emotes
     if (typeof updateVersus === 'function') updateVersus(dt);
     // (armen zichtbaar of niet: zie bij de sniper-zoom hieronder)
 
@@ -3553,10 +3554,15 @@ function gameLoop() {
         spelerRobot.position.set(oog.x, oog.y - ooghoogte, oog.z);
         spelerRobot.rotation.y = draaiing;
         spelerRobot.scale.set(1, ooghoogte / 1.6, 1);   // bukken = kleiner
+        if (typeof dansPose === 'function') spelerRobot.position.y += dansPose(spelerRobot, spelerKanonnen, mijnDans);   // 🕺 dansen
         armen.forEach((a, i) => { spelerKanonnen[i].position.z = -0.3 + a.terugslag * 0.12; });
         const achter = new THREE.Vector3(0, 0, 1).applyQuaternion(camera.quaternion);
         const rechts = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
-        camera.position.addScaledVector(achter, 4).addScaledVector(rechts, 0.9).add(new THREE.Vector3(0, 0.9, 0));
+        if (typeof mijnDans !== 'undefined' && mijnDans) {   // 🕺 tijdens een dans: de camera staat VOOR je, zodat je je robot ziet dansen
+            const hoek = draaiing + Math.sin(mijnDans.t * 0.8) * 0.5;   // (vooruit is -z, dus de camera komt aan de voorkant)
+            camera.position.set(oog.x - Math.sin(hoek) * 4, oog.y + 0.3, oog.z - Math.cos(hoek) * 4);
+            camera.lookAt(oog.x, oog.y - 0.4, oog.z);
+        } else camera.position.addScaledVector(achter, 4).addScaledVector(rechts, 0.9).add(new THREE.Vector3(0, 0.9, 0));
         camera.position.x = Math.max(-half + 0.7, Math.min(half - 0.7, camera.position.x));   // niet door de muur kijken
         camera.position.z = Math.max(-half + 0.7, Math.min(half - 0.7, camera.position.z));
         camera.position.y = Math.max(0.6, camera.position.y);

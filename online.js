@@ -327,7 +327,7 @@ function gebeurtenis(e) {
         if (e.to === mijnId && !dood) { bevrorenTot = Date.now() + 2000; toonPopup('❄️ FROZEN!', '#7dd3fc'); }
     } else if (e.type === 'emote') {   // 😎 een andere speler doet een emote
         const s = spelers[e.from], emoji = typeof EMOTES !== 'undefined' ? EMOTES[e.a] : null;
-        if (s && emoji) emojiBoven(s.model, emoji);
+        if (s && emoji) emojiBoven(s.model, emoji, e.a);
     } else if (e.type === 'dood') {
         const doder = laatsteSpelers[e.to], slachtoffer = laatsteSpelers[e.from];
         if (doder && slachtoffer) killMelding(doder.n, slachtoffer.n);
@@ -459,6 +459,14 @@ function updateHeuvel(dt) {
         }
     }
 }
+/** 🕺 een andere speler die danst: zijn robot beweegt mee */
+function danstSpeler(sp, dt) {
+    const d = sp.model.userData.dans;
+    if (!d) return;
+    d.t += dt;
+    if (d.t > (typeof DANS_DUUR !== 'undefined' ? DANS_DUUR : 2.6)) { sp.model.userData.dans = null; dansPose(sp.model, null, null); return; }
+    sp.model.position.y += dansPose(sp.model, null, d);
+}
 function updateVersus(dt) {
     if (coop) { updateCoop(dt); return; }
     if (!versus) return;
@@ -467,6 +475,7 @@ function updateVersus(dt) {
     Object.values(spelers).forEach(sp => {
         sp.model.position.lerp(sp.doel, Math.min(1, dt * 12));
         sp.model.rotation.y = sp.r;
+        danstSpeler(sp, dt);   // 🕺
     });
     // 10 keer per seconde vertellen waar ik ben
     verstuurTimer -= dt;
@@ -526,12 +535,12 @@ function coopGebeurtenis(e) {
         const robot = vijanden.find(v => v.userData.netId === e.to);
         if (robot) raakRobot(robot, Math.min(100, Number(e.dmg) || 0));
     } else if (e.type === 'schot') laserStraal(new THREE.Vector3(e.x, e.y, e.z), new THREE.Vector3(e.a, e.b, e.c), SPELER_KLEUREN[(laatsteSpelers[e.from] || {}).n] || '#fff', 0.03, 0.1);
-    else if (e.type === 'emote') { const s = spelers[e.from]; if (s && typeof EMOTES !== 'undefined' && EMOTES[e.a]) emojiBoven(s.model, EMOTES[e.a]); }
+    else if (e.type === 'emote') { const s = spelers[e.from]; if (s && typeof EMOTES !== 'undefined' && EMOTES[e.a]) emojiBoven(s.model, EMOTES[e.a], e.a); }
 }
 /** host: alle robots doorsturen • gast: de robots van de host laten zien */
 function updateCoop(dt) {
     updateCoopRobots(dt);
-    Object.values(spelers).forEach(sp => { sp.model.position.lerp(sp.doel, Math.min(1, dt * 12)); sp.model.rotation.y = sp.r; });
+    Object.values(spelers).forEach(sp => { sp.model.position.lerp(sp.doel, Math.min(1, dt * 12)); sp.model.rotation.y = sp.r; danstSpeler(sp, dt); });
     coopTimer -= dt;
     if (coopTimer > 0 || !kamerRef) return;
     coopTimer = 0.1;

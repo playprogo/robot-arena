@@ -185,22 +185,78 @@ addEventListener('gamepadconnected', () => toonBanner('🎮 CONTROLLER CONNECTED
 // ---------------------------------------------------------------------
 const EMOTES = ['👋', '😂', '😎', '💚'];
 const BOB_EMOTE = ['Hi friend! 👋', 'Haha! You\'re funny! 😂', 'Looking cool, friend! 😎', 'Aww, love you too! 💚'];
+const DANS_NAMEN = ['👋 WAVE', '😂 LAUGH DANCE', '😎 COOL SPIN', '💚 HEART DANCE'];
+const DANS_DUUR = 2.6;   // seconden
+let mijnDans = null;     // { nr, t, wasDerde } terwijl JIJ danst
 function emote(nr) {
-    if (!gestart || !EMOTES[nr]) return;
-    const el = document.createElement('div');
-    el.className = 'emoteGroot';
-    el.textContent = EMOTES[nr];
-    document.body.appendChild(el);
-    setTimeout(() => el.remove(), 1600);
-    if (versus && typeof stuur === 'function') stuur('emote', { a: nr });
+    if (!gestart || !EMOTES[nr] || dood || mijnDans) return;
+    // 🕺 je robot gaat dansen: de camera gaat even naar third person zodat je het ziet
+    mijnDans = { nr, t: 0, wasDerde: derdePersoon };
+    derdePersoon = true;
+    toonPopup(DANS_NAMEN[nr], '#f0abfc');
+    if (nr === 3) hartjes(spelerRobot);
+    if ((versus || coop) && typeof stuur === 'function') stuur('emote', { a: nr });
     else if (bobAan) setTimeout(() => bobZegt(BOB_EMOTE[nr], true), 500);
+}
+function stopDans() {
+    if (!mijnDans) return;
+    derdePersoon = mijnDans.wasDerde;
+    mijnDans = null;
+}
+/** 💃 de dans-houding van een robot op tijdstip t (model = het hele robotje, kanonnen = de armen, als we die hebben) */
+function dansPose(model, kanonnen, dans) {
+    const k = kanonnen || [];
+    if (!dans) {   // niet dansen: alles terug naar normaal
+        model.rotation.x = 0; model.rotation.z = 0;
+        k.forEach((kan, i) => { kan.rotation.set(Math.PI / 2, 0, 0); kan.position.y = 1.2; });
+        return 0;
+    }
+    const t = dans.t;
+    let hoogte = 0;
+    if (dans.nr === 0) {   // 👋 zwaaien: rechterarm omhoog en heen en weer
+        if (k[0]) { k[0].rotation.set(0, 0, Math.sin(t * 12) * 0.6); k[0].position.y = 1.75; }
+        model.rotation.z = Math.sin(t * 6) * 0.05;
+    } else if (dans.nr === 1) {   // 😂 lachdans: snel stuiteren en schudden
+        hoogte = Math.abs(Math.sin(t * 14)) * 0.25;
+        model.rotation.z = Math.sin(t * 22) * 0.12;
+        k.forEach((kan, i) => { kan.rotation.set(Math.PI / 2 + Math.sin(t * 14 + i * Math.PI) * 0.6, 0, 0); });
+    } else if (dans.nr === 2) {   // 😎 cool spin: twee keer rondtollen en dan een pose
+        model.rotation.y += Math.min(1, t / 1.6) * Math.PI * 4;
+        if (t > 1.6) { model.rotation.z = -0.2; if (k[1]) { k[1].rotation.set(Math.PI / 2, 0, 0.9); k[1].position.y = 1.5; } }
+    } else {   // 💚 hartjesdans: springen en de armen in een hartje boven het hoofd
+        hoogte = Math.max(0, Math.sin(t * 7)) * 0.6;
+        k.forEach((kan, i) => { kan.rotation.set(0, 0, (i ? -1 : 1) * 0.5); kan.position.y = 1.9; });
+        model.rotation.z = Math.sin(t * 3.5) * 0.08;
+    }
+    return hoogte;
+}
+/** 💚 hartjes die omhoog zweven */
+function hartjes(model) {
+    for (let i = 0; i < 5; i++) setTimeout(() => {
+        const plek = model.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.2, 2.2, (Math.random() - 0.5) * 1.2));
+        const doek = document.createElement('canvas'); doek.width = 64; doek.height = 64;
+        const c = doek.getContext('2d'); c.font = '52px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('💚', 32, 36);
+        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(doek), transparent: true }));
+        s.scale.set(0.6, 0.6, 1); s.position.copy(plek);
+        scene.add(s);
+        stukjes.push({ mesh: s, snelheid: new THREE.Vector3(0, 1.4, 0), tijd: 1.4, rook: true });
+    }, i * 350);
+}
+/** elke frame: de dans laten doorlopen (bewegen of schieten = stoppen met dansen) */
+function updateDans(dt) {
+    document.getElementById('vizier').style.visibility = mijnDans ? 'hidden' : '';   // geen kruisje tijdens het dansen
+    if (!mijnDans) return;
+    mijnDans.t += dt;
+    const beweegt = toetsen['KeyW'] || toetsen['KeyA'] || toetsen['KeyS'] || toetsen['KeyD'] || toetsen['ArrowUp'] || toetsen['ArrowDown'] || toetsen['ArrowLeft'] || toetsen['ArrowRight'] || Math.abs(stick.x) > 0.3 || Math.abs(stick.y) > 0.3 || muisIngedrukt;
+    if (mijnDans.t > DANS_DUUR || dood || (beweegt && mijnDans.t > 0.3)) stopDans();
 }
 addEventListener('keydown', e => {
     const nr = ['Digit5', 'Digit6', 'Digit7', 'Digit8'].indexOf(e.code);
     if (nr >= 0 && spelBezig) emote(nr);
 });
 /** een emoji als plaatje boven een robot (voor emotes van andere spelers) */
-function emojiBoven(model, emoji) {
+function emojiBoven(model, emoji, nr = -1) {
+    if (nr >= 0) { model.userData.dans = { nr, t: 0 }; if (nr === 3) hartjes(model); }   // 🕺 de andere speler danst!
     const doek = document.createElement('canvas'); doek.width = 128; doek.height = 128;
     const c = doek.getContext('2d'); c.font = '96px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(emoji, 64, 70);
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(doek), transparent: true, depthTest: false }));
