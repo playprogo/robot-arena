@@ -9,9 +9,13 @@ const BR_BOT_LEVENS = 8;           // HP van een bot
 const BR_BOT_SCHADE = 5;           // schade van een bot-kogel tegen jou
 const BR_BOT_VUUR = [0.9, 1.6];    // seconden tussen twee schoten (willekeurig hiertussen)
 const BR_BOT_TEGEN_BOT = 2.5;      // schade als een bot een andere bot raakt
-const BR_STORM = [                 // de storm: [wachten, krimpen, nieuwe straal, schade per seconde]
-    [20, 20, 14, 4], [15, 20, 8, 6], [15, 20, 3, 9], [999, 1, 3, 12]
+const BR_MAP_KEER = 3;              // 🗺️ de Battle Royale-map is 3x zo breed als de gewone arena
+const BR_STORM = [                 // de storm: [wachten, krimpen, nieuwe grootte (deel van de map), schade per seconde]
+    [25, 25, 0.62, 4], [20, 25, 0.33, 6], [15, 20, 0.12, 9], [999, 1, 0.12, 12]
 ];
+const BR_STRUCTUREN = 16;          // 🏗️ hoeveel bouwsels (muren, torens, huisjes)
+const BR_KISTEN = 18;              // 📦 hoeveel loot-kisten
+let brWapens = new Set(['kanon']); // 🔫 welke wapens je al gevonden hebt
 const BR_NAMEN = ['Zippy', 'Gizmo', 'Bolt', 'Sparky', 'Rusty', 'Turbo', 'Nano', 'Pixel', 'Byte', 'Clank', 'Widget', 'Dynamo', 'Flux', 'Cog', 'Servo', 'Volt', 'Axle', 'Chip', 'Rivet', 'Blip'];
 
 PRESTATIES.brWin = { icoon: '👑', naam: 'Last Robot Standing', uitleg: 'Win a Battle Royale', bolts: 400 };   // 🏆
@@ -50,8 +54,9 @@ function startBR() {
     levensBalken.forEach(b => scene.remove(b)); levensBalken.length = 0;
     spawnRij = []; golfPauze = 0; golfTotaal = 0;
     const namen = BR_NAMEN.slice().sort(() => Math.random() - 0.5);
+    maakGroteMap();
     for (let i = 0; i < BR_SPELERS - 1; i++) {
-        const hoek = (i / (BR_SPELERS - 1)) * Math.PI * 2, r = 6 + Math.random() * 7;
+        const hoek = (i / (BR_SPELERS - 1)) * Math.PI * 2, r = 10 + Math.random() * (half - 16);
         const bot = spawnRobot('brbot', Math.cos(hoek) * r, Math.sin(hoek) * r, false);
         bot.userData.brNaam = namen[i];
         bot.userData.materialen[1].color.setHSL(Math.random(), 0.75, 0.5);   // elke bot een eigen kleur
@@ -62,9 +67,9 @@ function startBR() {
     const muur = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 14, 64, 1, true), new THREE.MeshBasicMaterial({ color: '#a855f7', transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
     muur.position.y = 7;
     scene.add(muur);
-    br = { straal: 21, vanStraal: 21, fase: 0, tijd: BR_STORM[0][0], krimpt: false, muur, kills: 0, lootTimer: 6, stormTik: 0 };
+    br = { straal: half * 1.45, vanStraal: half * 1.45, fase: 0, tijd: BR_STORM[0][0], krimpt: false, muur, kills: 0, lootTimer: 6, stormTik: 0 };
     muur.scale.set(br.straal, 1, br.straal);
-    camera.position.set((Math.random() - 0.5) * 16, 1.6, (Math.random() - 0.5) * 16);
+    camera.position.set((Math.random() - 0.5) * (half - 6), 1.6, (Math.random() - 0.5) * (half - 6));
     bob.visible = false;   // geen Bob in Battle Royale: eerlijk is eerlijk
     startSpelen();
     setTimeout(() => toonBanner('👑 BATTLE ROYALE', `${BR_SPELERS} ROBOTS • LAST ROBOT STANDING WINS`), 600);
@@ -85,7 +90,7 @@ function brDenkt(robot, dt) {
     u.zoekTimer = (u.zoekTimer || 0) - dt;
     if (u.zoekTimer <= 0 || (u.doelwit && u.doelwit !== 'jij' && !vijanden.includes(u.doelwit))) {
         u.zoekTimer = 1;
-        let beste = 18, doelwit = null;
+        let beste = 24, doelwit = null;
         if (!dood) { const d = Math.hypot(camera.position.x - robot.position.x, camera.position.z - robot.position.z); if (d < beste) { beste = d; doelwit = 'jij'; } }
         brLevend().forEach(b => { if (b === robot) return; const d = b.position.distanceTo(robot.position); if (d < beste) { beste = d; doelwit = b; } });
         u.doelwit = doelwit;
@@ -161,9 +166,10 @@ function updateBR(dt) {
     // ⛈️ de storm
     const fase = BR_STORM[Math.min(br.fase, BR_STORM.length - 1)];
     br.tijd -= dt;
+    const fGrootte = fase[2] * half;   // (de grootte is een deel van de map)
     if (!br.krimpt && br.tijd <= 0) { br.krimpt = true; br.tijd = fase[1]; br.vanStraal = br.straal; toonBanner('⛈️ THE STORM IS CLOSING IN!', 'GET INSIDE THE CIRCLE!', true); }
     else if (br.krimpt) {
-        br.straal = fase[2] + (br.vanStraal - fase[2]) * Math.max(0, br.tijd / fase[1]);
+        br.straal = fGrootte + (br.vanStraal - fGrootte) * Math.max(0, br.tijd / fase[1]);
         if (br.tijd <= 0) { br.krimpt = false; br.fase++; br.tijd = BR_STORM[Math.min(br.fase, BR_STORM.length - 1)][0]; }
     }
     br.muur.scale.set(br.straal, 1, br.straal);
@@ -190,6 +196,12 @@ function updateBR(dt) {
         }
         if (weg) { scene.remove(k.mesh); brKogels.splice(i, 1); }
     }
+    // 📦 loot-kisten openen: loop ertegenaan
+    lootKisten.forEach(k => {
+        if (k.open) return;
+        k.mesh.children[0].rotation.x = Math.sin(performance.now() / 400 + k.fase) * 0.05;   // het deksel wiebelt een beetje
+        if (!dood && Math.hypot(k.mesh.position.x - camera.position.x, k.mesh.position.z - camera.position.z) < 1.8) openKist(k);
+    });
     // 🎁 loot in de cirkel
     br.lootTimer -= dt;
     if (br.lootTimer <= 0) { br.lootTimer = 8; const a = Math.random() * Math.PI * 2, r = Math.random() * Math.max(1, br.straal - 2); maakPowerUp(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r)); }
@@ -225,3 +237,80 @@ function brEindScherm(gewonnenBR) {
     }, gewonnenBR ? 900 : (typeof killcam !== 'undefined' && killcam ? 3200 : 700));
 }
 document.getElementById('brKnop').addEventListener('click', e => { e.stopPropagation(); brMatchmaking(); });
+
+// =====================================================================
+// 🗺️ DE GROTE BATTLE ROYALE-MAP: 3x zo breed, met bouwsels en loot-kisten
+// =====================================================================
+const lootKisten = [];
+function maakGroteMap() {
+    half = ARENA_GROOTTE / 2 * BR_MAP_KEER;
+    arenaGroep.scale.set(BR_MAP_KEER, 1, BR_MAP_KEER);   // vloer, muren en pilaren: 3x zo breed
+    zetArena(arena);                                     // de versiering opnieuw neerzetten (nu verder weg)
+    scene.fog.density *= 0.45;                           // minder mist, anders zie je niks op een grote map
+    Object.assign(zon.shadow.camera, { left: -half, right: half, top: half, bottom: -half, far: 140 });
+    zon.shadow.camera.updateProjectionMatrix();
+    brWapens = new Set(['kanon']);
+    actiefWapen = 'kanon';
+    // 🏗️ bouwsels van blokken (je kunt erachter schuilen, ze gaan niet kapot)
+    const blok = (x, z, hoog = 2) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(2, hoog, 2), muurMat);
+        m.position.set(x, hoog / 2, z); m.castShadow = true; m.receiveShadow = true;
+        const rand = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.08, 2.04), neon(ARENAS[arena].raster)); rand.position.y = hoog / 2 - 0.3; m.add(rand);   // een dun lichtrandje rondom (net onder de bovenkant)
+        m.userData = { vast: true, hp: 9999 };
+        scene.add(m); kisten.push(m);
+    };
+    const VORMEN = {
+        muur:  [[0, 0], [2, 0], [4, 0], [6, 0]],
+        L:     [[0, 0], [2, 0], [4, 0], [0, 2], [0, 4]],
+        huis:  [[0, 0], [2, 0], [4, 0], [0, 2], [4, 2], [0, 4], [4, 4]],   // een huisje met een open kant
+        kruis: [[2, 0], [0, 2], [2, 2], [4, 2], [2, 4]],
+        toren: [[0, 0, 6]]
+    };
+    const namen = Object.keys(VORMEN), plekken = [];
+    for (let i = 0, poging = 0; i < BR_STRUCTUREN && poging < 400; poging++) {
+        const x = (Math.random() - 0.5) * (half * 2 - 14), z = (Math.random() - 0.5) * (half * 2 - 14);
+        if (Math.hypot(x, z) < 7 || plekken.some(([px, pz]) => Math.hypot(px - x, pz - z) < 11)) continue;   // niet in het midden, niet te dicht op elkaar
+        plekken.push([x, z]);
+        const vorm = VORMEN[namen[i % namen.length]], draai = Math.random() < 0.5;
+        vorm.forEach(([dx, dz, hoog]) => blok(x + (draai ? dz : dx), z + (draai ? dx : dz), hoog || 2));
+        i++;
+    }
+    // 📦 loot-kisten, verspreid (vaak bij een bouwsel)
+    for (let i = 0; i < BR_KISTEN; i++) {
+        let x, z;
+        if (i < plekken.length && Math.random() < 0.7) { x = plekken[i][0] + 3; z = plekken[i][1] - 2.5; }
+        else { x = (Math.random() - 0.5) * (half * 2 - 10); z = (Math.random() - 0.5) * (half * 2 - 10); }
+        maakLootKist(x, z);
+    }
+}
+function maakLootKist(x, z) {
+    const goud = new THREE.MeshStandardMaterial({ color: '#f59e0b', metalness: 0.8, roughness: 0.3, emissive: '#78350f' });
+    const kist = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.7, 0.8), goud);
+    const deksel = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.25, 0.85), goud); deksel.position.y = 0.45; kist.add(deksel);
+    const slot = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.25, 0.05), neon('#fde047')); slot.position.set(0, 0.25, 0.42); kist.add(slot);
+    kist.position.set(x, 0.35, z);
+    kist.castShadow = true;
+    scene.add(kist);
+    lootKisten.push({ mesh: kist, open: false, fase: Math.random() * 6 });
+}
+/** 📦 een kist openen: eerst wapens die je nog niet hebt, anders power-ups en health */
+function openKist(k) {
+    k.open = true;
+    const plek = k.mesh.position.clone();
+    k.mesh.children[0].rotation.x = -1.2;   // deksel open!
+    k.mesh.children[0].position.set(0, 0.6, -0.3);
+    vonken(plek.clone().add(new THREE.Vector3(0, 0.8, 0)), '#fde047', 20, 5);
+    geluid('powerup');
+    const nogNiet = WAPEN_VOLGORDE.filter(id => !brWapens.has(id));
+    if (nogNiet.length && Math.random() < 0.75) {
+        const id = nogNiet[Math.floor(Math.random() * nogNiet.length)];
+        brWapens.add(id);
+        tekenWapenBalk();
+        toonPopup(`📦 NEW WEAPON: ${WAPENS[id].icoon} ${WAPENS[id].naam}! (press ${WAPEN_VOLGORDE.indexOf(id) + 1})`, '#fde047');
+    } else {
+        maakPowerUp(plek.clone().add(new THREE.Vector3(1, 0, 0)));
+        leven = Math.min(maxLeven(), leven + 25); toonLeven();
+        toonPopup('📦 +25 HEALTH + POWER-UP!', '#4ade80');
+    }
+    setTimeout(() => scene.remove(k.mesh), 4000);
+}

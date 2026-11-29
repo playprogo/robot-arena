@@ -137,6 +137,7 @@
     body.br #tijd { display: none !important; }
     body.br #killFeed { top: 18px; right: 18px; }
     body.touch.br #killFeed { top: 8px; right: 110px; font-size: 11px; }
+    .wapenSlot.opslot { opacity: 0.3; filter: grayscale(1); }
     /* 📻 radio: personages praten tijdens het spelen */
     #radioVak { position: fixed; left: 18px; bottom: 150px; display: flex; gap: 10px; align-items: center; max-width: min(430px, 70vw); padding: 10px 14px; border-radius: 14px;
                 background: rgba(2, 6, 23, 0.88); border: 1px solid #334155; z-index: 5; pointer-events: none; font-family: 'Rajdhani', sans-serif; animation: radioIn 0.25s ease-out; }
@@ -844,7 +845,9 @@ scene.add(zon);
 // =====================================================================
 // 🏟️ DE ARENA
 // =====================================================================
-const half = ARENA_GROOTTE / 2;
+let half = ARENA_GROOTTE / 2;   // (let: in Battle Royale wordt de arena groter)
+const arenaGroep = new THREE.Group();   // vloer, muren en pilaren samen, zodat we ze in één keer groter kunnen maken
+scene.add(arenaGroep);
 const neon = kleur => new THREE.MeshBasicMaterial({ color: kleur });   // "Basic" = trekt zich niks aan van licht, dus gloeit
 
 // vloer: donker metaal met gloeiende lijnen
@@ -852,18 +855,18 @@ const vloer = new THREE.Mesh(new THREE.PlaneGeometry(ARENA_GROOTTE, ARENA_GROOTT
     new THREE.MeshStandardMaterial({ color: '#0b1324', metalness: 0.7, roughness: 0.45 }));
 vloer.rotation.x = -Math.PI / 2;
 vloer.receiveShadow = true;
-scene.add(vloer);
+arenaGroep.add(vloer);
 const fijnRaster = new THREE.GridHelper(ARENA_GROOTTE, ARENA_GROOTTE * 2, '#0e3a4a', '#0e3a4a');
 fijnRaster.position.y = 0.005;
-scene.add(fijnRaster);
+arenaGroep.add(fijnRaster);
 const grofRaster = new THREE.GridHelper(ARENA_GROOTTE, ARENA_GROOTTE / 5, '#22d3ee', '#22d3ee');
 grofRaster.position.y = 0.01;
 grofRaster.material.transparent = true; grofRaster.material.opacity = 0.55;
-scene.add(grofRaster);
+arenaGroep.add(grofRaster);
 // een gloeiende cirkel in het midden
 const middenRing = new THREE.Mesh(new THREE.RingGeometry(3.6, 3.8, 64), new THREE.MeshBasicMaterial({ color: '#a78bfa', transparent: true, opacity: 0.7 }));
 middenRing.rotation.x = -Math.PI / 2; middenRing.position.y = 0.02;
-scene.add(middenRing);
+arenaGroep.add(middenRing);
 
 // muren met lichtstrips
 const muurMat = new THREE.MeshStandardMaterial({ color: '#111827', metalness: 0.6, roughness: 0.5 });
@@ -871,12 +874,12 @@ const muurMat = new THREE.MeshStandardMaterial({ color: '#111827', metalness: 0.
     const muur = new THREE.Mesh(new THREE.BoxGeometry(w, 4, d), muurMat);
     muur.position.set(x, 2, z);
     muur.receiveShadow = true;
-    scene.add(muur);
+    arenaGroep.add(muur);
     const binnen = new THREE.Vector3(-Math.sign(x) * 0.52, 0, -Math.sign(z) * 0.52);   // net voor de muur, aan de binnenkant
     [[3.9, i % 2 ? '#f472b6' : '#22d3ee', 0.12], [0.35, '#22d3ee', 0.06]].forEach(([y, kleur, dik]) => {
         const strip = new THREE.Mesh(new THREE.BoxGeometry(w === 1 ? 0.06 : w - 1, dik, d === 1 ? 0.06 : d - 1), neon(kleur));
         strip.position.set(x + binnen.x, y, z + binnen.z);
-        scene.add(strip);
+        arenaGroep.add(strip);
     });
 });
 // pilaren in de hoeken, met een gekleurd licht
@@ -884,15 +887,15 @@ const muurMat = new THREE.MeshStandardMaterial({ color: '#111827', metalness: 0.
     const x = sx * (half - 1.2), z = sz * (half - 1.2);
     const pilaar = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, 7, 8), muurMat);
     pilaar.position.set(x, 3.5, z); pilaar.castShadow = true;
-    scene.add(pilaar);
+    arenaGroep.add(pilaar);
     for (let y = 1; y < 7; y += 1.6) {
         const ring = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.05, 6, 24), neon(kleur));
         ring.rotation.x = Math.PI / 2; ring.position.set(x, y, z);
-        scene.add(ring);
+        arenaGroep.add(ring);
     }
     const lamp = new THREE.PointLight(kleur, 1.4, 18);
     lamp.position.set(x - sx * 1.5, 5, z - sz * 1.5);
-    scene.add(lamp);
+    arenaGroep.add(lamp);
 });
 
 // containers om achter te schuilen (de hoofdblokken staan in "kisten" voor botsen en raken)
@@ -1187,7 +1190,7 @@ function updateArena(dt, tijd) {
 
 /** 📦 een kist raken: minder HP, en bij 0... BOEM! (in versus blijven kisten heel) */
 function raakKist(kist, schade) {
-    if (versus || !kisten.includes(kist)) return;
+    if (versus || !kisten.includes(kist) || kist.userData.vast) return;   // (vaste muren van de Battle Royale-map gaan niet kapot)
     kist.userData.hp -= schade;
     const rest = Math.max(0, kist.userData.hp / KIST_LEVENS);
     kist.userData.streep.material.color.set(rest < 0.35 ? '#ef4444' : rest < 0.7 ? '#facc15' : kist.userData.kleur);   // de streep wordt geel en dan rood
@@ -2132,6 +2135,7 @@ function schieten() {
 /** 🔫 wapen kiezen (1-4) */
 function kiesWapen(id) {
     if (!WAPENS[id] || actiefWapen === id) return;
+    if (modus === 'br' && typeof brWapens !== 'undefined' && !brWapens.has(id)) { toonPopup(`🔒 ${WAPENS[id].naam}: find it in a 📦 loot chest!`, '#fde047'); return; }
     actiefWapen = id;
     wapenWarm = 0; zoomt = false;
     armen.forEach(a => { a.arm.scale.set(id === 'shotgun' ? 1.25 : 1, id === 'minigun' ? 1.15 : 1, id === 'sniper' ? 1.45 : id === 'shotgun' ? 0.85 : 1); });
@@ -2141,7 +2145,7 @@ function kiesWapen(id) {
 }
 function tekenWapenBalk() {
     const balk = document.getElementById('wapenBalk');
-    balk.innerHTML = WAPEN_VOLGORDE.map((id, i) => `<div class="wapenSlot ${actiefWapen === id ? 'aan' : ''}" data-wapen="${id}"><b>${i + 1}</b><span>${WAPENS[id].icoon}</span>${WAPENS[id].naam}</div>`).join('');
+    balk.innerHTML = WAPEN_VOLGORDE.map((id, i) => `<div class="wapenSlot ${actiefWapen === id ? 'aan' : ''} ${modus === 'br' && typeof brWapens !== 'undefined' && !brWapens.has(id) ? 'opslot' : ''}" data-wapen="${id}"><b>${i + 1}</b><span>${WAPENS[id].icoon}</span>${WAPENS[id].naam}</div>`).join('');
     balk.querySelectorAll('[data-wapen]').forEach(slot => {
         const kies = e => { e.preventDefault(); e.stopPropagation(); kiesWapen(slot.dataset.wapen); };
         slot.addEventListener('mousedown', kies); slot.addEventListener('touchstart', kies);
