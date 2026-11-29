@@ -124,6 +124,19 @@
     #missieVak { position: fixed; left: 50%; top: 96px; transform: translateX(-50%); font-family: 'Orbitron'; font-size: 13px; letter-spacing: 2px; padding: 7px 16px; border-radius: 10px;
                  background: rgba(15, 23, 42, 0.8); border: 1px solid #fde047; color: #fef9c3; z-index: 4; pointer-events: none; text-align: center; max-width: 90vw; }
     body.touch #missieVak { top: 90px; font-size: 10px; padding: 4px 10px; }
+    /* 👑 battle royale */
+    #brInfo { position: fixed; left: 50%; top: 96px; transform: translateX(-50%); font-family: 'Orbitron'; font-size: 13px; letter-spacing: 2px; padding: 7px 16px; border-radius: 10px;
+              background: rgba(15, 23, 42, 0.8); border: 1px solid #a855f7; color: #e9d5ff; z-index: 4; pointer-events: none; }
+    body.touch #brInfo { top: 90px; font-size: 10px; padding: 4px 10px; }
+    #brVak { position: fixed; inset: 0; z-index: 65; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center;
+             background: rgba(2, 6, 23, 0.93); font-family: 'Rajdhani', sans-serif; color: #e2e8f0; font-size: 17px; padding: 16px; }
+    #brVak.verborgen { display: none; }
+    #brVak h2 { font-family: 'Orbitron'; letter-spacing: 6px; color: #c084fc; margin: 0; }
+    #brZoek { font-family: 'Orbitron'; letter-spacing: 4px; font-size: 22px; }
+    .brMatch { font-family: 'Orbitron'; font-size: 20px; letter-spacing: 3px; color: #fde047; }
+    body.br #tijd { display: none !important; }
+    body.br #killFeed { top: 18px; right: 18px; }
+    body.touch.br #killFeed { top: 8px; right: 110px; font-size: 11px; }
     /* 📻 radio: personages praten tijdens het spelen */
     #radioVak { position: fixed; left: 18px; bottom: 150px; display: flex; gap: 10px; align-items: center; max-width: min(430px, 70vw); padding: 10px 14px; border-radius: 14px;
                 background: rgba(2, 6, 23, 0.88); border: 1px solid #334155; z-index: 5; pointer-events: none; font-family: 'Rajdhani', sans-serif; animation: radioIn 0.25s ease-out; }
@@ -472,6 +485,8 @@
 <div id="killcamBalk" class="verborgen"></div>
 <div id="gesprekVak" class="verborgen"></div>
 <div id="missieVak" class="verborgen"></div>
+<div id="brInfo" class="verborgen"></div>
+<div id="brVak" class="verborgen"></div>
 <div id="radioVak" class="verborgen"></div>
 <div id="balkBoven" class="filmBalk"></div><div id="balkOnder" class="filmBalk"></div>
 <!-- 🛡️ admin-paneel (geheim: 5 keer op de titel klikken) -->
@@ -494,6 +509,7 @@
                 <button class="menuKnop" id="dailyKnop">📅 DAILY</button>
                 <button class="menuKnop" id="trainingKnop">🎯 TRAINING</button>
                 <button class="menuKnop" data-tab="story">📖 STORY</button>
+                <button class="menuKnop" id="brKnop">👑 BATTLE ROYALE</button>
             </div>
             <div id="dailyInfo"></div>
             <div id="keuzes">
@@ -1506,7 +1522,7 @@ const willekeurig = lijst => lijst[Math.floor(Math.random() * lijst.length)];
 
 /** Bob vliegt mee en schiet (wordt elke frame aangeroepen). */
 function updateBob(dt, tijd) {
-    if (!bobAan || versus) return;   // in versus doet Bob niet mee
+    if (!bobAan || versus || modus === 'br') return;   // in versus en battle royale doet Bob niet mee
     // 1. waar zweeft Bob?
     if (!derdePersoon) {
         // 👀 FIRST PERSON: rechtsboven in je beeld (een vaste plek vóór de camera, die met je meedraait)
@@ -2175,6 +2191,7 @@ function raakRobot(robot, schade = 1) {
 }
 
 function ontplof(robot) {
+    if (typeof brBotWeg === 'function') brBotWeg(robot);   // 👑
     if (typeof missieKill === 'function') missieKill(robot);   // 📖
     if (modus === 'training' && robot.userData.soort.oefen) {   // 🎯 een oefenpop komt na 1,5 seconde terug op dezelfde plek
         const naam = Object.keys(ROBOT_SOORTEN).find(k => ROBOT_SOORTEN[k] === robot.userData.soort), x = robot.position.x, z = robot.position.z;
@@ -2217,13 +2234,14 @@ function ontplof(robot) {
     const soort = robot.userData.soort;
     combo = comboTijd > 0 ? Math.min(5, combo + 1) : 1;
     comboTijd = 3;
-    if (typeof prestatieKill === 'function') prestatieKill(soort, combo);   // 🏆
+    const doorJou = !(robot.userData.brDoder && robot.userData.brDoder !== 'jij');   // 👑 in battle royale: alleen JOUW kills tellen
+    if (typeof prestatieKill === 'function' && doorJou) prestatieKill(soort, combo);   // 🏆
     if (typeof killEffect === 'function') killEffect(robot.position.clone().add(new THREE.Vector3(0, 1.3 * soort.schaal, 0)), soort.kleur);   // 🎨 kill-effect uit de shop
     const punten = (soort.punten || 100) * combo;
     if (robot.userData.goud) { if (typeof verdien === 'function') verdien(50, 20); setTimeout(() => toonPopup('💰 GOLDEN ROBOT! +50 ⚙️', '#fde047'), 200); vonken(robot.position.clone().add(new THREE.Vector3(0, 1.3, 0)), '#fde047', 30, 8); }
     if (modus === 'admin' && typeof adminLaad === 'function') adminLaad();   // ⚡ admin strike opladen
     score += punten;
-    if (typeof verdien === 'function') verdien(Math.round((soort.punten || 100) / 10), 10);   // ⚙️ bolts + pass-XP
+    if (typeof verdien === 'function' && doorJou) verdien(Math.round((soort.punten || 100) / 10), 10);   // ⚙️ bolts + pass-XP
     verslagen++;
     toonPopup(`+${punten}${combo > 1 ? ` x${combo}` : ''}`);
     // 🎁 power-up laten vallen (de baas laat er altijd 3 vallen)
@@ -2396,7 +2414,8 @@ function gameOver() {
     // ☠️ KILLCAM: de robot die jou raakte (of anders de dichtstbijzijnde)
     let doder = laatsteBron && vijanden.includes(laatsteBron) ? laatsteBron : null;
     if (!doder) vijanden.forEach(v => { if (!doder || v.position.distanceTo(camera.position) < doder.position.distanceTo(camera.position)) doder = v; });
-    if (doder && typeof startKillcam === 'function') startKillcam(doder, doder.userData.soort.naam.toUpperCase());
+    if (doder && typeof startKillcam === 'function') startKillcam(doder, (doder.userData.brNaam || doder.userData.soort.naam).toUpperCase());
+    if (modus === 'br' && typeof brEindScherm === 'function') { brEindScherm(false); return; }   // 👑 battle royale: je plek laten zien
     const nieuwRecord = bewaarBeste();
     if (modus === 'endless') { try { if (golf > (Number(localStorage.getItem('robotarena_endless')) || 0)) localStorage.setItem('robotarena_endless', String(golf)); } catch (e) { /* */ } }
     const sec = Math.floor((performance.now() - startTijd) / 1000);
@@ -2772,6 +2791,8 @@ function robotDenkt(robot, dt) {
         else beweeg = { x: -naarJou.z * u.kant * 0.7, z: naarJou.x * u.kant * 0.7 };   // zijwaarts = 90 graden gedraaid
         if (Math.random() < dt * 0.3) u.kant *= -1;   // soms de andere kant op
         if (u.herlaad <= 0 && afstand < 24 && kanZien(robot)) { u.herlaad = s.herlaad * (0.8 + Math.random() * 0.4); vijandSchiet(robot); }
+    } else if (s.aanval === 'br') {   // 👑 battle royale-bot: vecht tegen iedereen
+        beweeg = brDenkt(robot, dt);
     } else if (s.aanval === 'spawner') {   // 🏭 generator: staat stil en maakt af en toe een nieuwe robot
         if (u.herlaad <= 0) { u.herlaad = s.herlaad; spawnRobot(Math.random() < 0.5 ? 'scout' : 'rusher', robot.position.x + 1.5, robot.position.z + 1.5); updateInfo(); }
         return;
@@ -3050,7 +3071,7 @@ function updateInfo() {
     document.getElementById('bolletjes').innerHTML = Array.from({ length: Math.max(golfTotaal, over) }, (_, i) => `<span class="${i < over ? '' : 'weg'}"></span>`).join('');
     const golfVak = document.getElementById('golfGetal');
     if (golfVak) golfVak.textContent = `${golf}/${maxGolven() === Infinity ? '∞' : maxGolven()}`;
-    if (over === 0 && gestart && !gewonnen && (!dood || coop) && golfPauze <= 0 && !versus && !coopGast() && modus !== 'training' && modus !== 'story') golfKlaar();
+    if (over === 0 && gestart && !gewonnen && (!dood || coop) && golfPauze <= 0 && !versus && !coopGast() && modus !== 'training' && modus !== 'story' && modus !== 'br') golfKlaar();
 }
 
 function bewaarBeste() {
@@ -3261,6 +3282,7 @@ function gameLoop() {
     if (typeof updateMuziek === 'function') updateMuziek();             // 🎵
     if (typeof updateNovaMech === 'function') updateNovaMech(dt, tijd);   // 🦾 Nova vecht mee in de story
     if (typeof updateMissie === 'function') updateMissie(dt);            // 📖 de opdrachten van de story
+    if (typeof updateBR === 'function') updateBR(dt);                    // 👑 battle royale
     if (typeof updateVersus === 'function') updateVersus(dt);
     // (armen zichtbaar of niet: zie bij de sniper-zoom hieronder)
 
@@ -3552,5 +3574,6 @@ addEventListener('resize', () => {
 <script src="cloud.js"></script>
 <script src="extra.js"></script>
 <script src="verhaal.js"></script>
+<script src="br.js"></script>
 </body>
 </html>
