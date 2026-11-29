@@ -251,7 +251,7 @@ function updateDans(dt) {
     if (mijnDans.t > DANS_DUUR || dood || (beweegt && mijnDans.t > 0.3)) stopDans();
 }
 addEventListener('keydown', e => {
-    const nr = ['Digit9', 'Digit0', 'Minus', 'Equal'].indexOf(e.code);   // (1-8 zijn wapens)
+    const nr = ['Minus', 'Equal'].indexOf(e.code);   // (1-0 zijn wapens; alle dansjes: houd J ingedrukt voor het dans-wiel)
     if (nr >= 0 && spelBezig) emote(nr);
 });
 /** een emoji als plaatje boven een robot (voor emotes van andere spelers) */
