@@ -28,7 +28,7 @@ const getal = sleutel => { try { return Number(localStorage.getItem(sleutel)) ||
 
 /** Alles wat we bewaren. */
 function cloudGegevens() {
-    return { shop: opslag, beste: getal('robotarena_beste'), endless: getal('robotarena_endless'), prestaties: typeof prestaties !== 'undefined' ? prestaties : null };
+    return { shop: opslag, beste: getal('robotarena_beste'), endless: getal('robotarena_endless'), prestaties: typeof prestaties !== 'undefined' ? prestaties : null, verhaal: typeof verhaalVrij !== 'undefined' ? verhaalVrij : 0 };
 }
 
 /**
@@ -66,6 +66,10 @@ function cloudSamen(cloud) {
         Object.keys(cp.tel || {}).forEach(t => { prestaties.tel[t] = Math.max(prestaties.tel[t] || 0, Number(cp.tel[t]) || 0); });
         if (Array.isArray(cp.arenas)) prestaties.arenas = [...new Set([...prestaties.arenas, ...cp.arenas.filter(a => ARENAS[a])])];
         bewaarPrestaties();
+    }
+    if (typeof verhaalVrij !== 'undefined' && (Number(cloud.verhaal) || 0) > verhaalVrij) {   // 📖 de meeste hoofdstukken
+        verhaalVrij = Math.min(HOOFDSTUKKEN.length, Number(cloud.verhaal));
+        try { localStorage.setItem('robotarena_verhaal', String(verhaalVrij)); } catch (e) { /* */ }
     }
     try {
         if ((Number(cloud.beste) || 0) > getal('robotarena_beste')) { localStorage.setItem('robotarena_beste', String(cloud.beste)); beste = Number(cloud.beste); }

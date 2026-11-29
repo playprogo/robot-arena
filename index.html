@@ -112,6 +112,16 @@
     #trainingInfo { position: fixed; left: 50%; top: 96px; transform: translateX(-50%); font-family: 'Orbitron'; font-size: 13px; letter-spacing: 2px; padding: 6px 14px;
                     border-radius: 10px; background: rgba(15, 23, 42, 0.75); border: 1px solid #f59e0b; color: #fde68a; z-index: 4; pointer-events: none; text-align: center; }
     body.touch #trainingInfo { top: 96px; font-size: 11px; }
+    /* 📖 story: het gespreksvenster */
+    #gesprekVak { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); width: min(720px, 92vw); display: flex; gap: 16px; align-items: center; z-index: 70;
+                  padding: 16px 20px; border-radius: 16px; background: rgba(2, 6, 23, 0.94); border: 1px solid #334155; cursor: pointer; font-family: 'Rajdhani', sans-serif; }
+    #gesprekVak.verborgen { display: none; }
+    .gesprekIcoon { font-size: 44px; width: 70px; height: 70px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 2px solid; background: #0f172a; }
+    .gesprekTekst b { font-family: 'Orbitron'; letter-spacing: 3px; font-size: 14px; }
+    .gesprekTekst div { font-size: 21px; color: #f1f5f9; margin: 4px 0; }
+    .gesprekTekst span { font-family: 'Orbitron'; font-size: 10px; letter-spacing: 2px; color: #64748b; }
+    .kaartje.hoofdstuk { cursor: pointer; }
+    .kaartje.hoofdstuk:hover:not(.opslot) { border-color: #22d3ee; }
     /* 🛡️ admin-paneel */
     #adminVak { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
                 background: rgba(2, 6, 23, 0.92); font-family: 'Rajdhani', sans-serif; color: #e2e8f0; text-align: center; padding: 16px; }
@@ -440,6 +450,7 @@
 </div>
 
 <div id="killcamBalk" class="verborgen"></div>
+<div id="gesprekVak" class="verborgen"></div>
 <!-- 🛡️ admin-paneel (geheim: 5 keer op de titel klikken) -->
 <div id="adminVak" class="verborgen"></div>
 
@@ -459,6 +470,7 @@
                 <button class="menuKnop" id="endlessKnop">♾️ ENDLESS</button>
                 <button class="menuKnop" id="dailyKnop">📅 DAILY</button>
                 <button class="menuKnop" id="trainingKnop">🎯 TRAINING</button>
+                <button class="menuKnop" data-tab="story">📖 STORY</button>
             </div>
             <div id="dailyInfo"></div>
             <div id="keuzes">
@@ -478,6 +490,14 @@
             <button class="tegel" data-tab="attacks"><span>💥</span>ATTACKS</button>
             <button class="tegel breed" data-tab="awards"><span>🏆</span>ACHIEVEMENTS</button>
         </div>
+    </div>
+
+    <!-- 📖 tabblad: story mode -->
+    <div class="tab verborgen" id="tab-story">
+        <h2>📖 STORY MODE</h2>
+        <div id="verhaalTeller" style="font-family:Orbitron;letter-spacing:3px;color:#fde047;margin-bottom:8px"></div>
+        <div class="paneel tabInhoud"><div class="kaartjes" id="verhaalKaartjes"></div></div>
+        <button class="terug" data-tab="menu">◀ BACK</button>
     </div>
 
     <!-- 🎯 tabblad: training (dit zie je als je pauzeert in de Training Grounds) -->
@@ -739,8 +759,8 @@ const regelVanVandaag = () => DAGELIJKSE_REGELS[vandaagNr() % DAGELIJKSE_REGELS.
 const dagRegel = id => modus === 'daily' && regelVanVandaag().id === id;
 const maxLeven = () => dagRegel('glas') ? 30 : SPELER_LEVENS;   // 📅 GLASS CANNON: maar 30 leven
 /** Hoeveel waves deze modus heeft. */
-function maxGolven() { return modus === 'endless' || modus === 'admin' ? Infinity : modus === 'daily' ? 5 : AANTAL_GOLVEN; }
-function isBaasGolf(n) { return modus === 'admin' ? n % 3 === 0 : modus === 'endless' ? n % 5 === 0 : modus === 'daily' ? n === 5 : BAAS_GOLVEN.includes(n); }
+function maxGolven() { if (modus === 'story') return H().golven; return modus === 'endless' || modus === 'admin' ? Infinity : modus === 'daily' ? 5 : AANTAL_GOLVEN; }
+function isBaasGolf(n) { if (modus === 'story') return !!H().baas && n === H().golven; return modus === 'admin' ? n % 3 === 0 : modus === 'endless' ? n % 5 === 0 : modus === 'daily' ? n === 5 : BAAS_GOLVEN.includes(n); }
 let actiefWapen = 'kanon', wapenWarm = 0, zoomt = false;
 let brandstof = JET_BRANDSTOF, jetAan = false, touchSpring = false;
 let grijp = null;   // { punt, tijd, touw } als de grijphaak bezig is
@@ -1505,7 +1525,7 @@ function updateBob(dt, tijd) {
     }
     // 4. af en toe zomaar iets zeggen
     bobVolgendePraat -= dt;
-    if (bobVolgendePraat <= 0) { bobVolgendePraat = 18 + Math.random() * 15; if (spelBezig) bobZegt(willekeurig(BOB_ZINNEN.zomaar)); }
+    if (bobVolgendePraat <= 0) { bobVolgendePraat = 18 + Math.random() * 15; if (spelBezig) bobZegt(willekeurig(BOB_ZINNEN.zomaar.filter(z => modus !== 'story' || !z.includes('Bob Towers')))); }
     // 5. het tekstwolkje volgt Bob op het scherm
     bobPraatTijd -= dt;
     const wolk = document.getElementById('bobPraat');
@@ -1528,19 +1548,21 @@ try { beste = Number(localStorage.getItem('robotarena_beste')) || 0; } catch (e)
 /** Welke robots komen er in wave n? Hoe hoger de wave, hoe meer en hoe sterker. */
 function golfSamenstelling(n) {
     const lijst = robotGolf(n);
-    if (arena !== 'kasteel' || versus) return lijst;
+    if (arena !== 'kasteel' || versus || modus === 'story') return lijst;   // 📖 in story: geen blobs (het fort van Evil Bob)
     // 🏰 Kingdom-arena: scouts en rushers worden blobs, en soms een Big Blob
     return lijst.map(soort => soort === 'scout' || soort === 'rusher' ? 'blob' : soort === 'tank' && Math.random() < 0.6 ? 'grotblob' : soort);
 }
 const BAAS_ROTATIE = ['spin', 'draak', 'baas', 'evilbob'];   // endless: elke 5 waves de volgende baas uit dit rijtje
 let golf5Baas = Math.random() < 0.5 ? 'spin' : 'draak';      // campaign wave 5: de spin OF de draak (elke keer anders)
 function welkeBaas(n) {
+    if (modus === 'story') return H().baas;
     if (modus === 'endless') return BAAS_ROTATIE[(n / 5 - 1) % BAAS_ROTATIE.length];
     if (modus === 'admin') return n % 9 === 0 ? 'overlord' : BAAS_ROTATIE[(n / 3 - 1) % BAAS_ROTATIE.length];   // 👑 elke 9 waves: de Admin Overlord
     if (modus === 'daily') return BAAS_ROTATIE[vandaagNr() % BAAS_ROTATIE.length];
     return n >= 10 ? 'evilbob' : golf5Baas;   // wave 10 = de eindbaas: EVIL BOB 😈
 }
 function robotGolf(n) {
+    if (modus === 'story') return verhaalGolf(n);   // 📖 story: de robots van dit hoofdstuk
     if (isBaasGolf(n)) return n >= maxGolven() || n >= 10 ? [welkeBaas(n), 'tank', 'drone', 'rusher', 'rusher'] : [welkeBaas(n), 'rusher', 'rusher'];
     const soorten = ['scout', 'schutter'];
     if (n >= 2) soorten.push('rusher');
@@ -1574,6 +1596,7 @@ function verPortaal() {
 
 function startGolf(n, direct = false) {
     golf = n;
+    if (modus === 'story' && !direct && typeof verhaalGolfStart === 'function') verhaalGolfStart(n);   // 📖 gesprekjes tijdens het spelen
     if (modus === 'admin' && n > 1 && typeof adminKrat === 'function') setTimeout(adminKrat, 2500);   // 📦 supply drop
     spawnRij = golfSamenstelling(n);
     golfTotaal = spawnRij.length;
@@ -1833,7 +1856,7 @@ zetBob(bobAan);
 document.getElementById('dailyInfo').textContent = `📅 Today: ${regelVanVandaag().naam} — ${regelVanVandaag().uitleg}`;
 // 🗂️ TABBLADEN: één tab tegelijk zichtbaar (het menu is ook een "tab")
 function toonTab(naam) {
-    ['menu', 'shop', 'online', 'settings', 'controls', 'enemies', 'attacks', 'awards', 'training'].forEach(t => document.getElementById('tab-' + t).classList.toggle('verborgen', t !== naam));
+    ['menu', 'shop', 'online', 'settings', 'controls', 'enemies', 'attacks', 'awards', 'training', 'story'].forEach(t => document.getElementById('tab-' + t).classList.toggle('verborgen', t !== naam));
 }
 document.querySelectorAll('[data-tab]').forEach(knop => knop.addEventListener('click', e => { e.stopPropagation(); toonTab(knop.dataset.tab); geluid('raak'); }));
 // 🤖 de vijand-kaartjes maken we uit de lijst ROBOT_SOORTEN (zo kloppen ze altijd met het spel!)
@@ -1861,8 +1884,8 @@ function begin() {   // het spel begint: de camera gaat naar jouw plek
     if (modus === 'daily') setTimeout(() => toonBanner(`📅 ${regelVanVandaag().naam}`, regelVanVandaag().uitleg), 4500);
     if (modus === 'endless') setTimeout(() => toonBanner('♾️ ENDLESS', 'HOW FAR CAN YOU GO?'), 4500);
     if (modus === 'admin') setTimeout(() => toonBanner('📡 ADMIN WORLD', 'A BOSS EVERY 3 WAVES • DOUBLE BOLTS • WAVE 10 = ADMIN SKIN'), 4500);
-    if (!versus && arena === 'kasteel') setTimeout(() => bobZegt('My old home! The blobs followed me here! 🏰', true), 6000);
-    if (!versus && arena !== 'neon') setTimeout(() => toonPopup(`${ARENAS[arena].icoon} ${ARENAS[arena].naam} • ${ARENAS[arena].tip}`, ARENAS[arena].raster), 3300);
+    if (!versus && arena === 'kasteel' && modus !== 'story') setTimeout(() => bobZegt('My old home! The blobs followed me here! 🏰', true), 6000);
+    if (!versus && arena !== 'neon' && modus !== 'story') setTimeout(() => toonPopup(`${ARENAS[arena].icoon} ${ARENAS[arena].naam} • ${ARENAS[arena].tip}`, ARENAS[arena].raster), 3300);
     updateInfo();
     if (!versus && !coop && modus !== 'training') setTimeout(() => { toonBanner(`WAVE 1`, 'GET READY'); bobZegt('Hi friend! Bob here. Let\'s smash some robots! 🤖💚', true); }, 1800);
     opstarten();
@@ -3004,6 +3027,7 @@ function winnen() {
         if (typeof verdien === 'function') verdien(modus === 'daily' ? 150 : 500, 400);   // ⚙️ gewonnen!
         if (arena === 'kasteel' && typeof ontgrendelColab === 'function') ontgrendelColab();   // 👑 colab-skin!
         if (typeof prestatieWin === 'function') prestatieWin();   // 🏆
+        if (modus === 'story' && typeof verhaalGewonnen === 'function') verhaalGewonnen();   // 📖
         if (modus === 'daily') {   // 📅 eerste keer vandaag? bonus!
             try {
                 if (localStorage.getItem('robotarena_daily') !== String(vandaagNr())) {
@@ -3018,7 +3042,7 @@ function winnen() {
         const sec = Math.floor((performance.now() - startTijd) / 1000);
         const precisie = schoten ? Math.round((raakSchoten / schoten) * 100) : 100;
         setTimeout(() => {
-            scherm.innerHTML = `<h1>VICTORY</h1><div class="sub">${modus === 'daily' ? `Daily challenge "${regelVanVandaag().naam}" complete!` : `You survived all ${AANTAL_GOLVEN} waves and beat the bosses!`}${nieuwRecord ? ' 🏆 NEW HIGH SCORE!' : ''}</div>
+            scherm.innerHTML = `<h1>VICTORY</h1><div class="sub">${modus === 'story' ? verhaalOverwinningTekst() : modus === 'daily' ? `Daily challenge "${regelVanVandaag().naam}" complete!` : `You survived all ${AANTAL_GOLVEN} waves and beat the bosses!`}${nieuwRecord ? ' 🏆 NEW HIGH SCORE!' : ''}</div>
                 <div class="stats">
                     <div class="stat paneel"><div class="label">SCORE</div><div class="getal">${score}</div></div>
                     <div class="stat paneel"><div class="label">BEST</div><div class="getal">${beste}</div></div>
@@ -3194,6 +3218,7 @@ function gameLoop() {
     if (gestart) updateBob(dt, tijd);
     if (typeof updateController === 'function') updateController(dt);   // 🎮
     if (typeof updateMuziek === 'function') updateMuziek();             // 🎵
+    if (typeof updateNovaMech === 'function') updateNovaMech(dt, tijd);   // 🦾 Nova vecht mee in de story
     if (typeof updateVersus === 'function') updateVersus(dt);
     // (armen zichtbaar of niet: zie bij de sniper-zoom hieronder)
 
@@ -3483,5 +3508,6 @@ addEventListener('resize', () => {
 <script src="shop.js"></script>
 <script src="cloud.js"></script>
 <script src="extra.js"></script>
+<script src="verhaal.js"></script>
 </body>
 </html>
