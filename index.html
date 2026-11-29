@@ -1280,11 +1280,102 @@ function maakArmKanon(kant) {
     const boven = deel(new THREE.CylinderGeometry(0.075, 0.09, 0.5, 10), armDonker, 0.05, -0.2, 0.48); boven.rotation.x = 0.95;
     const kern = deel(new THREE.SphereGeometry(0.03, 10, 10), neon('#0e7490'), 0.095, 0, 0.05);      // energiekern
     const loop = deel(new THREE.CylinderGeometry(0.05, 0.065, 0.36, 14), armDonker, 0, 0.02, -0.42); loop.rotation.x = Math.PI / 2;
-    [-0.5, -0.58].forEach(z => deel(new THREE.TorusGeometry(0.06, 0.008, 6, 16), skinAccent, 0, 0.02, z));
+    const kanonDelen = [loop, ...[-0.5, -0.58].map(z => deel(new THREE.TorusGeometry(0.06, 0.008, 6, 16), skinAccent, 0, 0.02, z))];   // (alleen zichtbaar bij de Dual Cannons)
     const flits = deel(new THREE.SphereGeometry(0.09, 8, 8), neon('#fde047'), 0, 0.02, -0.68); flits.visible = false;
     arm.position.set(0.32 * kant, -0.28, -0.55);
     camera.add(arm);
-    return { arm, kern, flits, kant, terugslag: 0 };
+    const armObj = { arm, kern, flits, kant, terugslag: 0, kanonDelen };
+    armObj.modellen = maakWapenModellen(arm, kant);
+    return armObj;
+}
+
+// =====================================================================
+// 🔫 WAPEN-MODELLEN: elk wapen heeft zijn eigen onderdelen op je arm
+// (de onderarm en elleboog blijven, alleen het stuk vooraan verandert)
+// =====================================================================
+function maakWapenModellen(arm, kant) {
+    const m = {};
+    const groep = id => { const g = new THREE.Group(); g.visible = false; g.scale.setScalar(1.25); g.position.set(0, 0.04, 0.08); arm.add(g); m[id] = g; return g; };   // (iets groter, zodat je het wapen goed ziet)
+    const deel = (g, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const d = new THREE.Mesh(geo, mat); d.position.set(x * kant, y, z); d.rotation.set(rx, ry, rz * kant); g.add(d); return d; };
+    const buis = (g, r1, r2, lengte, mat, x, y, z) => deel(g, new THREE.CylinderGeometry(r1, r2, lengte, 12), mat, x, y, z, Math.PI / 2);
+    const zwart = new THREE.MeshStandardMaterial({ color: '#0f172a', metalness: 0.8, roughness: 0.3 });
+    // 🎯 SNIPER: lange loop + richtkijker
+    let g = groep('sniper');
+    buis(g, 0.032, 0.04, 0.85, armMetaal, 0, 0.02, -0.6);
+    deel(g, new THREE.BoxGeometry(0.075, 0.055, 0.1), armMetaal, 0, 0.02, -1.04);                  // mondingsrem
+    buis(g, 0.045, 0.045, 0.32, zwart, 0, 0.14, -0.18);                                            // richtkijker
+    deel(g, new THREE.CylinderGeometry(0.04, 0.04, 0.01, 16), neon('#f0abfc'), 0, 0.14, -0.345, Math.PI / 2);   // lens
+    [-0.06, -0.3].forEach(z => deel(g, new THREE.BoxGeometry(0.03, 0.06, 0.03), armMetaal, 0, 0.09, z));      // houders
+    // 💥 SHOTGUN: dubbele dikke loop + houten pomp
+    g = groep('shotgun');
+    [-1, 1].forEach(s => { buis(g, 0.048, 0.052, 0.5, armMetaal, s * 0.052, 0.03, -0.48); deel(g, new THREE.TorusGeometry(0.05, 0.01, 6, 14), neon('#fdba74'), s * 0.052, 0.03, -0.73); });
+    deel(g, new THREE.BoxGeometry(0.15, 0.07, 0.22), new THREE.MeshStandardMaterial({ color: '#7c4a1e', roughness: 0.7 }), 0, -0.05, -0.36);   // pomp
+    // 🌀 MINIGUN: 6 lopen in een cirkel (de "rotor" draait)
+    g = groep('minigun');
+    const rotor = new THREE.Group(); rotor.position.set(0, 0.02, -0.45); g.add(rotor);
+    for (let i = 0; i < 6; i++) {
+        const a = i / 6 * Math.PI * 2;
+        const l = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.55, 8), armMetaal);
+        l.rotation.x = Math.PI / 2; l.position.set(Math.cos(a) * 0.06, Math.sin(a) * 0.06, 0); rotor.add(l);
+    }
+    [-0.2, 0.2].forEach(z => { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.015, 6, 18), armMetaal); ring.position.z = z; rotor.add(ring); });
+    m.rotor = rotor;
+    // 🔥 FLAMETHROWER: gastank + brede mond + waakvlammetje
+    g = groep('vlam');
+    deel(g, new THREE.CylinderGeometry(0.065, 0.065, 0.24, 12), new THREE.MeshStandardMaterial({ color: '#b91c1c', metalness: 0.5, roughness: 0.4 }), 0.0, -0.14, 0.02);   // tank
+    deel(g, new THREE.BoxGeometry(0.135, 0.03, 0.135), neon('#fde047'), 0, -0.1, 0.02);                // gele streep
+    buis(g, 0.09, 0.045, 0.32, armMetaal, 0, 0.02, -0.47);                                             // mond (breed vooraan)
+    m.waakvlam = deel(g, new THREE.SphereGeometry(0.025, 8, 8), neon('#38bdf8'), 0, -0.05, -0.64);
+    // 🚀 ROCKET LAUNCHER: dikke buis + raket die eruit steekt
+    g = groep('raketwerper');
+    buis(g, 0.09, 0.09, 0.62, new THREE.MeshStandardMaterial({ color: '#3f6212', metalness: 0.5, roughness: 0.5 }), 0, 0.04, -0.36);
+    deel(g, new THREE.TorusGeometry(0.095, 0.015, 6, 18), armMetaal, 0, 0.04, -0.67);
+    m.raketPunt = deel(g, new THREE.ConeGeometry(0.06, 0.16, 10), new THREE.MeshStandardMaterial({ color: '#f97316', metalness: 0.4 }), 0, 0.04, -0.73, -Math.PI / 2);
+    deel(g, new THREE.BoxGeometry(0.04, 0.07, 0.07), zwart, 0, 0.15, -0.2);                          // vizier
+    // ⚡ RAILGUN: twee rails met paarse energie-ringen
+    g = groep('rail');
+    [-1, 1].forEach(s => deel(g, new THREE.BoxGeometry(0.03, 0.035, 0.78), armMetaal, s * 0.065, 0.02, -0.45));
+    m.railRingen = [-0.25, -0.45, -0.65].map(z => deel(g, new THREE.TorusGeometry(0.07, 0.012, 6, 18), new THREE.MeshBasicMaterial({ color: '#6d28d9' }), 0, 0.02, z));
+    m.railKern = deel(g, new THREE.BoxGeometry(0.03, 0.03, 0.6), new THREE.MeshBasicMaterial({ color: '#4c1d95' }), 0, 0.02, -0.45);
+    // 🪃 SLINGSHOT: Y-vork + elastiek + steentje
+    g = groep('sling');
+    deel(g, new THREE.CylinderGeometry(0.025, 0.03, 0.2, 8), new THREE.MeshStandardMaterial({ color: '#92400e', roughness: 0.8 }), 0, -0.02, -0.38);
+    const tanden = [-1, 1].map(s => deel(g, new THREE.CylinderGeometry(0.018, 0.022, 0.2, 8), new THREE.MeshStandardMaterial({ color: '#92400e', roughness: 0.8 }), s * 0.055, 0.12, -0.42, 0, 0, -s * 0.45));
+    const tip = s => new THREE.Vector3(s * 0.1 * kant, 0.2, -0.42);
+    m.slingSteen = deel(g, new THREE.IcosahedronGeometry(0.035, 0), neon('#a3e635'), 0, 0.2, -0.42);
+    const lijn = new THREE.Line(new THREE.BufferGeometry().setFromPoints([tip(-1), new THREE.Vector3(0, 0.2, -0.42), tip(1)]), new THREE.LineBasicMaterial({ color: '#a3e635' }));
+    g.add(lijn);
+    m.slingLijn = lijn; m.slingTip = tip;
+    // ✨ elk wapen een gloeiende lichtstreep in zijn eigen kleur (zo zie je ze beter in de donkere arena)
+    const streep = { sniper: [-0.2, 0.85, 0.07], shotgun: [-0.45, 0.4, 0.09], minigun: [-0.3, 0.3, 0.1], vlam: [-0.4, 0.25, 0.09], raketwerper: [-0.36, 0.5, 0.14], rail: [-0.45, 0.7, 0.05] };
+    Object.entries(streep).forEach(([id, [z, lengte, y]]) => deel(m[id], new THREE.BoxGeometry(0.014, 0.014, lengte), neon(WAPENS[id].kleur), 0, y, z));
+    return m;
+}
+/** welk wapen-model zichtbaar is (bij de cannons: de gewone loop) */
+function toonWapenModel(id) {
+    const flitsZ = { sniper: -1.1, shotgun: -0.76, minigun: -0.76, vlam: -0.66, raketwerper: -0.8, rail: -0.86, sling: -0.5 };
+    armen.forEach(a => {
+        a.kanonDelen.forEach(d => { d.visible = id === 'kanon'; });
+        WAPEN_VOLGORDE.forEach(w => { if (a.modellen[w]) a.modellen[w].visible = w === id; });
+        a.flits.position.z = flitsZ[id] || -0.68;
+        a.arm.scale.set(1, 1, 1);
+    });
+}
+/** elke frame: de bewegende onderdelen (draaiende minigun, gloeiende railgun, elastiek, waakvlam) */
+function updateWapenModellen(dt, tijd) {
+    armen.forEach(a => {
+        const m = a.modellen;
+        m.rotor.rotation.z += dt * (actiefWapen === 'minigun' ? 4 + wapenWarm * 30 : 0) * a.kant;   // sneller als hij warm is
+        const r = Math.max(0, typeof railLading !== 'undefined' ? railLading : 0);
+        m.railRingen.forEach((ring, i) => ring.material.color.setHSL(0.75, 0.9, 0.3 + r * 0.45 + Math.sin(tijd * 8 + i) * 0.05));
+        m.railKern.material.color.setHSL(0.75, 0.9, 0.2 + r * 0.6);
+        const trek = typeof slingLading !== 'undefined' ? slingLading : 0;   // het elastiek wordt naar achteren getrokken
+        const midden = new THREE.Vector3(0, 0.2 - trek * 0.05, -0.42 + trek * 0.3);
+        m.slingSteen.position.copy(midden);
+        m.slingLijn.geometry.setFromPoints([m.slingTip(-1), midden, m.slingTip(1)]);
+        m.waakvlam.scale.setScalar(0.8 + Math.sin(tijd * 30) * 0.25);
+        m.raketPunt.visible = !(actiefWapen === 'raketwerper' && vuurTimer > 0.3);   // net geschoten: de raket is weg
+    });
 }
 const armen = [maakArmKanon(1), maakArmKanon(-1)];
 let volgendeArm = 0;   // welk kanon is aan de beurt (0 = rechts, 1 = links)
@@ -2237,7 +2328,7 @@ function kiesWapen(id) {
     if (modus === 'br' && typeof brWapens !== 'undefined' && !brWapens.has(id)) { toonPopup(`🔒 ${WAPENS[id].naam}: find it in a 📦 loot chest!`, '#fde047'); return; }
     actiefWapen = id;
     wapenWarm = 0; zoomt = false;
-    armen.forEach(a => { a.arm.scale.set(id === 'shotgun' ? 1.25 : 1, id === 'minigun' ? 1.15 : 1, id === 'sniper' ? 1.45 : id === 'shotgun' ? 0.85 : 1); });
+    toonWapenModel(id);   // 🔫 het model van dit wapen laten zien
     toonPopup(`${WAPENS[id].icoon} ${WAPENS[id].naam}`, '#fde047');
     geluid('raak');
     tekenWapenBalk();
@@ -3491,6 +3582,7 @@ function gameLoop() {
     // terugslag van het wapen: het schiet naar achteren en komt langzaam terug
     armen.forEach(a => {
         a.terugslag = Math.max(0, a.terugslag - dt * 8);
+        if (a === armen[0]) updateWapenModellen(dt, tijd);   // 🔫 (één keer per frame)
         a.arm.position.z = -0.55 + a.terugslag * 0.08;
         a.arm.rotation.x = a.terugslag * 0.12;
     });
