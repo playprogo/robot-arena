@@ -589,6 +589,7 @@
                 <button class="menuKnop" id="trainingKnop">🎯 TRAINING</button>
                 <button class="menuKnop" data-tab="story">📖 STORY</button>
                 <button class="menuKnop" id="brKnop">👑 BATTLE ROYALE</button>
+                <button class="menuKnop" data-tab="modes">🎲 MODES</button>
             </div>
             <div id="dailyInfo"></div>
             <div id="keuzes">
@@ -608,6 +609,13 @@
             <button class="tegel" data-tab="attacks"><span>💥</span>ATTACKS</button>
             <button class="tegel breed" data-tab="awards"><span>🏆</span>ACHIEVEMENTS</button>
         </div>
+    </div>
+
+    <!-- 🎲 tabblad: spelmodi (modi.js) -->
+    <div class="tab verborgen" id="tab-modes">
+        <h2>🎲 GAME MODES</h2>
+        <div class="paneel tabInhoud"><div class="kaartjes" id="modiKaartjes"></div></div>
+        <button class="terug" data-tab="menu">◀ BACK</button>
     </div>
 
     <!-- 📖 tabblad: story mode -->
@@ -891,10 +899,10 @@ const moei = () => versus ? MOEILIJKHEDEN.normal : MOEILIJKHEDEN[moeilijkheid];
 const vandaagNr = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);   // het nummer van vandaag
 const regelVanVandaag = () => DAGELIJKSE_REGELS[vandaagNr() % DAGELIJKSE_REGELS.length];
 const dagRegel = id => modus === 'daily' && regelVanVandaag().id === id;
-const maxLeven = () => dagRegel('glas') ? 30 : SPELER_LEVENS;   // 📅 GLASS CANNON: maar 30 leven
+const maxLeven = () => modus === 'oneshot' ? 1 : dagRegel('glas') ? 30 : SPELER_LEVENS;   // 💀 ONE SHOT: maar 1 leven   // 📅 GLASS CANNON: maar 30 leven
 /** Hoeveel waves deze modus heeft. */
-function maxGolven() { if (modus === 'story') return H().stappen.length; return modus === 'endless' || modus === 'admin' ? Infinity : modus === 'daily' ? 5 : AANTAL_GOLVEN; }
-function isBaasGolf(n) { if (modus === 'story') return false; return modus === 'admin' ? n % 3 === 0 : modus === 'endless' ? n % 5 === 0 : modus === 'daily' ? n === 5 : BAAS_GOLVEN.includes(n); }
+function maxGolven() { if (modus === 'story') return H().stappen.length; if (modus === 'oneshot') return 5; if (modus === 'gungame') return Infinity; return modus === 'endless' || modus === 'admin' ? Infinity : modus === 'daily' ? 5 : AANTAL_GOLVEN; }
+function isBaasGolf(n) { if (modus === 'story') return false; if (modus === 'oneshot') return n === 5; if (modus === 'gungame') return n % 4 === 0; return modus === 'admin' ? n % 3 === 0 : modus === 'endless' ? n % 5 === 0 : modus === 'daily' ? n === 5 : BAAS_GOLVEN.includes(n); }
 let actiefWapen = 'kanon', wapenWarm = 0, zoomt = false;
 let brandstof = JET_BRANDSTOF, jetAan = false, touchSpring = false;
 let grijp = null;   // { punt, tijd, touw } als de grijphaak bezig is
@@ -1802,6 +1810,7 @@ function welkeBaas(n) {
     if (modus === 'endless') return BAAS_ROTATIE[(n / 5 - 1) % BAAS_ROTATIE.length];
     if (modus === 'admin') return n % 9 === 0 ? 'overlord' : BAAS_ROTATIE[(n / 3 - 1) % BAAS_ROTATIE.length];   // 👑 elke 9 waves: de Admin Overlord
     if (modus === 'daily') return BAAS_ROTATIE[vandaagNr() % BAAS_ROTATIE.length];
+    if (modus === 'gungame' || modus === 'oneshot') return BAAS_ROTATIE[Math.floor(Math.random() * BAAS_ROTATIE.length)];   // 🎲
     return n >= 10 ? 'evilbob' : golf5Baas;   // wave 10 = de eindbaas: EVIL BOB 😈
 }
 function robotGolf(n) {
@@ -2100,7 +2109,7 @@ zetBob(bobAan);
 document.getElementById('dailyInfo').textContent = `📅 Today: ${regelVanVandaag().naam} — ${regelVanVandaag().uitleg}`;
 // 🗂️ TABBLADEN: één tab tegelijk zichtbaar (het menu is ook een "tab")
 function toonTab(naam) {
-    ['menu', 'shop', 'online', 'settings', 'controls', 'enemies', 'attacks', 'awards', 'training', 'story'].forEach(t => document.getElementById('tab-' + t).classList.toggle('verborgen', t !== naam));
+    ['menu', 'shop', 'online', 'settings', 'controls', 'enemies', 'attacks', 'awards', 'training', 'story', 'modes'].forEach(t => document.getElementById('tab-' + t).classList.toggle('verborgen', t !== naam));
 }
 document.querySelectorAll('[data-tab]').forEach(knop => knop.addEventListener('click', e => { e.stopPropagation(); toonTab(knop.dataset.tab); geluid('raak'); }));
 // 🤖 de vijand-kaartjes maken we uit de lijst ROBOT_SOORTEN (zo kloppen ze altijd met het spel!)
@@ -2125,13 +2134,14 @@ function begin() {   // het spel begint: de camera gaat naar jouw plek
     document.getElementById('wapenBalk').classList.remove('verborgen');
     tekenWapenBalk();
     if (dagRegel('glas')) { leven = 30; toonLeven(); }
+    if (typeof modiBegin === 'function') modiBegin();   // 🎲 spelmodi: startplek, banner...
     if (modus === 'daily') setTimeout(() => toonBanner(`📅 ${regelVanVandaag().naam}`, regelVanVandaag().uitleg), 4500);
     if (modus === 'endless') setTimeout(() => toonBanner('♾️ ENDLESS', 'HOW FAR CAN YOU GO?'), 4500);
     if (modus === 'admin') setTimeout(() => toonBanner('📡 ADMIN WORLD', 'A BOSS EVERY 3 WAVES • DOUBLE BOLTS • WAVE 10 = ADMIN SKIN'), 4500);
     if (!versus && arena === 'kasteel' && modus !== 'story') setTimeout(() => bobZegt('My old home! The blobs followed me here! 🏰', true), 6000);
     if (!versus && arena !== 'neon' && modus !== 'story') setTimeout(() => toonPopup(`${ARENAS[arena].icoon} ${ARENAS[arena].naam} • ${ARENAS[arena].tip}`, ARENAS[arena].raster), 3300);
     updateInfo();
-    if (!versus && !coop && modus !== 'training') setTimeout(() => { toonBanner(`WAVE 1`, 'GET READY'); bobZegt('Hi friend! Bob here. Let\'s smash some robots! 🤖💚', true); }, 1800);
+    if (!versus && !coop && modus !== 'training' && !(typeof modusZonderGolven === 'function' && modusZonderGolven())) setTimeout(() => { toonBanner(`WAVE 1`, 'GET READY'); bobZegt('Hi friend! Bob here. Let\'s smash some robots! 🤖💚', true); }, 1800);
     opstarten();
     if (typeof spawnBallen === 'function') setTimeout(spawnBallen, 300);   // ⚽
     if (typeof spawnTonnen === 'function') setTimeout(spawnTonnen, 350);   // 🛢️
@@ -2277,6 +2287,7 @@ function zoekHulpDoel(maxHoek) {
 function schieten() {
     if (typeof cutsceneBezig === 'function' && cutsceneBezig()) return;   // 🎬
     if (dagRegel('raketten')) { vuurRaket(); return; }   // 📅 ROCKETS ONLY
+    if (modus === 'storm') return;   // ⛈️ STORM SURVIVAL: geen wapens!
     const w = WAPENS[actiefWapen];
     if (w.soort === 'grav') return;   // 🧲 werkt met ingedrukt houden en loslaten (zie wapens2.js)
     if (w.soort === 'zwaard') { zwaardSlag(); return; }   // ⚔️
@@ -2414,6 +2425,7 @@ function updateSlingers(dt) {
 }
 function kiesWapen(id) {
     if (!WAPENS[id] || actiefWapen === id) return;
+    if (typeof modiWapenSlot === 'function' && modiWapenSlot(id)) return;   // 🎲 gun game / storm: je kunt niet zelf kiezen
     if (modus === 'br' && typeof brWapens !== 'undefined' && !brWapens.has(id)) { toonPopup(`🔒 ${WAPENS[id].naam}: find it in a 📦 loot chest!`, '#fde047'); return; }
     actiefWapen = id;
     wapenWarm = 0; zoomt = false;
@@ -2450,6 +2462,7 @@ function vuurTijd() {
 
 function raakRobot(robot, schade = 1) {
     if (!vijanden.includes(robot)) return;
+    if (typeof modiSchade === 'function') { schade = modiSchade(robot, schade); if (!(schade > 0)) return; }   // 🎲 spelmodi (one shot, voetbal...)
     if (robot.userData.soort.aanval === 'evilbob' && typeof schildAan === 'function' && schildAan()) {   // 🛡️ Evil Bob heeft een schild
         vonken(robot.position.clone().add(new THREE.Vector3(0, 2.5, 0)), '#22d3ee', 4, 3);
         if (Math.random() < 0.15) toonPopup('🛡️ SHIELDED! Destroy the pylons first!', '#22d3ee');
@@ -2475,6 +2488,7 @@ function raakRobot(robot, schade = 1) {
 
 function ontplof(robot) {
     if (typeof brBotWeg === 'function') brBotWeg(robot);   // 👑
+    if (typeof modiKill === 'function') modiKill(robot);   // 🎲 gun game: volgend wapen
     if (typeof missieKill === 'function') missieKill(robot);   // 📖
     if (modus === 'training' && robot.userData.soort.oefen) {   // 🎯 een oefenpop komt na 1,5 seconde terug op dezelfde plek
         const naam = Object.keys(ROBOT_SOORTEN).find(k => ROBOT_SOORTEN[k] === robot.userData.soort), x = robot.position.x, z = robot.position.z;
@@ -2732,6 +2746,7 @@ function auw(schade, bron = null) {
     }
     if (bron) laatsteBron = bron;
     if (dood || gewonnen) return;
+    if (modus === 'oneshot' && !(schildTijd > 0)) schade = 9999;   // 💀 ONE SHOT: één keer geraakt = kapot
     if (schildTijd > 0) { geluid('raak'); return; }   // 🛡️ het schild vangt alles op
     leven = Math.max(0, leven - schade * VIJAND_SCHADE * moei().schade);   // ⚙️ moeilijkheid
     laatstGeraakt = performance.now();
@@ -2762,7 +2777,7 @@ function gameOver() {
     const sec = Math.floor((performance.now() - startTijd) / 1000);
     setTimeout(() => {
         scherm.innerHTML = `<h1 style="background: linear-gradient(90deg, #ef4444, #f97316); -webkit-background-clip: text; background-clip: text;">GAME OVER</h1>
-            <div class="sub">The robots were too strong... try again!${nieuwRecord ? ' 🏆 NEW HIGH SCORE!' : ''}</div>
+            <div class="sub">${typeof modiVerliesTekst === 'function' && modiVerliesTekst() ? modiVerliesTekst() : 'The robots were too strong... try again!'}${nieuwRecord ? ' 🏆 NEW HIGH SCORE!' : ''}</div>
             <div class="stats">
                 <div class="stat paneel"><div class="label">WAVE</div><div class="getal">${golf}${modus === 'endless' || modus === 'admin' ? '' : '/' + maxGolven()}</div></div>
                 ${modus === 'endless' ? `<div class="stat paneel"><div class="label">BEST WAVE</div><div class="getal">${(() => { try { return localStorage.getItem('robotarena_endless') || golf; } catch (e) { return golf; } })()}</div></div>` : ''}
@@ -3415,7 +3430,7 @@ function updateInfo() {
     document.getElementById('bolletjes').innerHTML = Array.from({ length: Math.max(golfTotaal, over) }, (_, i) => `<span class="${i < over ? '' : 'weg'}"></span>`).join('');
     const golfVak = document.getElementById('golfGetal');
     if (golfVak) golfVak.textContent = `${golf}/${maxGolven() === Infinity ? '∞' : maxGolven()}`;
-    if (over === 0 && gestart && !gewonnen && (!dood || coop) && golfPauze <= 0 && !versus && !coopGast() && modus !== 'training' && modus !== 'story' && modus !== 'br') golfKlaar();
+    if (over === 0 && gestart && !gewonnen && (!dood || coop) && golfPauze <= 0 && !versus && !coopGast() && modus !== 'training' && modus !== 'story' && modus !== 'br' && !(typeof modusZonderGolven === 'function' && modusZonderGolven())) golfKlaar();
 }
 
 function bewaarBeste() {
@@ -3448,7 +3463,7 @@ function winnen() {
         const sec = Math.floor((performance.now() - startTijd) / 1000);
         const precisie = schoten ? Math.round((raakSchoten / schoten) * 100) : 100;
         setTimeout(() => {
-            scherm.innerHTML = `<h1>VICTORY</h1><div class="sub">${modus === 'story' ? verhaalOverwinningTekst() : modus === 'daily' ? `Daily challenge "${regelVanVandaag().naam}" complete!` : `You survived all ${AANTAL_GOLVEN} waves and beat the bosses!`}${nieuwRecord ? ' 🏆 NEW HIGH SCORE!' : ''}</div>
+            scherm.innerHTML = `<h1>VICTORY</h1><div class="sub">${typeof modiWinTekst === 'function' && modiWinTekst() ? modiWinTekst() : modus === 'story' ? verhaalOverwinningTekst() : modus === 'daily' ? `Daily challenge "${regelVanVandaag().naam}" complete!` : `You survived all ${AANTAL_GOLVEN} waves and beat the bosses!`}${nieuwRecord ? ' 🏆 NEW HIGH SCORE!' : ''}</div>
                 <div class="stats">
                     <div class="stat paneel"><div class="label">SCORE</div><div class="getal">${score}</div></div>
                     <div class="stat paneel"><div class="label">BEST</div><div class="getal">${beste}</div></div>
@@ -3655,6 +3670,7 @@ function gameLoop() {
     if (typeof updateNovaMech === 'function') updateNovaMech(dt, tijd);   // 🦾 Nova vecht mee in de story
     if (typeof updateMissie === 'function') updateMissie(dt);            // 📖 de opdrachten van de story
     if (typeof updateBR === 'function') updateBR(dt);                    // 👑 battle royale
+    if (typeof updateModi === 'function') updateModi(dt);                // 🎲 spelmodi
     if (typeof updateDans === 'function') updateDans(dt);                // 🕺 emotes
     if (typeof updateRobotPOV === 'function') updateRobotPOV(dt);        // 🤖 robot-zicht
     if (typeof updateWapens2 === 'function') updateWapens2(dt);          // 🧲⚔️🛢️
@@ -3965,5 +3981,6 @@ addEventListener('resize', () => {
 <script src="wapens2.js"></script>
 <script src="beweging.js"></script>
 <script src="arenas2.js"></script>
+<script src="modi.js"></script>
 </body>
 </html>
