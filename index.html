@@ -170,6 +170,11 @@
     .wielVakje small { font-size: 7px; letter-spacing: 1px; text-align: center; max-width: 70px; }
     .wielVakje.aan { border-color: #22d3ee; transform: translate(-50%, -50%) scale(1.18); box-shadow: 0 0 18px rgba(34, 211, 238, 0.6); }
     .wielMidden { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-family: 'Orbitron'; font-size: 13px; letter-spacing: 3px; color: #94a3b8; }
+    #bliksemFlits { position: fixed; inset: 0; background: #e9d5ff; opacity: 0; pointer-events: none; z-index: 1; transition: opacity 0.05s; }
+    #arenaRij { align-items: center; flex-wrap: nowrap !important; }
+    .arenaNaam { font-family: 'Orbitron'; font-size: 13px; letter-spacing: 2px; color: #fff; min-width: 230px; text-align: center; }
+    .arenaNaam small { display: block; font-family: 'Rajdhani', sans-serif; font-size: 12px; letter-spacing: 0; color: #94a3b8; margin-top: 2px; }
+    @media (max-height: 520px) { .arenaNaam { font-size: 11px; min-width: 180px; } .arenaNaam small { display: none; } }
     /* ✨ killstreak, level en dagelijkse beloning */
     #streakTekst { position: fixed; left: 50%; top: 30%; transform: translate(-50%, -50%); font-family: 'Orbitron'; font-weight: 900; font-size: 54px; letter-spacing: 6px;
                    opacity: 0; pointer-events: none; z-index: 6; white-space: nowrap; }
@@ -556,6 +561,7 @@
 <div id="missieVak" class="verborgen"></div>
 <div id="brInfo" class="verborgen"></div>
 <div id="streakTekst"></div>
+<div id="bliksemFlits"></div>
 <div id="slingBalk" class="verborgen"><div></div></div>
 <div id="brVak" class="verborgen"></div>
 <div id="radioVak" class="verborgen"></div>
@@ -1236,11 +1242,13 @@ function zetArena(id) {
         const maan = new THREE.Mesh(new THREE.SphereGeometry(6, 20, 20), new THREE.MeshBasicMaterial({ color: '#94a3b8', fog: false }));
         maan.position.set(70, 50, -110); decor.add(maan);
     }
+    if (typeof arenaExtra === 'function') arenaExtra(id);   // 🗺️ de nieuwe arena's (arenas2.js)
 }
 zetArena(arena);
 
 /** 🟢🔥⚡ springpads en valstrikken: elke frame kijken of je erop staat */
 function updateArena(dt, tijd) {
+    if (typeof updateArenaExtra === 'function') updateArenaExtra(dt, tijd);   // 🌗🌧️🛗
     if (decor.userData.ringen) { decor.userData.ringen[0].rotation.z += dt * 0.3; decor.userData.ringen[1].rotation.z -= dt * 0.5; decor.userData.ringen[0].rotation.y = Math.sin(tijd * 0.4) * 0.2; }
     if (typeof updateAdminKratten === 'function') updateAdminKratten(dt);
     springpads.forEach(pad => { pad.ring.position.y = 0.45 + Math.sin(tijd * 4 + pad.x) * 0.15; });
@@ -1260,7 +1268,7 @@ function updateArena(dt, tijd) {
     springpads.forEach(pad => {
         if (Math.hypot(p.x - pad.x, p.z - pad.z) < 1.1) {
             if (typeof missieSpringpad === 'function') missieSpringpad();   // 📖
-            valSnelheid = SPRINGPAD_KRACHT * (ARENAS[arena].zwaarte ? 0.7 : 1);
+            valSnelheid = SPRINGPAD_KRACHT * (ARENAS[arena].zwaarte ? 0.7 : 1) * (pad.kracht || 1);
             camera.position.y += 0.06;
             geluid('schok');
             vonken(new THREE.Vector3(pad.x, 0.3, pad.z), '#4ade80', 12, 5);
@@ -2052,14 +2060,16 @@ function tekenMoeilijkheid() {
 }
 tekenMoeilijkheid();
 // 🗺️ arena kiezen
-function tekenArenaKeuze() {
+function tekenArenaKeuze() {   // 🗺️ ◀ arena ▶ (er zijn er te veel voor losse knoppen)
     const rij = document.getElementById('arenaRij');
-    rij.innerHTML = Object.entries(ARENAS).filter(([, a]) => !a.verborgen).map(([id, a]) => `<button class="moeiKnop ${arena === id ? 'aan' : ''}" data-arena="${id}" title="${a.tip}">${a.icoon} ${a.naam.split(' ')[0]}</button>`).join('');
-    rij.querySelectorAll('[data-arena]').forEach(k => k.addEventListener('click', e => {
+    const lijst = Object.keys(ARENAS).filter(id => !ARENAS[id].verborgen), a = ARENAS[arena];
+    rij.innerHTML = `<button class="moeiKnop" data-pijl="-1">◀</button><div class="arenaNaam">${a.icoon} ${a.naam}<small>${a.tip}</small></div><button class="moeiKnop" data-pijl="1">▶</button>`;
+    rij.querySelectorAll('[data-pijl]').forEach(k => k.addEventListener('click', e => {
         e.stopPropagation();
         if (gestart) return;
-        zetArena(k.dataset.arena);
-        try { localStorage.setItem('robotarena_arena', arena); } catch (er) { /* */ }
+        const nieuw = lijst[(lijst.indexOf(arena) + Number(k.dataset.pijl) + lijst.length) % lijst.length];
+        zetArena(nieuw);
+        try { localStorage.setItem('robotarena_arena', nieuw); } catch (er) { /* */ }
         tekenArenaKeuze();
     }));
 }
@@ -3477,7 +3487,7 @@ function gameLoop() {
         const opzij = Math.max(-1, Math.min(1, (toetsen['KeyD'] || toetsen['ArrowRight'] ? 1 : 0) - (toetsen['KeyA'] || toetsen['ArrowLeft'] ? 1 : 0) + stick.x));
         webTijd = Math.max(0, webTijd - dt);
         if (typeof updateMuurRennen === 'function') updateMuurRennen(dt, vooruit);   // 🏃
-        const snelheid = LOOP_SNELHEID * (bukt() ? 0.5 : toetsen[SPRINT_TOETS] ? SPRINT : 1) * (dagRegel('turbo') ? 1.35 : 1) * (webTijd > 0 ? 0.4 : 1);   // 🕸️ web = langzaam   // bukken = langzamer, sprinten = sneller
+        const snelheid = LOOP_SNELHEID * (bukt() ? 0.5 : toetsen[SPRINT_TOETS] ? SPRINT : 1) * (dagRegel('turbo') ? 1.35 : 1) * (webTijd > 0 ? 0.4 : 1) * (ARENAS[arena].traag || 1);   // 🕸️ web = langzaam (🐠 onderwater ook)   // bukken = langzamer, sprinten = sneller
         // 🛝 SLIDE starten: je drukt NET op bukken (niet vasthouden), je loopt, je staat op de grond en de slide is opgeladen
         const bukNu = bukt();
         if (bukNu && !bukVorige && (vooruit || opzij) && slideTijd <= 0 && slideKlaar <= 0 && camera.position.y <= ooghoogte + (typeof grondOnder === 'function' ? grondOnder(camera.position.x, camera.position.z) : 0) + 0.1) {
@@ -3954,5 +3964,6 @@ addEventListener('resize', () => {
 <script src="robotpov.js"></script>
 <script src="wapens2.js"></script>
 <script src="beweging.js"></script>
+<script src="arenas2.js"></script>
 </body>
 </html>
