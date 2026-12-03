@@ -595,6 +595,8 @@
             <div id="keuzes">
                 <div class="rijLabel">DIFFICULTY</div>
                 <div class="moeiRij" id="moeiRij"></div>
+                <div class="rijLabel">PILOT</div>
+                <div class="moeiRij" id="pilootRij"></div>
                 <div class="rijLabel">ARENA</div>
                 <div class="moeiRij" id="arenaRij"></div>
             </div>
@@ -899,7 +901,7 @@ const moei = () => versus ? MOEILIJKHEDEN.normal : MOEILIJKHEDEN[moeilijkheid];
 const vandaagNr = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);   // het nummer van vandaag
 const regelVanVandaag = () => DAGELIJKSE_REGELS[vandaagNr() % DAGELIJKSE_REGELS.length];
 const dagRegel = id => modus === 'daily' && regelVanVandaag().id === id;
-const maxLeven = () => modus === 'oneshot' ? 1 : dagRegel('glas') ? 30 : SPELER_LEVENS;   // 💀 ONE SHOT: maar 1 leven   // 📅 GLASS CANNON: maar 30 leven
+const maxLeven = () => modus === 'oneshot' ? 1 : dagRegel('glas') ? 30 : Math.round(SPELER_LEVENS * (typeof pilootLeven === 'function' ? pilootLeven() : 1));   // 🧑‍✈️ Nova's mech heeft meer leven   // 💀 ONE SHOT: maar 1 leven   // 📅 GLASS CANNON: maar 30 leven
 /** Hoeveel waves deze modus heeft. */
 function maxGolven() { if (modus === 'story') return H().stappen.length; if (modus === 'oneshot') return 5; if (modus === 'gungame') return Infinity; return modus === 'endless' || modus === 'admin' ? Infinity : modus === 'daily' ? 5 : AANTAL_GOLVEN; }
 function isBaasGolf(n) { if (modus === 'story') return false; if (modus === 'oneshot') return n === 5; if (modus === 'gungame') return n % 4 === 0; return modus === 'admin' ? n % 3 === 0 : modus === 'endless' ? n % 5 === 0 : modus === 'daily' ? n === 5 : BAAS_GOLVEN.includes(n); }
@@ -1837,6 +1839,7 @@ function spawnRobot(soortNaam, x, z, effect = true) {
     }
     if (ROBOT_SOORTEN[soortNaam].vlieg) robot.position.y = ROBOT_SOORTEN[soortNaam].vlieg;
     if (ROBOT_SOORTEN[soortNaam].intro) setTimeout(() => toonPopup(ROBOT_SOORTEN[soortNaam].intro, ROBOT_SOORTEN[soortNaam].kleur), 1500);
+    if (typeof geheimSpawn === 'function') geheimSpawn(robot);   // 🥚
     return robot;
 }
 
@@ -2135,6 +2138,7 @@ function begin() {   // het spel begint: de camera gaat naar jouw plek
     tekenWapenBalk();
     if (dagRegel('glas')) { leven = 30; toonLeven(); }
     if (typeof modiBegin === 'function') modiBegin();   // 🎲 spelmodi: startplek, banner...
+    if (typeof novaBegin === 'function') novaBegin();   // 🧑‍✈️
     if (modus === 'daily') setTimeout(() => toonBanner(`📅 ${regelVanVandaag().naam}`, regelVanVandaag().uitleg), 4500);
     if (modus === 'endless') setTimeout(() => toonBanner('♾️ ENDLESS', 'HOW FAR CAN YOU GO?'), 4500);
     if (modus === 'admin') setTimeout(() => toonBanner('📡 ADMIN WORLD', 'A BOSS EVERY 3 WAVES • DOUBLE BOLTS • WAVE 10 = ADMIN SKIN'), 4500);
@@ -2730,7 +2734,7 @@ let leven = SPELER_LEVENS, dood = false, laatstGeraakt = 0;
 function toonLeven() {
     document.getElementById('levenGetal').textContent = Math.ceil(leven);
     const vul = document.getElementById('levenVul');
-    vul.style.width = `${(leven / SPELER_LEVENS) * 100}%`;
+    vul.style.width = `${Math.min(100, (leven / maxLeven()) * 100)}%`;
     vul.style.background = leven > 50 ? 'linear-gradient(90deg, #22c55e, #4ade80)' : leven > 25 ? 'linear-gradient(90deg, #eab308, #facc15)' : 'linear-gradient(90deg, #dc2626, #ef4444)';
 }
 const vijandKogels = [];
@@ -2752,7 +2756,7 @@ function auw(schade, bron = null) {
     laatstGeraakt = performance.now();
     document.getElementById('levenGetal').textContent = Math.ceil(leven);
     const vul = document.getElementById('levenVul');
-    vul.style.width = `${(leven / SPELER_LEVENS) * 100}%`;
+    vul.style.width = `${Math.min(100, (leven / maxLeven()) * 100)}%`;
     vul.style.background = leven > 50 ? 'linear-gradient(90deg, #22c55e, #4ade80)' : leven > 25 ? 'linear-gradient(90deg, #eab308, #facc15)' : 'linear-gradient(90deg, #dc2626, #ef4444)';
     const rood = document.getElementById('rood');
     rood.style.opacity = 1;
@@ -3502,7 +3506,7 @@ function gameLoop() {
         const opzij = Math.max(-1, Math.min(1, (toetsen['KeyD'] || toetsen['ArrowRight'] ? 1 : 0) - (toetsen['KeyA'] || toetsen['ArrowLeft'] ? 1 : 0) + stick.x));
         webTijd = Math.max(0, webTijd - dt);
         if (typeof updateMuurRennen === 'function') updateMuurRennen(dt, vooruit);   // 🏃
-        const snelheid = LOOP_SNELHEID * (bukt() ? 0.5 : toetsen[SPRINT_TOETS] ? SPRINT : 1) * (dagRegel('turbo') ? 1.35 : 1) * (webTijd > 0 ? 0.4 : 1) * (ARENAS[arena].traag || 1);   // 🕸️ web = langzaam (🐠 onderwater ook)   // bukken = langzamer, sprinten = sneller
+        const snelheid = LOOP_SNELHEID * (bukt() ? 0.5 : toetsen[SPRINT_TOETS] ? SPRINT : 1) * (dagRegel('turbo') ? 1.35 : 1) * (webTijd > 0 ? 0.4 : 1) * (ARENAS[arena].traag || 1) * (typeof pilootSnelheid === 'function' ? pilootSnelheid() : 1);   // 🧑‍✈️ Nova is zwaarder   // 🕸️ web = langzaam (🐠 onderwater ook)   // bukken = langzamer, sprinten = sneller
         // 🛝 SLIDE starten: je drukt NET op bukken (niet vasthouden), je loopt, je staat op de grond en de slide is opgeladen
         const bukNu = bukt();
         if (bukNu && !bukVorige && (vooruit || opzij) && slideTijd <= 0 && slideKlaar <= 0 && camera.position.y <= ooghoogte + (typeof grondOnder === 'function' ? grondOnder(camera.position.x, camera.position.z) : 0) + 0.1) {
@@ -3671,6 +3675,8 @@ function gameLoop() {
     if (typeof updateMissie === 'function') updateMissie(dt);            // 📖 de opdrachten van de story
     if (typeof updateBR === 'function') updateBR(dt);                    // 👑 battle royale
     if (typeof updateModi === 'function') updateModi(dt);                // 🎲 spelmodi
+    if (typeof updateNova === 'function') updateNova(dt);                // 🧑‍✈️ Nova speelbaar
+    if (typeof updateGeheimen === 'function') updateGeheimen(dt);        // 🥚 easter eggs
     if (typeof updateDans === 'function') updateDans(dt);                // 🕺 emotes
     if (typeof updateRobotPOV === 'function') updateRobotPOV(dt);        // 🤖 robot-zicht
     if (typeof updateWapens2 === 'function') updateWapens2(dt);          // 🧲⚔️🛢️
@@ -3733,7 +3739,7 @@ function gameLoop() {
         if (!grijp) valSnelheid -= (dagRegel('maan') || (typeof maanTot !== 'undefined' && Date.now() < maanTot) ? 7 : ARENAS[arena].zwaarte || 20) * dt;   // 📅 MOON GRAVITY / 🪐 ruimtestation = minder zwaartekracht
         camera.position.y += valSnelheid * dt;
         camera.position.y = Math.min(camera.position.y, 14);   // niet de ruimte in vliegen 😄
-        if (camera.position.y < ooghoogte + grondY) { camera.position.y = ooghoogte + grondY; valSnelheid = 0; if (typeof dubbelGebruikt !== 'undefined') dubbelGebruikt = false; }   // geland (op de vloer of ergens bovenop)
+        if (camera.position.y < ooghoogte + grondY) { if (typeof geland === 'function' && valSnelheid < -1) geland(valSnelheid); camera.position.y = ooghoogte + grondY; valSnelheid = 0; if (typeof dubbelGebruikt !== 'undefined') dubbelGebruikt = false; }   // geland (op de vloer of ergens bovenop)
         updateArena(dt, tijd);   // 🟢🔥⚡ springpads en valstrikken
     }
 
@@ -3944,6 +3950,7 @@ function gameLoop() {
         spelerRobot.rotation.y = draaiing;
         spelerRobot.scale.set(1, ooghoogte / 1.6, 1);   // bukken = kleiner
         if (typeof dansPose === 'function') spelerRobot.position.y += dansPose(spelerRobot, spelerKanonnen, mijnDans);   // 🕺 dansen
+        if (typeof pilootModel === 'function') pilootModel();   // 🧑‍✈️ Nova: haar mech in plaats van jouw robot
         armen.forEach((a, i) => { spelerKanonnen[i].position.z = -0.3 + a.terugslag * 0.12; });
         const achter = new THREE.Vector3(0, 0, 1).applyQuaternion(camera.quaternion);
         const rechts = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
@@ -3982,5 +3989,7 @@ addEventListener('resize', () => {
 <script src="beweging.js"></script>
 <script src="arenas2.js"></script>
 <script src="modi.js"></script>
+<script src="nova.js"></script>
+<script src="geheimen.js"></script>
 </body>
 </html>

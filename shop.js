@@ -22,6 +22,7 @@ const SPELER_SKINS = {
     // 🏰 COLAB met Kingdom Defense: win de Kingdom-arena!
     verhaal:   { naam: 'Story Hero', verhaal: true, metaal: '#e2e8f0', donker: '#14532d', accent: '#4ade80', accent2: '#fde047', kleur: '#16a34a', fel: '#86efac' },
     admin:     { naam: 'ADMIN', adminWereld: true, metaal: '#1c1917', donker: '#0c0a09', accent: '#f43f5e', accent2: '#fde047', kleur: '#9f1239', fel: '#fb7185' },
+    geheim:    { naam: 'Secret Egg', geheim: true, metaal: '#fef3c7', donker: '#7c2d12', accent: '#f472b6', accent2: '#a78bfa', kleur: '#facc15', fel: '#fde68a' },
     kingdom:   { naam: 'Kingdom Knight', colab: true, metaal: '#d1d5db', donker: '#1e3a8a', accent: '#facc15', accent2: '#22c55e', kleur: '#1d4ed8', fel: '#fde047' }
 };
 // 💚 skins voor Bob
@@ -184,6 +185,7 @@ function tekenShop() {
             else if (k.pas) knop = `<button class="skinKnop kies" disabled>🎟️ PASS LEVEL ${k.pas}</button>`;
             else if (k.colab) knop = `<button class="skinKnop kies" disabled>🏰 WIN KINGDOM ARENA</button>`;
             else if (k.verhaal) knop = `<button class="skinKnop kies" disabled>📖 FINISH STORY MODE</button>`;
+            else if (k.geheim) knop = `<button class="skinKnop kies" disabled>🥚 FIND ALL 5 SECRETS (${typeof geheimenGevonden === 'function' ? geheimenGevonden().length : 0}/5)</button>`;
             else if (k.adminWereld) knop = `<button class="skinKnop kies" disabled>📡 WAVE 10 IN ADMIN WORLD</button>`;
             else knop = `<button class="skinKnop koop" data-koop="${id}" ${opslag.bolts < k.prijs ? 'disabled' : ''}>⚙️ ${k.prijs}</button>`;
             return `<div class="skinKaart ${heb && gekozen === id ? 'gekozen' : ''} ${k.pas ? 'pas' : ''}"><div class="skinVoorbeeld" style="${voorbeeld}</div><b>${k.naam}</b>${knop}</div>`;

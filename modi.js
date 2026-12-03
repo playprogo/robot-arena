@@ -283,8 +283,8 @@ function bouwPuzzel(nr) {
         const deurMat = new THREE.MeshStandardMaterial({ color: m.goud ? '#facc15' : '#22d3ee', emissive: m.goud ? '#a16207' : '#0e7490', emissiveIntensity: 0.6 });
         for (let x = -(half - 1); x <= half - 1; x += 2) {   // blokjes van 2 meter: -14, -12 ... 12, 14
             const isDeur = m.deuren.includes(x);
-            const blok = voeg(new THREE.Mesh(new THREE.BoxGeometry(2, 12, 2), isDeur ? deurMat : muurMat));
-            blok.position.set(x, 6, m.z); blok.castShadow = true; blok.receiveShadow = true;
+            const blok = voeg(new THREE.Mesh(new THREE.BoxGeometry(2, 13, 2), isDeur ? deurMat : muurMat));   // 13 hoog: met je jetpack kom je tot 12,4 meter
+            blok.position.set(x, 6.5, m.z); blok.castShadow = true; blok.receiveShadow = true;
             blok.userData = { vast: true, hp: 99999 };
             kisten.push(blok);
             if (isDeur) deur.blokken.push(blok);
@@ -347,7 +347,7 @@ function raakDoelwit(pop) {
 function updatePuzzel(dt) {
     const p = camera.position, P = PUZZELS[mv.level];
     // deuren schuiven langzaam omhoog / omlaag
-    mv.deuren.forEach(d => d.blokken.forEach(b => { const doel = d.open ? 18 : 6; b.position.y += (doel - b.position.y) * Math.min(1, dt * 4); }));
+    mv.deuren.forEach(d => d.blokken.forEach(b => { const doel = d.open ? 19.5 : 6.5; b.position.y += (doel - b.position.y) * Math.min(1, dt * 4); }));
     // knoppen
     mv.knoppen.forEach(k => {
         const opKnop = k.bal ? ballen.some(b => Math.hypot(b.mesh.position.x - k.x, b.mesh.position.z - k.z) < 1.2)
