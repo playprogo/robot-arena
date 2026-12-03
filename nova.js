@@ -1,9 +1,9 @@
 'use strict';
 // =====================================================================
-// 🧑‍✈️ NOVA SPEELBAAR: kies in het menu PILOT → NOVA en je stapt in haar oranje mech.
+// 🧑‍✈️ NOVA SPEELBAAR (alleen in STORY MODE): kies in het Story-scherm PLAY AS → NOVA en je stapt in haar oranje mech.
 // Meer leven, iets langzamer, een MECH STOMP als je hard landt, en elke paar seconden
 // vuurt de mech zelf een raket af op de dichtstbijzijnde robot.
-// (In online versus en co-op speelt iedereen gewoon als robot: eerlijk is eerlijk.)
+// In alle andere modi speel je gewoon als robot.
 // =====================================================================
 
 // ⚙️ instellingen voor Nova (verander ze gerust!)
@@ -17,7 +17,7 @@ const NOVA_STOMP_SCHADE = 3;
 
 let piloot = 'robot';   // 'robot' of 'nova'
 try { if (localStorage.getItem('robotarena_piloot') === 'nova') piloot = 'nova'; } catch (e) { /* */ }
-const isNova = () => piloot === 'nova' && !versus && !coop;
+const isNova = () => piloot === 'nova' && modus === 'story' && !versus && !coop;   // 📖 alleen in story mode
 
 /** de haakjes voor de hoofdcode */
 function pilootLeven() { return isNova() ? NOVA_LEVEN : 1; }
@@ -35,13 +35,11 @@ function tekenPiloot() {
         if (gestart) return;
         piloot = k.dataset.piloot;
         try { localStorage.setItem('robotarena_piloot', piloot); } catch (er) { /* */ }
-        document.body.classList.toggle('nova', piloot === 'nova');
         tekenPiloot();
-        if (piloot === 'nova') toonPopup('🧑‍✈️ NOVA: +30% HEALTH • MECH STOMP • AUTO ROCKETS', '#fb923c');
+        if (piloot === 'nova') toonPopup('🧑‍✈️ STORY AS NOVA: +30% HEALTH • MECH STOMP • AUTO ROCKETS', '#fb923c');
     }));
 }
 tekenPiloot();
-document.body.classList.toggle('nova', piloot === 'nova');
 // 🟠 Nova's helm-HUD is oranje in plaats van blauw (hue-rotate = alle kleuren een stukje "verdraaien" op het kleurenwiel)
 const novaStijl = document.createElement('style');
 novaStijl.textContent = 'body.nova #helm, body.nova #kompas, body.nova #systeem { filter: hue-rotate(170deg) saturate(1.3); }';
@@ -49,10 +47,11 @@ document.head.appendChild(novaStijl);
 
 /** het spel begint */
 function novaBegin() {
-    if (!isNova()) { document.body.classList.remove('nova'); return; }
+    document.body.classList.toggle('nova', isNova());
+    if (!isNova()) return;
     leven = maxLeven(); toonLeven();
     novaRaketKlaar = 3;
-    setTimeout(() => { if (bobAan) bobZegt('NOVA! You\'re piloting today? Let\'s smash some robots together! 🦾', true); }, 3000);
+    setTimeout(() => { if (bobAan) bobZegt('NOVA! You\'re with me on this mission? Let\'s save the Robot World together! 🦾', true); }, 9000);
 }
 
 // ---------------------------------------------------------------------

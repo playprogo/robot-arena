@@ -332,7 +332,7 @@ const novaBenen = [];
     scene.add(novaMech);
 })();
 let novaHerlaad = 1, novaRaket = 4, novaStap = 0;
-const novaMag = () => modus === 'story' && verhaalNr >= NOVA_VANAF && gestart && !versus;
+const novaMag = () => modus === 'story' && verhaalNr >= NOVA_VANAF && gestart && !versus && !(typeof isNova === 'function' && isNova());   // (ben JIJ Nova? dan geen tweede Nova)
 function updateNovaMech(dt, tijd) {
     novaMech.visible = novaMag();
     if (!novaMech.visible) return;
