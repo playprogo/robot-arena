@@ -11,9 +11,11 @@ Object.assign(ARENAS, {
     fabriek:  { naam: 'ROBOT FACTORY',   icoon: '🏭', tip: 'Conveyor belts and moving platforms!', lucht: '#111111', mist: '#1c1917', mistDik: 0.03,  vloer: '#27272a', raster: '#f59e0b', muur: '#3f3f46', licht: '#fcd34d', stof: '#a8a29e', val: 'geen', banden: true, platformen: true },
     spook:    { naam: 'HAUNTED CASTLE',  icoon: '👻', tip: 'It\'s dark... use your flashlight!',   lucht: '#06030d', mist: '#120a1f', mistDik: 0.05,  vloer: '#1c1426', raster: '#7c3aed', muur: '#2e1f40', licht: '#6d28d9', stof: '#c4b5fd', val: 'geen', weer: 'onweer', donker: true, geesten: true },
     vulkaan:  { naam: 'VOLCANO',         icoon: '🌋', tip: 'ERUPTIONS! Run from the red circles!', lucht: '#2a0500', mist: '#3b0a02', mistDik: 0.03,  vloer: '#291209', raster: '#ef4444', muur: '#3a1d14', licht: '#fca5a5', stof: '#f97316', val: 'lava', uitbarsting: true },
+    mm:       { naam: "M&M STUDIO'S",    icoon: '🎮', tip: 'Our own studio! Play. Enjoy. Have Fun!',  lucht: '#07031a', mist: '#140a30', mistDik: 0.016, vloer: '#0f0a1f', raster: '#a855f7', muur: '#1e1b4b', licht: '#c4b5fd', stof: '#22d3ee', val: 'geen', studio: true },
     snoep:    { naam: 'CANDY LAND',      icoon: '🍭', tip: 'Sweet! Extra bouncy jump pads.',       lucht: '#3b1d4a', mist: '#6b3a7a', mistDik: 0.022, vloer: '#f9a8d4', raster: '#ffffff', muur: '#c084fc', licht: '#fbcfe8', stof: '#fde68a', val: 'geen', snoep: true, dagNacht: true }
 });
 
+let studioDraai = [], studioRing = null;   // 🎮 M&M Studio's: dingen die draaien
 let extraKisten = [], extraPlatforms = [], banden = [], stekelVallen = [], geesten = [], weer = null, zaklamp = null, uitbarstTimer = 10, zandTimer = 20, zandstorm = 0, bliksemTimer = 6;
 const DAG_NACHT_DUUR = 120;   // 🌗 seconden voor een hele dag + nacht
 
@@ -21,7 +23,7 @@ const DAG_NACHT_DUUR = 120;   // 🌗 seconden voor een hele dag + nacht
 function arenaExtra(id) {
     const a = ARENAS[id];
     extraKisten.forEach(k => { scene.remove(k); const i = kisten.indexOf(k); if (i >= 0) kisten.splice(i, 1); });
-    extraKisten = []; banden = []; stekelVallen = []; geesten = [];
+    extraKisten = []; banden = []; stekelVallen = []; geesten = []; studioDraai = []; studioRing = null;
     extraPlatforms.forEach(p => { const i = platforms.indexOf(p); if (i >= 0) platforms.splice(i, 1); });
     extraPlatforms = [];
     if (weer) { scene.remove(weer.punten); weer = null; }
@@ -138,8 +140,90 @@ function arenaExtra(id) {
         springpads.forEach(p => { p.kracht = 1.5; });
         [[-11, 11], [11, -11]].forEach(([x, z]) => extraPad(x, z, 1.5));
     }
+    // 🎮 M&M STUDIO'S: ons eigen logo als arena!
+    if (a.studio) bouwStudio(d, buiten);
     if (a.weer === 'regen' || a.weer === 'onweer') weer = maakDeeltjes(1400, a.weer === 'onweer' ? '#a78bfa' : '#93c5fd', 0.06, 'regen');
     bliksemTimer = 5 + Math.random() * 6;
+}
+
+/** 🖼️ een bord met tekst erop (een canvas als plaatje = "texture") */
+function tekstBord(regels, breed, hoog, kleuren, doorzichtig) {
+    const doek = document.createElement('canvas'); doek.width = 1024; doek.height = Math.round(1024 * hoog / breed);
+    const c = doek.getContext('2d'), W = doek.width, H = doek.height;
+    const g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, kleuren[0]); g.addColorStop(1, kleuren[1]);
+    if (!doorzichtig) {   // een bord met een donkere achtergrond en een neon rand
+        c.fillStyle = '#0a0618'; c.fillRect(0, 0, W, H);
+        c.strokeStyle = g; c.lineWidth = 14; c.strokeRect(10, 10, W - 20, H - 20);
+    }
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    regels.forEach(([tekst, grootte, kleur], i) => {
+        c.font = `900 ${grootte}px Orbitron, sans-serif`;
+        c.fillStyle = kleur === 'verloop' ? g : kleur;
+        c.shadowColor = kleuren[i % 2]; c.shadowBlur = 24;
+        c.fillText(tekst, W / 2, H * (i + 1) / (regels.length + 1));
+    });
+    const bord = new THREE.Mesh(new THREE.PlaneGeometry(breed, hoog), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(doek), side: THREE.DoubleSide }));
+    return bord;
+}
+
+/** 🎮 een controller van blokjes: lijf, twee handvatten, een kruisje en 4 knoppen */
+function maakController(schaal) {
+    const groep = new THREE.Group();
+    const zwart = new THREE.MeshStandardMaterial({ color: '#120a24', metalness: 0.5, roughness: 0.4 });
+    const lijf = new THREE.Mesh(new THREE.BoxGeometry(3, 1.2, 0.6), zwart); groep.add(lijf);
+    [-1, 1].forEach(kant => { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.45, 1.6, 12), zwart); h.position.set(kant * 1.2, -0.6, 0); h.rotation.z = kant * 0.35; groep.add(h); });
+    const rand = new THREE.Mesh(new THREE.BoxGeometry(3.1, 1.3, 0.5), new THREE.MeshBasicMaterial({ color: '#a855f7', wireframe: true })); groep.add(rand);
+    const kruisMat = neon('#d946ef');
+    const k1 = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.22, 0.1), kruisMat); k1.position.set(-0.8, 0.05, 0.33); groep.add(k1);
+    const k2 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.7, 0.1), kruisMat); k2.position.set(-0.8, 0.05, 0.33); groep.add(k2);
+    [[0.8, 0.35], [1.12, 0.05], [0.8, -0.25], [0.48, 0.05]].forEach(([x, y]) => { const k = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), neon('#38bdf8')); k.position.set(x, y, 0.33); groep.add(k); });
+    groep.scale.setScalar(schaal);
+    return groep;
+}
+
+/** 🎮 de M&M Studio's-arena bouwen */
+function bouwStudio(d, buiten) {
+    // 💫 de grote neon ring uit het logo: links paars, rechts blauw. Hij staat rechtop achter de arena.
+    studioRing = new THREE.Group(); studioRing.position.set(0, 13, -half - 16); decor.add(studioRing);
+    const halfRing = (kleur, draai) => { const r = new THREE.Mesh(new THREE.TorusGeometry(12, 0.45, 12, 64, Math.PI), neon(kleur)); r.rotation.z = draai; studioRing.add(r); };
+    halfRing('#c026d3', Math.PI / 2); halfRing('#22d3ee', -Math.PI / 2);
+    const binnen = new THREE.Mesh(new THREE.TorusGeometry(10.8, 0.12, 8, 64), neon('#6366f1')); studioRing.add(binnen);
+    // het logo in de ring
+    const logo = tekstBord([['🎮', 150, '#e9d5ff'], ['M&M', 230, 'verloop'], ["STUDIO'S", 120, '#f1f5f9']], 19, 19, ['#c026d3', '#22d3ee'], true);
+    logo.material.transparent = true; logo.position.set(0, 13, -half - 16.2); decor.add(logo);
+    // 🎮 zwevende controllers rond de arena
+    for (let i = 0; i < 10; i++) {
+        const [x, z] = buiten(), c = maakController(1 + Math.random() * 0.8);
+        c.position.set(x, 4 + Math.random() * 6, z); c.userData = { draai: (Math.random() - 0.5) * 1.2, fase: Math.random() * 6, y: c.position.y };
+        decor.add(c); studioDraai.push(c);
+    }
+    // < > grote neon codehaakjes links en rechts
+    [[-1, '#a855f7'], [1, '#22d3ee']].forEach(([kant, kleur]) => {
+        [1, -1].forEach(op => {
+            const staaf = d(new THREE.BoxGeometry(0.6, 9, 0.6), neon(kleur), kant * (half + 9), 6 + op * 3.1, 0);
+            staaf.rotation.x = op * kant * 0.8;   // twee schuine staven = een < of een >
+            staaf.rotation.y = Math.PI / 2;
+        });
+    });
+    // 🖼️ billboards met onze games en slogans
+    const borden = [
+        [[['PLAY. ENJOY.', 110, 'verloop'], ['HAVE FUN!', 140, 'verloop']], 0, half + 14, Math.PI],
+        [[['KINGDOM', 120, '#fbbf24'], ['DEVENSE', 120, '#fbbf24']], -half - 12, -10, Math.PI / 2],
+        [[['ROBO', 140, '#22d3ee'], ['ARENA', 140, '#22d3ee']], -half - 12, 10, Math.PI / 2],
+        [[['6 SPOOKY', 110, '#f87171'], ['NIGHTS', 120, '#f87171']], half + 12, -10, -Math.PI / 2],
+        [[['PLAY TOGETHER,', 80, '#e9d5ff'], ['GROW TOGETHER', 80, '#bae6fd']], half + 12, 10, -Math.PI / 2]
+    ];
+    borden.forEach(([regels, x, z, draai]) => { const b = tekstBord(regels, 12, 6, ['#c026d3', '#22d3ee']); b.position.set(x, 6, z); b.rotation.y = draai; decor.add(b); });
+    // 🟣🔵 springpads in de kleuren van de controllerknoppen
+    [[-9, 9, '#d946ef'], [9, 9, '#38bdf8'], [-9, -9, '#38bdf8'], [9, -9, '#d946ef']].forEach(([x, z, kleur]) => {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.05, 6, 32), neon(kleur));
+        ring.rotation.x = Math.PI / 2; ring.position.set(x, 0.5, z); decor.add(ring);
+        d(new THREE.CylinderGeometry(0.85, 0.85, 0.06, 24), neon(kleur), x, 0.2, z);
+        springpads.push({ x, z, ring, kracht: 1.2 });
+    });
+    // een neon ring op de vloer, in het midden
+    const vloerRing = d(new THREE.RingGeometry(5.6, 6, 64), new THREE.MeshBasicMaterial({ color: '#7c3aed', transparent: true, opacity: 0.6, side: THREE.DoubleSide }), 0, 0.04, 0);
+    vloerRing.rotation.x = -Math.PI / 2;
 }
 
 /** 🌧️ deeltjes rond de camera (regen, bubbels, zand) */
@@ -219,6 +303,9 @@ function updateArenaExtra(dt, tijd) {
         if (omhoog && s.tik <= 0 && Math.abs(p.x - s.x) < 1.3 && Math.abs(p.z - s.z) < 1.3 && p.y <= ooghoogte + 0.3 && spelBezig && !dood) { s.tik = 0.5; auw(10); toonPopup('🌴 SPIKES!', '#d6d3d1'); }
         if (omhoog) vijanden.forEach(v => { if (!v.userData.soort.vlieg && Math.abs(v.position.x - s.x) < 1.3 && Math.abs(v.position.z - s.z) < 1.3 && Math.random() < dt * 2) raakRobot(v, 1); });
     });
+    // 🎮 M&M Studio's: de ring draait langzaam (paars en blauw ruilen van plek), controllers zweven en draaien
+    if (studioRing) studioRing.rotation.z = Math.sin(tijd * 0.3) * 0.5;
+    studioDraai.forEach(c => { c.rotation.y += c.userData.draai * dt; c.position.y = c.userData.y + Math.sin(tijd + c.userData.fase) * 0.6; });
     // 👻 geesten zweven rond, ⚙️ tandwielen draaien
     geesten.forEach(g => {
         if (g.isSprite) { g.userData.hoek += dt * 0.3; g.position.set(Math.cos(g.userData.hoek) * g.userData.straal, g.userData.hoogte + Math.sin(tijd * 2 + g.userData.straal) * 0.5, Math.sin(g.userData.hoek) * g.userData.straal); g.material.opacity = 0.3 + Math.sin(tijd * 1.5 + g.userData.straal) * 0.2; }
