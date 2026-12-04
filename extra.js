@@ -111,7 +111,7 @@ function speelDrum(t) {   // een "kick": een toon die heel snel lager wordt
 function updateMuziek() {
     const baas = vijanden.some(v => v.userData.soort.eindbaas);
     if (!muziekAan || !audio || !baas || !spelBezig || dood || gewonnen) { volgendeNoot = 0; return; }
-    if (!muziekVolume) { muziekVolume = audio.createGain(); muziekVolume.gain.value = 0.16; muziekVolume.connect(audio.destination); }
+    if (!muziekVolume) { muziekVolume = audio.createGain(); muziekVolume.gain.value = 0.16; muziekVolume.connect((typeof geluidBus === 'function' && geluidBus('muziek')) || audio.destination); }   // 🔊 via het muziek-kanaal
     const nu = audio.currentTime;
     if (volgendeNoot < nu) volgendeNoot = nu + 0.05;
     while (volgendeNoot < nu + 0.25) {   // een klein stukje vooruit plannen, dan hapert het niet

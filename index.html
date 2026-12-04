@@ -1987,7 +1987,7 @@ function geluid(soort) {
         if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
         const t = audio.currentTime;
         const volume = audio.createGain();
-        volume.connect(audio.destination);
+        volume.connect((typeof geluidBus === 'function' && geluidBus('effect')) || audio.destination);   // 🔊 via het effecten-kanaal
         if (soort === 'ontploffing' || soort === 'schok') {
             // ruis = "ssssjjj", door een filter wordt het een dikke BOEM
             const lengte = soort === 'schok' ? 0.6 : 0.9;
@@ -3977,6 +3977,8 @@ function gameLoop() {
         camera.position.y = Math.max(0.6, camera.position.y);
     }
     if (!derdePersoon && gestart && typeof povBob !== 'undefined' && !(typeof cutsceneBezig === 'function' && cutsceneBezig())) camera.position.y += povBob;   // 🦶 robotstappen
+    if (typeof replayFrame === 'function') replayFrame(dt);
+    if (typeof kijkFrame === 'function') kijkFrame(dt);   // 👀 toeschouwen   // 🎬 tijdens een replay: de camera en de robots van de opname
     if (composer && gloedAan) composer.render(); else renderer.render(scene, camera);
     camera.position.copy(oog);
 }
@@ -4005,5 +4007,10 @@ addEventListener('resize', () => {
 <script src="nova.js"></script>
 <script src="geheimen.js"></script>
 <script src="progressie.js"></script>
+<script src="geluid2.js"></script>
+<script src="replay.js"></script>
+<script src="arcade.js"></script>
+<script src="vrienden.js"></script>
+<script src="kijken.js"></script>
 </body>
 </html>

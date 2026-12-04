@@ -96,7 +96,7 @@ function stapGeluid(hard = 0.12) {
         const t = audio.currentTime, osc = audio.createOscillator(), vol = audio.createGain();
         osc.frequency.setValueAtTime(70, t); osc.frequency.exponentialRampToValueAtTime(35, t + 0.12);
         vol.gain.setValueAtTime(hard, t); vol.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-        osc.connect(vol); vol.connect(audio.destination);
+        osc.connect(vol); vol.connect((typeof geluidBus === 'function' && geluidBus('effect')) || audio.destination);
         osc.start(t); osc.stop(t + 0.15);
     } catch (e) { /* geen geluid: niet erg */ }
 }

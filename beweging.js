@@ -144,7 +144,7 @@ function robotZegt(tekst, altijd = false) {
     stemPauze = performance.now() + 4500;
     try {
         const zin = new SpeechSynthesisUtterance(tekst);
-        zin.lang = 'en-US'; zin.pitch = 0.2; zin.rate = 1.05; zin.volume = 0.7;   // laag en snel = robot
+        zin.lang = 'en-US'; zin.pitch = 0.2; zin.rate = 1.05; zin.volume = 0.7 * (typeof stemVolume === 'function' ? stemVolume() : 1);   // laag en snel = robot
         speechSynthesis.cancel();
         speechSynthesis.speak(zin);
     } catch (e) { /* praten lukt niet: niet erg */ }
