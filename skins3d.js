@@ -26,15 +26,16 @@ async function probeerCode(tekst) {
     const inst = document.querySelector('#tab-settings .instellingen');
     if (!inst) return;
     const rij = document.createElement('div'); rij.className = 'instRij';
-    rij.innerHTML = `<b>🔑 CODE</b><input id="vroegInvoer" maxlength="20" placeholder="CODE" autocomplete="off" spellcheck="false" style="font-family:Orbitron;letter-spacing:3px;width:140px"><button class="menuKnop" id="vroegKnop"></button><span id="vroegStatus" style="font-size:13px"></span>`;
+    rij.innerHTML = `<b>🔑 CODE</b><input id="vroegInvoer" maxlength="45" placeholder="CODE / GIFT CARD" autocomplete="off" spellcheck="false" style="font-family:Orbitron;letter-spacing:2px;width:230px"><button class="menuKnop" id="vroegKnop"></button><span id="vroegStatus" style="font-size:13px"></span>`;
     inst.appendChild(rij);
     const inv = rij.querySelector('#vroegInvoer'), knop = rij.querySelector('#vroegKnop'), status = rij.querySelector('#vroegStatus');
     ['click', 'keydown', 'mousedown', 'touchstart'].forEach(t => inv.addEventListener(t, e => e.stopPropagation()));
-    const teken = () => { knop.textContent = vroegAan ? '🧪 EARLY ACCESS: ON (turn off)' : '🔓 REDEEM'; inv.style.display = vroegAan ? 'none' : ''; };
+    const teken = () => { knop.textContent = '🔓 REDEEM'; if (vroegAan && Date.now() < LOBBY_RELEASE.getTime()) { status.textContent = '🧪 Early access is ON'; status.style.color = '#4ade80'; } };
     knop.addEventListener('click', async e => {
         e.stopPropagation();
-        if (vroegAan) { vroegAan = false; try { localStorage.removeItem('robotarena_early'); } catch (er) { /* */ } location.reload(); return; }
-        if (await probeerCode(inv.value)) {
+        const cadeau = typeof probeerCadeau === 'function' ? await probeerCadeau(inv.value) : '';   // 🎁 een giftcard?
+        if (cadeau) { status.textContent = cadeau; status.style.color = cadeau.startsWith('⚠️') ? '#fbbf24' : '#4ade80'; inv.value = ''; return; }
+        if (!vroegAan && Date.now() < LOBBY_RELEASE.getTime() && await probeerCode(inv.value)) {
             vroegAan = true; try { localStorage.setItem('robotarena_early', '1'); } catch (er) { /* */ }
             status.textContent = '✅ EARLY ACCESS UNLOCKED!'; status.style.color = '#4ade80';
             setTimeout(() => location.reload(), 900);
