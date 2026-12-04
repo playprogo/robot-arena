@@ -230,7 +230,7 @@ function tekenShop() {
         </div>`;
     }
     vak.innerHTML = `<h2>SHOP</h2>
-        <div class="shopKop"><div class="bolts">⚙️ ${opslag.bolts} BOLTS${vroeg ? ` <span class="tokens">• 🏴‍☠️ ${opslag.tokens} TOKENS</span>` : ''}</div>
+        <div class="shopKop"><div class="bolts">⚙️ ${opslag.bolts} BOLTS${vroeg && opslag.piraatToken ? ' <span class="tokens">• 🏴‍☠️ PIRATE TOKEN OWNER</span>' : ''}</div>
             <div class="shopTabs">${vroeg ? tabKnop('dagelijks', '🔄 DAILY SHOP') + tabKnop('vorm', '🤖 SKINS') + tabKnop('robot', '🎨 COLORS') : tabKnop('robot', '🤖 ROBOT')}${tabKnop('bob', '💚 BOB')}${tabKnop('fx', '🎨 FX')}${tabKnop('up', '⬆️ UPGRADES')}${tabKnop('bouw', '🔧 BUILD')}${tabKnop('pas', '🎟️ PASS')}</div></div>
         ${inhoud}
         <div style="color:#64748b;font-size:13px;margin-bottom:8px">Earn bolts by playing: destroy robots, clear waves, win! (In-game only, no real money.)</div>

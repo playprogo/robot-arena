@@ -1,9 +1,9 @@
 'use strict';
 // =====================================================================
-// 🤖 ECHTE SKINS (een andere robot, niet alleen een andere kleur) • 🏴‍☠️ PIRATE TOKENS • 🔄 DAGELIJKSE SHOP
+// 🤖 ECHTE SKINS (een andere robot, niet alleen een andere kleur) • 🏴‍☠️ DE PIRATE TOKEN • 🔄 DAGELIJKSE SHOP
 //
-// 🏴‍☠️ Pirate Tokens zijn een tweede munt. Je verdient ze ALLEEN door te spelen
-//    (winnen, levels, achievements, seizoens-tiers, geheimen). Nooit met echt geld!
+// 🏴‍☠️ De Pirate Token: elke kapotte robot heeft een kans van 1 op 10.000 om een gouden piratenmunt te laten vallen.
+//    Pak hem op en de HELE shop is van jou (gratis). Alleen door te spelen, nooit met geld!
 // 🔄 De dagelijkse shop: elke dag om middernacht een andere selectie (het dagnummer kiest welke).
 // =====================================================================
 
@@ -42,68 +42,83 @@ async function probeerCode(tekst) {
 })();
 
 // ⚙️ instellingen
-const TOKEN_WELKOM = 100;          // zoveel tokens krijg je de eerste keer cadeau
-const TOKEN_WIN = 5;               // per gewonnen potje (op HARD/INSANE het dubbele)
-const TOKEN_LEVEL = 10;            // per speler-level omhoog
-const TOKEN_PRESTATIE = 5;         // per achievement
-const TOKEN_TIER = 5;              // per seizoens-tier
-const TOKEN_GEHEIM = 10;           // per gevonden geheim
+const PIRAAT_KANS = 1 / 10000;     // 🏴‍☠️ de kans per kapotte robot (1 op 10.000)
+const PIRAAT_TIJD = 30;            // 🏴‍☠️ zoveel seconden blijft de munt liggen voordat hij verdwijnt
 const DAGSHOP_PLEKKEN = 6;         // zoveel dingen liggen er elke dag in de shop
 
-// 🤖 de vorm-skins: [naam, prijs in tokens, beschrijving]
+// 🤖 de vorm-skins: naam, prijs in bolts, beschrijving
 const VORM_SKINS = {
     standaard: { naam: 'Classic Bot', prijs: 0, uitleg: 'Your trusty robot (colors from the COLORS tab)' },
-    tank:   { naam: 'Tank Bot',   prijs: 150, uitleg: 'Wide, heavy, with tank treads and a turret head' },
-    ninja:  { naam: 'Ninja Bot',  prijs: 150, uitleg: 'Slim and black, red visor, a sword on its back' },
-    piraat: { naam: 'Pirate Bot', prijs: 200, uitleg: 'Pirate hat, eye patch, a hook and a peg leg. ARRR!' },
-    ridder: { naam: 'Knight Bot', prijs: 175, uitleg: 'Shiny armor, a helmet with a red plume and a shield' },
-    alien:  { naam: 'Alien Bot',  prijs: 200, uitleg: 'A glass dome with a tiny alien pilot inside' },
-    dino:   { naam: 'Dino Bot',   prijs: 250, uitleg: 'A robot T-rex with spikes and a tail. RAWR!' }
+    tank:   { naam: 'Tank Bot',   prijs: 3000, uitleg: 'Wide, heavy, with tank treads and a turret head' },
+    ninja:  { naam: 'Ninja Bot',  prijs: 3000, uitleg: 'Slim and black, red visor, a sword on its back' },
+    piraat: { naam: 'Pirate Bot', prijs: 4000, uitleg: 'Pirate hat, eye patch, a hook and a peg leg. ARRR!' },
+    ridder: { naam: 'Knight Bot', prijs: 3500, uitleg: 'Shiny armor, a helmet with a red plume and a shield' },
+    alien:  { naam: 'Alien Bot',  prijs: 4000, uitleg: 'A glass dome with a tiny alien pilot inside' },
+    dino:   { naam: 'Dino Bot',   prijs: 5000, uitleg: 'A robot T-rex with spikes and a tail. RAWR!' }
 };
 
-// ---------------------------------------------------------------------
-// 💾 tokens en je vorm-skins (in `opslag`, dus ook in je cloud save)
-// ---------------------------------------------------------------------
-if (typeof opslag.tokens !== 'number') { opslag.tokens = TOKEN_WELKOM; opslag.tokenWelkom = true; }
+// 💾 je vorm-skins en de Pirate Token (in `opslag`, dus ook in je cloud save)
 opslag.vormSkins = Array.isArray(opslag.vormSkins) ? opslag.vormSkins : ['standaard'];
 opslag.gekozen.vorm = VORM_SKINS[opslag.gekozen.vorm] ? opslag.gekozen.vorm : 'standaard';
+opslag.piraatToken = !!opslag.piraatToken;
+delete opslag.tokens; delete opslag.tokenWelkom;   // (de oude munt bestaat niet meer)
 bewaar();
-if (opslag.tokenWelkom && vroegeToegang()) { setTimeout(() => toonPopup(`🏴‍☠️ WELCOME GIFT: ${TOKEN_WELKOM} PIRATE TOKENS! Check the DAILY SHOP`, '#fbbf24'), 3500); delete opslag.tokenWelkom; bewaar(); }
 
-function verdienTokens(aantal, waarom) {
-    if (!aantal || (typeof modus !== 'undefined' && modus === 'training') || (typeof versus !== 'undefined' && versus && waarom !== 'online')) return;
-    opslag.tokens += aantal;
+// ---------------------------------------------------------------------
+// 🏴‍☠️ DE PIRATE TOKEN
+// ---------------------------------------------------------------------
+let piraatMunt = null;   // de munt die op de grond ligt: { groep, tijd }
+/** na elke kapotte robot: gooi een "dobbelsteen" van 10.000 kanten */
+(() => {
+    if (typeof ontplof !== 'function') return;
+    const oud = ontplof;
+    ontplof = function (robot) {
+        const plek = robot.position.clone(), oefen = robot.userData.soort && robot.userData.soort.oefen;
+        oud(robot);
+        if (!vroegeToegang() || opslag.piraatToken || piraatMunt || !gestart || versus || modus === 'training' || oefen) return;
+        if (Math.random() < PIRAAT_KANS) laatPiraatMuntVallen(plek);
+    };
+})();
+function laatPiraatMuntVallen(plek) {
+    const groep = new THREE.Group();
+    const goud = new THREE.MeshStandardMaterial({ color: '#facc15', metalness: 1, roughness: 0.2, emissive: '#a16207', emissiveIntensity: 0.6 });
+    const munt = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.08, 32), goud); munt.rotation.x = Math.PI / 2; groep.add(munt);
+    const doek = document.createElement('canvas'); doek.width = 128; doek.height = 128;
+    const c = doek.getContext('2d'); c.font = '96px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('☠️', 64, 70);
+    [-0.05, 0.05].forEach(z => { const v = new THREE.Mesh(new THREE.CircleGeometry(0.36, 24), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(doek), transparent: true })); v.position.z = z; if (z < 0) v.rotation.y = Math.PI; groep.add(v); });
+    const straal = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.6, 14, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#fde047', transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false }));
+    straal.position.y = 6; groep.add(straal);   // een lichtstraal tot in de lucht, zodat je hem ziet liggen
+    groep.position.set(Math.max(-half + 1.5, Math.min(half - 1.5, plek.x)), 1.2, Math.max(-half + 1.5, Math.min(half - 1.5, plek.z)));
+    scene.add(groep);
+    piraatMunt = { groep, tijd: PIRAAT_TIJD };
+    toonBanner('🏴‍☠️ A PIRATE TOKEN DROPPED!!!', 'FOLLOW THE LIGHT BEAM AND GRAB IT!', true);
+    geluid('powerup');
+}
+setInterval(() => {
+    if (!piraatMunt) return;
+    const m = piraatMunt;
+    m.tijd -= 0.05;
+    m.groep.rotation.y += 0.12;
+    m.groep.children[0].position.y = Math.sin(m.tijd * 4) * 0.15;
+    if (Math.hypot(camera.position.x - m.groep.position.x, camera.position.z - m.groep.position.z) < 1.3 && !dood) { scene.remove(m.groep); piraatMunt = null; pakPiraatToken(); return; }
+    if (m.tijd <= 0 || !gestart) { scene.remove(m.groep); piraatMunt = null; toonPopup('🏴‍☠️ The Pirate Token sank away... next time!', '#94a3b8'); }
+}, 50);
+/** 🏴‍☠️ GEVONDEN! De hele shop is van jou */
+function pakPiraatToken() {
+    opslag.piraatToken = true;
+    Object.entries(SPELER_SKINS).forEach(([id, k]) => { if (k.prijs && !opslag.spelerSkins.includes(id)) opslag.spelerSkins.push(id); });
+    Object.entries(BOB_SKINS).forEach(([id, k]) => { if (k.prijs && !opslag.bobSkins.includes(id)) opslag.bobSkins.push(id); });
+    Object.entries(LASER_KLEUREN).forEach(([id, k]) => { if (k.prijs && !opslag.fx.lasers.includes(id)) opslag.fx.lasers.push(id); });
+    Object.entries(KILL_FX).forEach(([id, k]) => { if (k.prijs && !opslag.fx.kills.includes(id)) opslag.fx.kills.push(id); });
+    Object.keys(VORM_SKINS).forEach(id => { if (!opslag.vormSkins.includes(id)) opslag.vormSkins.push(id); });
+    if (typeof WAPENS !== 'undefined' && typeof UPGRADE_MAX !== 'undefined') { opslag.upgrades = opslag.upgrades || {}; Object.keys(WAPENS).forEach(w => { opslag.upgrades[w] = UPGRADE_MAX; }); }
+    if (!opslag.pas.gekocht) { opslag.pas.gekocht = true; if (typeof pasBeloningen === 'function') pasBeloningen(); }
     bewaar();
-    if (vroegeToegang()) setTimeout(() => toonPopup(`🏴‍☠️ +${aantal} PIRATE TOKENS (${waarom})`, '#fbbf24'), 2200);
+    toonBanner('🏴‍☠️ PIRATE TOKEN!!!', 'THE WHOLE SHOP IS YOURS! (1 IN 10,000)');
+    geluid('golf');
+    for (let i = 0; i < 6; i++) setTimeout(() => vonken(camera.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 4, 1, (Math.random() - 0.5) * 4)), ['#facc15', '#f472b6', '#22d3ee'][i % 3], 30, 8), i * 250);
     if (typeof tekenLobbyBalk === 'function') tekenLobbyBalk();
 }
-// tokens verdienen door bestaande dingen "in te pakken": eerst het oude doen, dan kijken of er iets nieuws gebeurde
-(() => {
-    if (typeof prestatie === 'function') {
-        const oud = prestatie;
-        prestatie = function (id) { const had = prestaties.behaald[id]; oud(id); if (!had && prestaties.behaald[id]) verdienTokens(TOKEN_PRESTATIE, 'achievement'); };
-    }
-    if (typeof xpErbij === 'function') {
-        const oud = xpErbij;
-        xpErbij = function (xp) { const voor = levelVan(opslag.xpTotaal); oud(xp); const na = levelVan(opslag.xpTotaal); if (na > voor) verdienTokens(TOKEN_LEVEL * (na - voor), `level ${na}`); };
-    }
-    if (typeof progressieEinde === 'function') {
-        const oud = progressieEinde;
-        progressieEinde = function (gewonnenNu) {
-            const al = progressieEinde.laatste === startTijd;   // (de originele functie onthoudt "laatste" op de nieuwe functie: die heet nu zo)
-            oud(gewonnenNu);
-            if (!al && gewonnenNu && !(typeof coopGast === 'function' && coopGast()) && modus !== 'training') verdienTokens(TOKEN_WIN * (moeilijkheid === 'hard' || moeilijkheid === 'insane' ? 2 : 1), 'victory');
-        };
-    }
-    if (typeof seizoenXp === 'function') {
-        const oud = seizoenXp;
-        seizoenXp = function (xp) { const voor = opslag.seizoen.tier; oud(xp); if (opslag.seizoen.tier > voor) verdienTokens(TOKEN_TIER * (opslag.seizoen.tier - voor), 'season tier'); };
-    }
-    if (typeof vindGeheim === 'function') {
-        const oud = vindGeheim;
-        vindGeheim = function (id) { const nieuw = !geheimenGevonden().includes(id); oud(id); if (nieuw) verdienTokens(TOKEN_GEHEIM, 'secret'); };
-    }
-})();
 
 // ---------------------------------------------------------------------
 // 🔨 de modellen bouwen (alle robots kijken naar -z, hun voeten staan op y = 0)
@@ -229,7 +244,7 @@ function vormModel() {
 /** alles wat in de dagelijkse shop kan liggen: { soort, id, naam, prijs, munt } */
 function shopPool() {
     const pool = [];
-    Object.entries(VORM_SKINS).forEach(([id, s]) => { if (s.prijs) pool.push({ soort: 'vorm', id, naam: s.naam, prijs: s.prijs, munt: 'token' }); });
+    Object.entries(VORM_SKINS).forEach(([id, s]) => { if (s.prijs) pool.push({ soort: 'vorm', id, naam: s.naam, prijs: s.prijs, munt: 'bolt' }); });
     Object.entries(SPELER_SKINS).forEach(([id, s]) => { if (s.prijs) pool.push({ soort: 'kleur', id, naam: s.naam, prijs: s.prijs, munt: 'bolt' }); });
     Object.entries(BOB_SKINS).forEach(([id, s]) => { if (s.prijs) pool.push({ soort: 'bob', id, naam: s.naam, prijs: s.prijs, munt: 'bolt' }); });
     Object.entries(KILL_FX).forEach(([id, s]) => { if (s.prijs) pool.push({ soort: 'kill', id, naam: s.naam, prijs: s.prijs, munt: 'bolt' }); });
@@ -253,9 +268,8 @@ function heeftItem(it) {
 function koopItem(soort, id) {
     const it = dagShop().find(x => x.soort === soort && x.id === id);
     if (!it || heeftItem(it)) return;
-    const geld = it.munt === 'token' ? 'tokens' : 'bolts';
-    if (opslag[geld] < it.prijs) return;
-    opslag[geld] -= it.prijs;
+    if (opslag.bolts < it.prijs) return;
+    opslag.bolts -= it.prijs;
     if (soort === 'vorm') opslag.vormSkins.push(id);
     if (soort === 'kleur') opslag.spelerSkins.push(id);
     if (soort === 'bob') opslag.bobSkins.push(id);
@@ -272,7 +286,7 @@ const VORM_ICOON = { tank: '🛡️', ninja: '🥷', piraat: '🏴‍☠️', ri
 function dagShopHtml() {
     const items = dagShop();
     return `<div class="tabInhoud"><div class="dagKop">🔄 NEW ITEMS IN <b>${tijdTotMorgen()}</b></div><div class="kaartjes dagRaster">` + items.map(it => {
-        const heb = heeftItem(it), geld = it.munt === 'token' ? opslag.tokens : opslag.bolts, teken = it.munt === 'token' ? '🏴‍☠️' : '⚙️';
+        const heb = heeftItem(it), geld = opslag.bolts, teken = '⚙️';
         let plaatje = '';
         if (it.soort === 'vorm') plaatje = `<div class="dagIcoon">${VORM_ICOON[it.id]}</div>`;
         else if (it.soort === 'kleur') { const k = SPELER_SKINS[it.id]; plaatje = `<div class="skinVoorbeeld" style="background: linear-gradient(135deg, ${k.metaal}, ${k.donker});"><i style="top:18px;background:${k.accent};box-shadow:0 0 8px ${k.accent}"></i><i style="top:32px;background:${k.kleur}"></i></div>`; }
@@ -280,7 +294,7 @@ function dagShopHtml() {
         else plaatje = `<div class="dagIcoon">${KILL_FX[it.id].icoon}</div>`;
         return `<div class="skinKaart dagKaart ${it.soort === 'vorm' ? 'episch' : ''}"><small>${SOORT_LABEL[it.soort]}</small>${plaatje}<b>${it.naam}</b>
             ${heb ? '<button class="skinKnop kies" disabled>✅ OWNED</button>' : `<button class="skinKnop koop" data-dagkoop="${it.soort}:${it.id}" ${geld < it.prijs ? 'disabled' : ''}>${teken} ${it.prijs}</button>`}</div>`;
-    }).join('') + `</div><div style="color:#94a3b8;font-size:13px;margin-top:8px">🏴‍☠️ Pirate Tokens: win games, level up, get achievements, season tiers and secrets. In-game only, never real money!</div></div>`;
+    }).join('') + `</div><div style="color:#94a3b8;font-size:13px;margin-top:8px">🏴‍☠️ Rumor says some robots drop a golden PIRATE TOKEN (1 in 10,000)... and then the WHOLE shop is free! Bolts and tokens are in-game only, never real money.</div></div>`;
 }
 /** de HTML van het tabblad SKINS (de vorm-skins die je hebt: kiezen) */
 function vormSkinsHtml() {

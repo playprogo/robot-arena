@@ -52,7 +52,14 @@ if (!LOBBY_MODI.some(m => m.id === lobbyKeuze && !m.tab)) lobbyKeuze = 'campaign
         if (oud) oud.click(); else toonTab(id);
         tekenLobbyNav();
     }));
-    balk.querySelector('.lobbyLogo').addEventListener('click', e => { e.stopPropagation(); toonTab('menu'); tekenLobbyNav(); });
+    let logoKlikken = [];
+    balk.querySelector('.lobbyLogo').addEventListener('click', e => {   // 1 klik = terug naar de lobby • 5 keer snel = 🛡️ het admin-paneel
+        e.stopPropagation();
+        toonTab('menu'); tekenLobbyNav();
+        const nu = Date.now();
+        logoKlikken = logoKlikken.filter(t => nu - t < 1500); logoKlikken.push(nu);
+        if (logoKlikken.length >= 5 && typeof tekenAdmin === 'function') { logoKlikken = []; tekenAdmin(); document.getElementById('adminVak').classList.remove('verborgen'); }
+    });
     document.getElementById('lobbyPlayKnop').addEventListener('click', e => { e.stopPropagation(); lobbySpelen(); });
     tekenLobbyModi(); tekenLobbyBalk();
 })();
@@ -90,7 +97,7 @@ function lobbySpelen() {
 function tekenLobbyBalk() {
     const el = document.getElementById('lobbyGeld'); if (!el) return;
     const lvl = levelVan(opslag.xpTotaal);
-    el.innerHTML = `<span class="geld">⚙️ ${opslag.bolts}</span><span class="geld tokens">🏴‍☠️ ${opslag.tokens || 0}</span><span class="geld lvl">⭐ ${lvl}</span>`;
+    el.innerHTML = `<span class="geld">⚙️ ${opslag.bolts}</span>${opslag.piraatToken ? '<span class="geld tokens" title="You found the Pirate Token!">🏴‍☠️ PIRATE</span>' : ''}<span class="geld lvl">⭐ ${lvl}</span>`;
     const naam = document.getElementById('lobbyNaam');
     if (naam) {
         const r = typeof rangVan === 'function' ? rangVan(opslag.rang.rp) : null;
