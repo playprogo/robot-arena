@@ -12,7 +12,9 @@
 const EARLY_HASH = 'fb1aa6104f3c9aa2c1d56f3f79d5c1838af16ec4767da0caaf4e2769d112011b';
 let vroegAan = false;
 try { vroegAan = localStorage.getItem('robotarena_early') === '1'; } catch (e) { /* */ }
-function vroegeToegang() { return vroegAan || (typeof adminAan !== 'undefined' && adminAan); }
+// 🚀 RELEASE: vanaf deze datum is de lobby er voor IEDEREEN (maand 11 = december, want JavaScript telt maanden vanaf 0!)
+const LOBBY_RELEASE = new Date(2026, 11, 6, 0, 0, 0);
+function vroegeToegang() { return Date.now() >= LOBBY_RELEASE.getTime() || vroegAan || (typeof adminAan !== 'undefined' && adminAan); }
 async function probeerCode(tekst) {
     const schoon = String(tekst || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(schoon));
