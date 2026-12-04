@@ -9,7 +9,7 @@
 const VOETBAL_GOALS = 3;           // ⚽ wie het eerst zoveel goals heeft, wint
 const VOETBAL_BOT_SNELHEID = 3.4;  // ⚽ hoe snel de robots naar de bal lopen
 const VOETBAL_DOEL_BREED = 3.5;    // ⚽ halve breedte van een doel (meter)
-const GUNGAME_WAPENS = ['kanon', 'shotgun', 'minigun', 'vlam', 'sniper', 'raketwerper', 'rail', 'sling', 'grav', 'zwaard'];   // 🔫 de volgorde
+const GUNGAME_WAPENS = ['kanon', 'shotgun', 'minigun', 'vlam', 'sniper', 'raketwerper', 'rail', 'boem', 'grav', 'zwaard'];   // 🔫 de volgorde
 const STORM_TIJD = 90;             // ⛈️ zoveel seconden moet je overleven
 const STORM_EIND_STRAAL = 3.5;     // ⛈️ zo klein wordt de storm op het eind
 const STORM_MAX_ROBOTS = 7;        // ⛈️ zoveel robots tegelijk jagen op je

@@ -729,7 +729,7 @@
         <div class="k"><kbd>TAB</kbd> hold</div><div>⭕ weapon wheel (move the mouse, let go)</div>
         <div class="k"><kbd>J</kbd> hold</div><div>🕺 dance wheel</div>
         <div class="k"><kbd>R</kbd></div><div>reload (when AMMO is on in Settings)</div>
-        <div class="k"><kbd>1</kbd>-<kbd>0</kbd> / 🖱️ wheel</div><div>weapons: cannons, sniper, shotgun, minigun, 🔥 flamethrower, 🚀 rocket launcher, ⚡ railgun (hold to charge), 🪃 slingshot (hold, then RELEASE)</div>
+        <div class="k"><kbd>1</kbd>-<kbd>0</kbd> / 🖱️ wheel</div><div>weapons: cannons, sniper, shotgun, minigun, 🔥 flamethrower, 🚀 rocket launcher, ⚡ railgun (hold to charge), 🪃 boomerang saw (throw it, it comes back!)</div>
         <div class="k"><kbd>9</kbd> <kbd>0</kbd></div><div>🧲 gravity gun (hold = grab, release = throw) • ⚔️ laser sword</div>
         <div class="k"><kbd>🎮</kbd></div><div>controller works too! Sticks, RT = fire, A = jump, START = play/pause</div>
     </div>
@@ -860,9 +860,10 @@ const WAPENS = {
     sling:   { naam: 'SLINGSHOT',    icoon: '🪃', vuur: 0.05, schade: 6,   kogels: 1, spreiding: 0,     kleur: '#a3e635', bereik: 80, vsSchade: 50, soort: 'sling', laadTijd: 1.2 },   // ingedrukt houden = opladen, loslaten = schieten
     grav:    { naam: 'GRAVITY GUN',  icoon: '🧲', vuur: 0.1,  schade: 0,   kogels: 1, spreiding: 0,     kleur: '#c084fc', bereik: 14, vsSchade: 0,  soort: 'grav' },    // ingedrukt = oppakken, loslaten = gooien
     zwaard:  { naam: 'LASER SWORD',  icoon: '⚔️', vuur: 0.45, schade: 4,   kogels: 1, spreiding: 0,     kleur: '#67e8f9', bereik: 3,  vsSchade: 40, soort: 'zwaard' },  // dichtbij hakken (met een sprong naar voren)
+    boem:    { naam: 'BOOMERANG SAW', icoon: '🪃', vuur: 0.3, schade: 2.5, kogels: 1, spreiding: 0, kleur: '#22d3ee', bereik: 15, vsSchade: 30, soort: 'boem' },   // 🪃 gooien: komt vanzelf terug (boemerang.js)
     rail:    { naam: 'RAILGUN',      icoon: '⚡', vuur: 0.05, schade: 6,   kogels: 1, spreiding: 0,     kleur: '#a78bfa', bereik: 90, vsSchade: 60, soort: 'rail', laadTijd: 1.0 }   // eerst opladen, dan dwars door alles heen
 };
-const WAPEN_VOLGORDE = ['kanon', 'sniper', 'shotgun', 'minigun', 'vlam', 'raketwerper', 'rail', 'sling', 'grav', 'zwaard'];
+const WAPEN_VOLGORDE = ['kanon', 'sniper', 'shotgun', 'minigun', 'vlam', 'raketwerper', 'rail', 'boem', 'grav', 'zwaard'];   // (de slingshot is vervangen door de boomerang saw)
 const BRAND_SCHADE = 1;          // 🔥 schade per seconde als een robot brandt
 const BRAND_TIJD = 2.5;          // 🔥 hoe lang een robot blijft branden
 const HEADSHOT = 2;              // een hoofdtreffer doet zoveel keer meer schade
@@ -1425,6 +1426,11 @@ function maakWapenModellen(arm, kant) {
     const lijn = new THREE.Line(new THREE.BufferGeometry().setFromPoints([tip(-1), new THREE.Vector3(0, 0.2, -0.42), tip(1)]), new THREE.LineBasicMaterial({ color: '#a3e635' }));
     g.add(lijn);
     m.slingLijn = lijn; m.slingTip = tip;
+    // 🪃 BOOMERANG SAW: een zaagblad dat je vasthoudt (weg als hij door de lucht vliegt)
+    g = groep('boem');
+    deel(g, new THREE.CylinderGeometry(0.16, 0.16, 0.02, 20), new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.9, roughness: 0.2 }), 0, 0.06, -0.45, Math.PI / 2);
+    deel(g, new THREE.TorusGeometry(0.11, 0.015, 6, 20), neon('#22d3ee'), 0, 0.06, -0.45);
+    deel(g, new THREE.CylinderGeometry(0.04, 0.04, 0.03, 10), neon('#f472b6'), 0, 0.06, -0.45, Math.PI / 2);
     // 🧲 GRAVITY GUN: een zender met paarse ringen
     g = groep('grav');
     buis(g, 0.06, 0.08, 0.35, armMetaal, 0, 0.02, -0.42);
@@ -1442,7 +1448,7 @@ function maakWapenModellen(arm, kant) {
 }
 /** welk wapen-model zichtbaar is (bij de cannons: de gewone loop) */
 function toonWapenModel(id) {
-    const flitsZ = { grav: -0.8, zwaard: -0.4, sniper: -1.1, shotgun: -0.76, minigun: -0.76, vlam: -0.66, raketwerper: -0.8, rail: -0.86, sling: -0.5 };
+    const flitsZ = { grav: -0.8, zwaard: -0.4, sniper: -1.1, shotgun: -0.76, minigun: -0.76, vlam: -0.66, raketwerper: -0.8, rail: -0.86, sling: -0.5, boem: -0.5 };
     armen.forEach(a => {
         a.kanonDelen.forEach(d => { d.visible = id === 'kanon'; });
         WAPEN_VOLGORDE.forEach(w => { if (a.modellen[w]) a.modellen[w].visible = w === id; });
@@ -2306,6 +2312,7 @@ function schieten() {
     if (w.soort === 'zwaard') { zwaardSlag(); return; }   // ⚔️
     if (w.soort === 'rail' && railLading < 1) return;   // ⚡ nog aan het opladen
     if (w.soort === 'sling') return;   // 🪃 de slingshot schiet pas als je LOSLAAT (zie de game loop)
+    if (w.soort === 'boem') { if (typeof gooiBoemerang === 'function') gooiBoemerang(); return; }   // 🪃 boomerang saw (boemerang.js)
     if (typeof munitieSchot === 'function' && !munitieSchot()) return;   // 🔫 munitie op? herladen!
     if (w.soort === 'raket') { schoten++; schietRaket(); return; }
     schoten++;
@@ -3688,6 +3695,7 @@ function gameLoop() {
     if (typeof updateBR === 'function') updateBR(dt);                    // 👑 battle royale
     if (typeof updateModi === 'function') updateModi(dt);                // 🎲 spelmodi
     if (typeof updateNova === 'function') updateNova(dt);                // 🧑‍✈️ Nova speelbaar
+    if (typeof updateBoemerang === 'function') updateBoemerang(dt);      // 🪃
     if (typeof updateGeheimen === 'function') updateGeheimen(dt);        // 🥚 easter eggs
     if (typeof updateProgressie === 'function') updateProgressie(dt);    // 📊 speeltijd
     if (typeof updateDans === 'function') updateDans(dt);                // 🕺 emotes
@@ -4016,5 +4024,7 @@ addEventListener('resize', () => {
 <script src="kijken.js"></script>
 <script src="skins3d.js"></script>
 <script src="lobby.js"></script>
+<script src="boemerang.js"></script>
+<script src="vizier.js"></script>
 </body>
 </html>

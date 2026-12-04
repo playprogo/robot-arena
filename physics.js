@@ -8,7 +8,7 @@ const BAL_STUITER = 0.55;         // hoeveel snelheid een bal houdt als hij de g
 const BAL_MUUR = 0.7;             // en als hij tegen een muur of kist botst
 const BAL_WRIJVING = 1.2;         // hoe snel een rollende bal afremt
 const BAL_RAM_SNELHEID = 7;       // vanaf deze snelheid doet een bal schade aan robots
-const DUW_WAPEN = { grav: 0, zwaard: 0, kanon: 0.4, sniper: 3.5, shotgun: 1.2, minigun: 0.25, vlam: 0, raketwerper: 0, rail: 4.5, sling: 3 };   // terugslag per treffer
+const DUW_WAPEN = { grav: 0, zwaard: 0, kanon: 0.4, sniper: 3.5, shotgun: 1.2, minigun: 0.25, vlam: 0, raketwerper: 0, rail: 4.5, sling: 3, boem: 2 };   // terugslag per treffer
 
 const ballen = [];
 let spelerDuw = { x: 0, z: 0 };   // 🚀 hoe hard JIJ weggeduwd wordt (door explosies)
