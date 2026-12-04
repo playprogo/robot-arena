@@ -137,7 +137,8 @@ function maakVormModel(id, kleur) {
     };
     if (id === 'tank') {
         const groen = mat(kleur || '#4d7c0f'), donker = mat('#1c1917');
-        [-0.55, 0.55].forEach(x => { deel(new THREE.BoxGeometry(0.35, 0.45, 1.3), donker, x, 0.23, 0); for (let i = -2; i <= 2; i++) deel(new THREE.CylinderGeometry(0.16, 0.16, 0.38, 10), mat('#57534e'), x, 0.2, i * 0.26).rotation.z = Math.PI / 2; });
+        const rups = new THREE.Group(); g.add(rups); g.userData.onderstel = [rups];
+        [-0.55, 0.55].forEach(x => { deel(new THREE.BoxGeometry(0.35, 0.45, 1.3), donker, x, 0.23, 0, rups); for (let i = -2; i <= 2; i++) deel(new THREE.CylinderGeometry(0.16, 0.16, 0.38, 10), mat('#57534e'), x, 0.2, i * 0.26, rups).rotation.z = Math.PI / 2; });
         deel(new THREE.BoxGeometry(1.0, 0.7, 1.0), groen, 0, 0.8, 0);
         const toren = deel(new THREE.CylinderGeometry(0.38, 0.45, 0.4, 14), groen, 0, 1.35, 0);
         deel(new THREE.CylinderGeometry(0.08, 0.08, 0.9, 10), donker, 0, 1.38, -0.6).rotation.x = Math.PI / 2;
@@ -210,7 +211,31 @@ function maakVormModel(id, kleur) {
         [-0.42, 0.42].forEach(x => deel(new THREE.BoxGeometry(0.14, 0.5, 0.14), k, x, 1.15, 0));
     }
     g.userData.benen = benen;
+    if (!g.userData.onderstel) g.userData.onderstel = benen.map(b => b.heup);   // wat weg moet als je andere benen kiest
     return g;
+}
+
+// 🔧 de onderdelen uit de ROBOT-BOUWER (SHOP → BUILD) op elke skin: [hoogte van de bovenkant van het hoofd, hoofd naar voren]
+const VORM_KOP = { standaard: [1.88, 0], tank: [1.58, 0], ninja: [1.93, 0], piraat: [2.2, 0], ridder: [1.98, 0], alien: [2.05, 0], dino: [1.87, -0.45] };
+function bouwOpVorm(model, id) {
+    (model.userData.bouwKopie || []).forEach(d => model.remove(d));
+    model.userData.bouwKopie = [];
+    if (typeof bouwDelen === 'undefined') return;
+    const keuze = opslag.bouw || { hoofd: 'standaard', benen: 'benen' };
+    const [kopY, kopZ] = VORM_KOP[id] || [1.9, 0];
+    const kop = bouwDelen.hoofd[keuze.hoofd];
+    if (kop) {   // een kopie van het hoofd-onderdeel, op de juiste hoogte voor deze skin (de bouwer is gemaakt voor een hoofd op 2.0 meter)
+        const kopie = kop.clone(); kopie.visible = true; kopie.position.set(0, kopY - 2.0, kopZ);
+        model.add(kopie); model.userData.bouwKopie.push(kopie);
+    }
+    const benen = bouwDelen.benen[keuze.benen];
+    (model.userData.onderstel || []).forEach(o => { o.visible = !benen; });   // andere benen gekozen? dan gaan de eigen benen van de skin weg
+    if (benen) { const kopie = benen.clone(); kopie.visible = true; model.add(kopie); model.userData.bouwKopie.push(kopie); }
+}
+// verander je iets in de bouwer? dan krijgen alle skins het meteen ook
+if (typeof kiesBouw === 'function') {
+    const oud = kiesBouw;
+    kiesBouw = function (soort, id) { oud(soort, id); Object.entries(vormModellen).forEach(([vid, m]) => bouwOpVorm(m, vid)); };
 }
 /** de benen laten lopen (stap = een teller die omhoog gaat als je loopt) */
 function loopAnimatie(model, loopt, stap) {
@@ -221,7 +246,7 @@ function loopAnimatie(model, loopt, stap) {
 // 🎮 in het spel: in third person zie je je vorm-skin in plaats van de gewone robot
 // ---------------------------------------------------------------------
 const vormModellen = {};
-function vormVan(id) { if (!vormModellen[id]) { vormModellen[id] = maakVormModel(id); vormModellen[id].visible = false; scene.add(vormModellen[id]); } return vormModellen[id]; }
+function vormVan(id) { if (!vormModellen[id]) { vormModellen[id] = maakVormModel(id); bouwOpVorm(vormModellen[id], id); vormModellen[id].visible = false; scene.add(vormModellen[id]); } return vormModellen[id]; }
 let vormStap = 0, vormVorige = null;
 function vormModel() {
     const id = vroegeToegang() ? opslag.gekozen.vorm : 'standaard';   // 🔒

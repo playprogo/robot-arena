@@ -177,9 +177,9 @@ function lobbyFrame(dt) {
     if (model === spelerRobot) spelerRobot.scale.set(1, 1, 1);
     if (typeof loopAnimatie === 'function') loopAnimatie(model, false, 0);
     lobbyVrienden.forEach((v, i) => { v.model.rotation.y = Math.PI + Math.sin(lobbyTijd * 0.8 + i) * 0.3; v.model.position.y = Math.abs(Math.sin(lobbyTijd * 2 + i)) * 0.05; });
-    // de camera: schuin voor het podium, zodat je robot rechts van het midden staat (links zijn de modi)
-    camera.position.set(LOBBY_PODIUM.x - 0.4, 1.55, LOBBY_PODIUM.z + 4.6);
-    camera.lookAt(LOBBY_PODIUM.x - 1.25, 1.05, LOBBY_PODIUM.z);
+    // de camera: schuin voor het podium, zodat je robot links van het midden staat (rechts zijn de modi en PLAY)
+    camera.position.set(LOBBY_PODIUM.x + 0.4, 1.55, LOBBY_PODIUM.z + 4.6);
+    camera.lookAt(LOBBY_PODIUM.x + 1.25, 1.05, LOBBY_PODIUM.z);
 }
 
 // ---------------------------------------------------------------------
@@ -189,7 +189,7 @@ const lobbyStijl = document.createElement('style');
 lobbyStijl.textContent = `
     #lobbyBalk, #lobbyLinks, #lobbyPlay, #lobbyNaam { display: none; }
     body.lobby #lobbyBalk, body.lobby #lobbyLinks, body.lobby #lobbyPlay, body.lobby #lobbyNaam { display: flex; }
-    body.lobby #scherm { background: linear-gradient(90deg, rgba(2, 6, 23, 0.88) 0%, rgba(2, 6, 23, 0.35) 30%, rgba(2, 6, 23, 0) 55%, rgba(2, 6, 23, 0.25) 100%); justify-content: center; padding-top: 70px; box-sizing: border-box; }
+    body.lobby #scherm { background: linear-gradient(270deg, rgba(2, 6, 23, 0.88) 0%, rgba(2, 6, 23, 0.35) 30%, rgba(2, 6, 23, 0) 55%, rgba(2, 6, 23, 0.25) 100%); justify-content: center; padding-top: 70px; box-sizing: border-box; }
     body.lobby #scherm > h1, body.lobby #scherm > .sub, body.lobby #besteScore, body.lobby #levelBalk, body.lobby #rangBalk { display: none; }
     body.lobby #tab-menu > .menuLinks, body.lobby #tab-menu > .menuTegels { display: none; }
     #lobbyBalk { position: fixed; top: 0; left: 0; right: 0; height: 58px; align-items: center; gap: 14px; padding: 0 16px; z-index: 5;
@@ -202,26 +202,26 @@ lobbyStijl.textContent = `
     .lobbyNav button:hover { color: #fff; } .lobbyNav button.aan { color: #fde047; border-bottom-color: #fde047; }
     #lobbyGeld { display: flex; gap: 8px; } #lobbyGeld .geld { font-family: 'Orbitron'; font-weight: 700; font-size: 13px; padding: 6px 10px; border-radius: 10px; background: rgba(15, 23, 42, 0.85); border: 1px solid #334155; color: #e2e8f0; white-space: nowrap; }
     #lobbyGeld .tokens { color: #fbbf24; border-color: #a16207; } #lobbyGeld .lvl { color: #fde047; }
-    #lobbyLinks { position: fixed; left: 18px; top: 76px; bottom: 18px; width: 300px; flex-direction: column; gap: 6px; z-index: 4; overflow-y: auto; text-align: left; }
+    #lobbyLinks { position: fixed; right: 18px; top: 70px; bottom: 140px; width: 300px; flex-direction: column; gap: 4px; z-index: 4; overflow-y: auto; text-align: left; }
     .lobbyKop { font-family: 'Orbitron'; font-size: 12px; letter-spacing: 4px; color: #94a3b8; margin-bottom: 2px; }
-    .lobbyModus { display: flex; width: 100%; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 12px; cursor: pointer; text-align: left; color: #e2e8f0;
+    .lobbyModus { display: flex; width: 100%; align-items: center; gap: 10px; padding: 5px 12px; border-radius: 12px; cursor: pointer; text-align: left; color: #e2e8f0;
         background: rgba(15, 23, 42, 0.75); border: 2px solid #1e293b; transition: transform 0.1s, border-color 0.1s; }
-    .lobbyModus:hover { transform: translateX(4px); border-color: #475569; }
+    .lobbyModus:hover { transform: translateX(-4px); border-color: #475569; }
     .lobbyModus.aan { border-color: #fde047; background: linear-gradient(90deg, rgba(253, 224, 71, 0.2), rgba(15, 23, 42, 0.8)); }
-    .lobbyModus .ic { font-size: 22px; width: 30px; text-align: center; } .lobbyModus b { display: block; font-family: 'Orbitron'; font-size: 13px; letter-spacing: 2px; }
-    .lobbyModus small { color: #94a3b8; font-size: 12px; } .lobbyModus .pijl { margin-left: auto; color: #64748b; font-size: 22px; }
-    #lobbyLinks #keuzes, #lobbyLinks #dailyInfo { margin-top: 8px; } #lobbyLinks .moeiRij { flex-wrap: wrap; justify-content: flex-start; }
+    .lobbyModus .ic { font-size: 18px; width: 26px; text-align: center; } .lobbyModus b { display: block; font-family: 'Orbitron'; font-size: 12px; letter-spacing: 2px; }
+    .lobbyModus small { color: #94a3b8; font-size: 11px; } .lobbyModus .pijl { margin-left: auto; color: #64748b; font-size: 22px; }
+    #lobbyLinks #keuzes, #lobbyLinks #dailyInfo { margin-top: 4px; } #lobbyLinks .rijLabel { margin: 4px 0 2px; } #lobbyLinks .moeiKnop { padding: 5px 10px; } #lobbyLinks .moeiRij { flex-wrap: wrap; justify-content: flex-start; }
     #lobbyPlay { position: fixed; right: 26px; bottom: 26px; flex-direction: column; align-items: flex-end; gap: 6px; z-index: 4; }
     #lobbyGekozen { font-family: 'Orbitron'; font-size: 13px; letter-spacing: 3px; color: #cbd5e1; background: rgba(2, 6, 23, 0.7); padding: 5px 12px; border-radius: 8px; }
     #lobbyPlayKnop { font-family: 'Orbitron'; font-weight: 900; font-size: 34px; letter-spacing: 6px; padding: 16px 56px; border-radius: 16px; border: none; cursor: pointer; color: #0f172a;
         background: linear-gradient(135deg, #fde047, #f59e0b); box-shadow: 0 0 30px rgba(253, 224, 71, 0.55), inset 0 -5px 0 rgba(0, 0, 0, 0.2); transition: transform 0.1s; }
     #lobbyPlayKnop:hover { transform: scale(1.05); }
-    #lobbyNaam { position: fixed; left: 62%; bottom: 30px; transform: translateX(-50%); flex-direction: column; align-items: center; gap: 2px; z-index: 3; pointer-events: none;
+    #lobbyNaam { position: fixed; left: 36%; bottom: 30px; transform: translateX(-50%); flex-direction: column; align-items: center; gap: 2px; z-index: 3; pointer-events: none;
         font-family: 'Orbitron'; letter-spacing: 2px; text-shadow: 0 2px 6px #000; }
     #lobbyNaam b { font-size: 16px; color: #fff; } #lobbyNaam > span { font-size: 12px; color: #cbd5e1; }
     @media (max-width: 900px), (max-height: 560px) {
         .lobbyNav button { font-size: 0; padding: 14px 8px; } .lobbyNav button span { font-size: 18px; }
-        #lobbyLinks { width: 220px; top: 66px; } .lobbyModus small { display: none; } .lobbyModus { padding: 6px 10px; }
+        #lobbyLinks { width: 220px; top: 66px; bottom: 110px; } .lobbyModus small { display: none; } .lobbyModus { padding: 6px 10px; }
         #lobbyPlayKnop { font-size: 24px; padding: 12px 34px; } .lobbyLogo { font-size: 13px; } #lobbyGeld .geld { font-size: 11px; padding: 4px 7px; }
-        #lobbyNaam { left: 64%; bottom: 14px; } }`;
+        #lobbyNaam { left: 34%; bottom: 14px; } }`;
 document.head.appendChild(lobbyStijl);
