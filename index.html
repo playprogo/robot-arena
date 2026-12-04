@@ -3964,6 +3964,7 @@ function gameLoop() {
         spelerRobot.scale.set(1, ooghoogte / 1.6, 1);   // bukken = kleiner
         if (typeof dansPose === 'function') spelerRobot.position.y += dansPose(spelerRobot, spelerKanonnen, mijnDans);   // 🕺 dansen
         if (typeof pilootModel === 'function') pilootModel();   // 🧑‍✈️ Nova: haar mech in plaats van jouw robot
+        if (typeof vormModel === 'function') vormModel();   // 🤖 echte skins: een andere robot
         armen.forEach((a, i) => { spelerKanonnen[i].position.z = -0.3 + a.terugslag * 0.12; });
         const achter = new THREE.Vector3(0, 0, 1).applyQuaternion(camera.quaternion);
         const rechts = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
@@ -3978,7 +3979,8 @@ function gameLoop() {
     }
     if (!derdePersoon && gestart && typeof povBob !== 'undefined' && !(typeof cutsceneBezig === 'function' && cutsceneBezig())) camera.position.y += povBob;   // 🦶 robotstappen
     if (typeof replayFrame === 'function') replayFrame(dt);
-    if (typeof kijkFrame === 'function') kijkFrame(dt);   // 👀 toeschouwen   // 🎬 tijdens een replay: de camera en de robots van de opname
+    if (typeof kijkFrame === 'function') kijkFrame(dt);
+    if (typeof lobbyFrame === 'function') lobbyFrame(dt);   // 🏠 de lobby: je robot op het podium   // 👀 toeschouwen   // 🎬 tijdens een replay: de camera en de robots van de opname
     if (composer && gloedAan) composer.render(); else renderer.render(scene, camera);
     camera.position.copy(oog);
 }
@@ -4012,5 +4014,7 @@ addEventListener('resize', () => {
 <script src="arcade.js"></script>
 <script src="vrienden.js"></script>
 <script src="kijken.js"></script>
+<script src="skins3d.js"></script>
+<script src="lobby.js"></script>
 </body>
 </html>

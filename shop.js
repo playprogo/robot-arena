@@ -162,12 +162,16 @@ shopStijl.textContent = `
 `;
 document.head.appendChild(shopStijl);
 
-let shopTab = 'robot';
+let shopTab = 'dagelijks';   // 🔄 de shop opent op de dagelijkse shop
 function tekenShop() {
     const vak = document.getElementById('tab-shop');
     const tabKnop = (id, tekst) => `<button class="shopTab ${shopTab === id ? 'aan' : ''}" data-shoptab="${id}">${tekst}</button>`;
     let inhoud = '';
-    if (shopTab === 'bouw') {   // 🔧 robot-bouwer (gratis!)
+    const vroeg = typeof vroegeToegang === 'function' && vroegeToegang();   // 🔒 early access
+    if (!vroeg && (shopTab === 'dagelijks' || shopTab === 'vorm')) shopTab = 'robot';
+    if (shopTab === 'dagelijks' && typeof dagShopHtml === 'function') inhoud = dagShopHtml();   // 🔄 (skins3d.js)
+    else if (shopTab === 'vorm' && typeof vormSkinsHtml === 'function') inhoud = vormSkinsHtml();   // 🤖
+    else if (shopTab === 'bouw') {   // 🔧 robot-bouwer (gratis!)
         const keuze = opslag.bouw || { hoofd: 'standaard', benen: 'benen' };
         const rij = (soort, lijst) => Object.entries(lijst).map(([id, d]) => `<div class="skinKaart ${keuze[soort] === id ? 'gekozen' : ''}"><div class="skinVoorbeeld" style="background:#020617;font-size:30px;line-height:54px">${d.icoon}</div><b>${d.naam}</b>
             ${keuze[soort] === id ? '<button class="skinKnop kies" disabled>✅ ON</button>' : `<button class="skinKnop kies" data-bouw="${soort}:${id}">CHOOSE</button>`}</div>`).join('');
@@ -226,12 +230,13 @@ function tekenShop() {
         </div>`;
     }
     vak.innerHTML = `<h2>SHOP</h2>
-        <div class="shopKop"><div class="bolts">⚙️ ${opslag.bolts} BOLTS</div>
-            <div class="shopTabs">${tabKnop('robot', '🤖 ROBOT')}${tabKnop('bob', '💚 BOB')}${tabKnop('fx', '🎨 FX')}${tabKnop('up', '⬆️ UPGRADES')}${tabKnop('bouw', '🔧 BUILD')}${tabKnop('pas', '🎟️ PASS')}</div></div>
+        <div class="shopKop"><div class="bolts">⚙️ ${opslag.bolts} BOLTS${vroeg ? ` <span class="tokens">• 🏴‍☠️ ${opslag.tokens} TOKENS</span>` : ''}</div>
+            <div class="shopTabs">${vroeg ? tabKnop('dagelijks', '🔄 DAILY SHOP') + tabKnop('vorm', '🤖 SKINS') + tabKnop('robot', '🎨 COLORS') : tabKnop('robot', '🤖 ROBOT')}${tabKnop('bob', '💚 BOB')}${tabKnop('fx', '🎨 FX')}${tabKnop('up', '⬆️ UPGRADES')}${tabKnop('bouw', '🔧 BUILD')}${tabKnop('pas', '🎟️ PASS')}</div></div>
         ${inhoud}
         <div style="color:#64748b;font-size:13px;margin-bottom:8px">Earn bolts by playing: destroy robots, clear waves, win! (In-game only, no real money.)</div>
         <button class="terug" data-tab="menu">◀ BACK</button>`;
     // knoppen
+    if (typeof shopExtraKnoppen === 'function') shopExtraKnoppen(vak);   // 🔄🤖
     vak.querySelectorAll('[data-shoptab]').forEach(k => k.addEventListener('click', e => { e.stopPropagation(); shopTab = k.dataset.shoptab; tekenShop(); }));
     vak.querySelectorAll('[data-tab]').forEach(k => k.addEventListener('click', e => { e.stopPropagation(); toonTab(k.dataset.tab); }));
     vak.querySelectorAll('[data-koop]').forEach(k => k.addEventListener('click', e => { e.stopPropagation(); koop(k.dataset.koop); }));
