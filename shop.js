@@ -82,11 +82,14 @@ function bewaar() { try { localStorage.setItem('robotarena_shop', JSON.stringify
 function verdien(bolts, xp) {
     if (typeof modus !== 'undefined' && modus === 'training') return;   // 🎯 oefenen = geen beloningen
     if (typeof moei === 'function') bolts = Math.round(bolts * moei().bolts);   // ⚙️ moeilijker = meer bolts
+    if (typeof prestigeBonus === 'function') bolts = Math.round(bolts * prestigeBonus());   // ⭐ prestige-sterren
     if (typeof dubbelTot !== 'undefined' && Date.now() < dubbelTot) { bolts *= 2; xp *= 2; }   // 📡 admin event: Double XP
     if (typeof modus !== 'undefined' && modus === 'admin') bolts *= 2;   // 📡 Admin World: dubbele bolts
     opslag.bolts += bolts;
     opslag.pas.xp += xp;
     if (typeof xpErbij === 'function' && xp > 0) xpErbij(xp);   // ⭐ speler-level
+    if (typeof seizoenXp === 'function' && xp > 0) seizoenXp(xp);   // 📅 seizoens-tiers
+    if (typeof statsBolts === 'function') statsBolts(bolts);   // 📊
     pasBeloningen();
     bewaar();
 }
@@ -185,6 +188,8 @@ function tekenShop() {
             else if (k.pas) knop = `<button class="skinKnop kies" disabled>🎟️ PASS LEVEL ${k.pas}</button>`;
             else if (k.colab) knop = `<button class="skinKnop kies" disabled>🏰 WIN KINGDOM ARENA</button>`;
             else if (k.verhaal) knop = `<button class="skinKnop kies" disabled>📖 FINISH STORY MODE</button>`;
+            else if (k.feest) { const f = feestInfo(k.feest); knop = feestBezig(k.feest) ? `<button class="skinKnop koop" data-feest="${shopTab === 'robot' ? 'speler' : 'bob'}:${id}">${f[2]} FREE! CLAIM</button>` : `<button class="skinKnop kies" disabled>${f[2]} ONLY AT ${f[1].toUpperCase()}</button>`; }
+            else if (k.seizoen) knop = `<button class="skinKnop kies" disabled>📅 SEASON TIER 10</button>`;
             else if (k.geheim) knop = `<button class="skinKnop kies" disabled>🥚 FIND ALL 5 SECRETS (${typeof geheimenGevonden === 'function' ? geheimenGevonden().length : 0}/5)</button>`;
             else if (k.adminWereld) knop = `<button class="skinKnop kies" disabled>📡 WAVE 10 IN ADMIN WORLD</button>`;
             else knop = `<button class="skinKnop koop" data-koop="${id}" ${opslag.bolts < k.prijs ? 'disabled' : ''}>⚙️ ${k.prijs}</button>`;
@@ -236,7 +241,7 @@ function koop(id) {
     const lijst = shopTab === 'robot' ? SPELER_SKINS : BOB_SKINS;
     const bezit = shopTab === 'robot' ? opslag.spelerSkins : opslag.bobSkins;
     const k = lijst[id];
-    if (!k || k.pas || k.colab || k.adminWereld || k.verhaal || bezit.includes(id) || opslag.bolts < k.prijs) return;
+    if (!k || k.pas || k.colab || k.adminWereld || k.verhaal || k.feest || k.seizoen || k.geheim || bezit.includes(id) || opslag.bolts < k.prijs) return;
     opslag.bolts -= k.prijs;
     bezit.push(id);
     bewaar();

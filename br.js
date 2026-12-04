@@ -217,7 +217,7 @@ function brEindScherm(gewonnenBR) {
     if (!br || br.klaar) return;
     br.klaar = true;
     const plek = gewonnenBR ? 1 : brLevend().length + 1;
-    if (gewonnenBR) { gewonnen = true; }
+    if (gewonnenBR) { gewonnen = true; if (typeof progressieEinde === 'function') progressieEinde(true); }   // 🏅
     const bolts = gewonnenBR ? 500 : Math.max(20, (BR_SPELERS - plek) * 15);
     if (typeof verdien === 'function') verdien(bolts + br.kills * 20, 150);
     if (gewonnenBR && typeof prestatie === 'function') prestatie('brWin');
