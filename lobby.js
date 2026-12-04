@@ -13,9 +13,10 @@ const LOBBY_MODI = [
     { id: 'endless', icoon: '♾️', naam: 'ENDLESS', uitleg: 'How far can you go?', knop: 'endlessKnop' },
     { id: 'daily', icoon: '📅', naam: 'DAILY CHALLENGE', uitleg: 'A new rule every day', knop: 'dailyKnop' },
     { id: 'story', icoon: '📖', naam: 'STORY', uitleg: 'Bob, Nova and Evil Bob', tab: 'story' },
-    { id: 'modes', icoon: '🎲', naam: 'GAME MODES', uitleg: 'Soccer, Gun Game, One Shot...', tab: 'modes' },
     { id: 'br', icoon: '👑', naam: 'BATTLE ROYALE', uitleg: '20 robots, 1 winner', knop: 'brKnop' },
-    { id: 'training', icoon: '🎯', naam: 'TRAINING', uitleg: 'Practice on dummies', knop: 'trainingKnop' }
+    { id: 'training', icoon: '🎯', naam: 'TRAINING', uitleg: 'Practice on dummies', knop: 'trainingKnop' },
+    // 🎲 de spelmodi uit modi.js staan er gewoon tussen (geen apart scherm meer)
+    ...(typeof MODI !== 'undefined' ? MODI.map(m => ({ id: m.id, icoon: m.icoon, naam: m.naam, uitleg: m.uitleg.split('.')[0].split('!')[0], start: () => startModus(m.id) })) : [])
 ];
 const LOBBY_MENU = [['shop', '🛒', 'SHOP'], ['online', '🌐', 'ONLINE'], ['stats', '📊', 'STATS'], ['awards', '🏆', 'AWARDS'], ['arcade', '🕹️', 'ARCADE'],
     ['controls', '🎮', 'CONTROLS'], ['enemies', '🤖', 'ENEMIES'], ['attacks', '💥', 'ATTACKS'], ['settings', '⚙️', 'SETTINGS']];
@@ -92,7 +93,8 @@ function lobbySpelen() {
     const m = LOBBY_MODI.find(x => x.id === lobbyKeuze);
     const knop = m && m.knop && document.getElementById(m.knop);
     geluid('golf');
-    if (knop) knop.click();
+    if (m && m.start) m.start();   // 🎲 een spelmodus
+    else if (knop) knop.click();
 }
 function tekenLobbyBalk() {
     const el = document.getElementById('lobbyGeld'); if (!el) return;
@@ -202,7 +204,7 @@ lobbyStijl.textContent = `
     .lobbyNav button:hover { color: #fff; } .lobbyNav button.aan { color: #fde047; border-bottom-color: #fde047; }
     #lobbyGeld { display: flex; gap: 8px; } #lobbyGeld .geld { font-family: 'Orbitron'; font-weight: 700; font-size: 13px; padding: 6px 10px; border-radius: 10px; background: rgba(15, 23, 42, 0.85); border: 1px solid #334155; color: #e2e8f0; white-space: nowrap; }
     #lobbyGeld .tokens { color: #fbbf24; border-color: #a16207; } #lobbyGeld .lvl { color: #fde047; }
-    #lobbyLinks { position: fixed; right: 18px; top: 70px; bottom: 140px; width: 300px; flex-direction: column; gap: 4px; z-index: 4; overflow-y: auto; text-align: left; }
+    #lobbyLinks { position: fixed; right: 18px; top: 70px; bottom: 18px; width: 300px; flex-direction: column; gap: 4px; z-index: 4; overflow-y: auto; text-align: left; }
     .lobbyKop { font-family: 'Orbitron'; font-size: 12px; letter-spacing: 4px; color: #94a3b8; margin-bottom: 2px; }
     .lobbyModus { display: flex; width: 100%; align-items: center; gap: 10px; padding: 5px 12px; border-radius: 12px; cursor: pointer; text-align: left; color: #e2e8f0;
         background: rgba(15, 23, 42, 0.75); border: 2px solid #1e293b; transition: transform 0.1s, border-color 0.1s; }
@@ -211,17 +213,17 @@ lobbyStijl.textContent = `
     .lobbyModus .ic { font-size: 18px; width: 26px; text-align: center; } .lobbyModus b { display: block; font-family: 'Orbitron'; font-size: 12px; letter-spacing: 2px; }
     .lobbyModus small { color: #94a3b8; font-size: 11px; } .lobbyModus .pijl { margin-left: auto; color: #64748b; font-size: 22px; }
     #lobbyLinks #keuzes, #lobbyLinks #dailyInfo { margin-top: 4px; } #lobbyLinks .rijLabel { margin: 4px 0 2px; } #lobbyLinks .moeiKnop { padding: 5px 10px; } #lobbyLinks .moeiRij { flex-wrap: wrap; justify-content: flex-start; }
-    #lobbyPlay { position: fixed; right: 26px; bottom: 26px; flex-direction: column; align-items: flex-end; gap: 6px; z-index: 4; }
+    #lobbyPlay { position: fixed; left: 26px; bottom: 26px; flex-direction: column; align-items: flex-start; gap: 6px; z-index: 4; }
     #lobbyGekozen { font-family: 'Orbitron'; font-size: 13px; letter-spacing: 3px; color: #cbd5e1; background: rgba(2, 6, 23, 0.7); padding: 5px 12px; border-radius: 8px; }
     #lobbyPlayKnop { font-family: 'Orbitron'; font-weight: 900; font-size: 34px; letter-spacing: 6px; padding: 16px 56px; border-radius: 16px; border: none; cursor: pointer; color: #0f172a;
         background: linear-gradient(135deg, #fde047, #f59e0b); box-shadow: 0 0 30px rgba(253, 224, 71, 0.55), inset 0 -5px 0 rgba(0, 0, 0, 0.2); transition: transform 0.1s; }
     #lobbyPlayKnop:hover { transform: scale(1.05); }
-    #lobbyNaam { position: fixed; left: 36%; bottom: 30px; transform: translateX(-50%); flex-direction: column; align-items: center; gap: 2px; z-index: 3; pointer-events: none;
+    #lobbyNaam { position: fixed; left: 42%; bottom: 30px; transform: translateX(-50%); flex-direction: column; align-items: center; gap: 2px; z-index: 3; pointer-events: none;
         font-family: 'Orbitron'; letter-spacing: 2px; text-shadow: 0 2px 6px #000; }
     #lobbyNaam b { font-size: 16px; color: #fff; } #lobbyNaam > span { font-size: 12px; color: #cbd5e1; }
     @media (max-width: 900px), (max-height: 560px) {
         .lobbyNav button { font-size: 0; padding: 14px 8px; } .lobbyNav button span { font-size: 18px; }
-        #lobbyLinks { width: 220px; top: 66px; bottom: 110px; } .lobbyModus small { display: none; } .lobbyModus { padding: 6px 10px; }
+        #lobbyLinks { width: 220px; top: 66px; bottom: 12px; } .lobbyModus small { display: none; } .lobbyModus { padding: 6px 10px; }
         #lobbyPlayKnop { font-size: 24px; padding: 12px 34px; } .lobbyLogo { font-size: 13px; } #lobbyGeld .geld { font-size: 11px; padding: 4px 7px; }
         #lobbyNaam { left: 34%; bottom: 14px; } }`;
 document.head.appendChild(lobbyStijl);
