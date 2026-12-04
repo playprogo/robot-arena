@@ -7,6 +7,9 @@
 // 💾 Alles wordt onthouden in je browser (localStorage).
 // =====================================================================
 
+// 💰 hoe duur de shop is: 1 = de oude prijzen, 3 = alles 3x zo duur (skins, FX, de pass en wapen-upgrades)
+const SHOP_DUUR = 3;
+
 // 🤖 skins voor jou: metaal = je armen/romp, donker = gewrichten, accent = lichtlijnen, kleur = borst en schouders (third person)
 const SPELER_SKINS = {
     standaard: { naam: 'Standard', prijs: 0,    metaal: '#94a3b8', donker: '#1f2937', accent: '#0891b2', accent2: '#be185d', kleur: '#1d4ed8', fel: '#22d3ee' },
@@ -54,7 +57,7 @@ const KILL_FX = {
 };
 
 // 🎟️ ARENA PASS: kost bolts, en elk level (elke PAS_XP xp) geeft een beloning
-const PAS_PRIJS = 800;
+const PAS_PRIJS = 800 * SHOP_DUUR;
 const PAS_XP = 500;
 const PAS_BELONINGEN = [
     { bolts: 100 },
@@ -68,6 +71,9 @@ const PAS_BELONINGEN = [
     { bolts: 300 },
     { speler: 'diamant', bob: 'diamantbob' }
 ];
+
+// 💰 alle prijzen keer SHOP_DUUR (gratis dingen blijven gratis: 0 x 3 = 0)
+[SPELER_SKINS, BOB_SKINS, LASER_KLEUREN, KILL_FX].forEach(lijst => Object.values(lijst).forEach(k => { if (k.prijs) k.prijs *= SHOP_DUUR; }));
 
 // 💾 opslag
 let opslag = { bolts: 0, spelerSkins: ['standaard'], bobSkins: ['klassiek'], gekozen: { speler: 'standaard', bob: 'klassiek' }, pas: { gekocht: false, xp: 0, geclaimd: 0 },

@@ -8,7 +8,7 @@
 // ⬆️ WAPEN-UPGRADES: elk wapen level 1 t/m 5 (in de shop). Elk level = +15% schade
 // ---------------------------------------------------------------------
 const UPGRADE_MAX = 5;
-const UPGRADE_PRIJS = lvl => 150 * lvl;   // naar level 2 = 150, naar level 3 = 300 ...
+const UPGRADE_PRIJS = lvl => 150 * lvl * (typeof SHOP_DUUR !== 'undefined' ? SHOP_DUUR : 1);   // naar level 2 = 150, naar level 3 = 300 ... (keer SHOP_DUUR)
 const upgradeLvl = id => Math.max(1, Math.min(UPGRADE_MAX, (opslag.upgrades || {})[id] || 1));
 const wapenMaal = (id = actiefWapen) => 1 + (upgradeLvl(id) - 1) * 0.15;
 function koopUpgrade(id) {
