@@ -127,7 +127,19 @@ const podium = new THREE.Group();
     podium.visible = false;
     scene.add(podium);
 })();
-const lobbyVrienden = [];   // [{ code, model, bordje }]
+// 👥 4 kleinere podiums voor je vrienden: 2 links en 2 rechts van jou (de buitenste staan iets naar achteren)
+const VRIEND_PLEKKEN = [[-2.2, -1.0], [2.2, -1.0], [-4.1, -2.3], [4.1, -2.3]];
+const vriendPodiums = VRIEND_PLEKKEN.map(([x, z]) => {
+    const g = new THREE.Group();
+    const plaat = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.82, 0.12, 32), new THREE.MeshStandardMaterial({ color: '#0f172a', metalness: 0.7, roughness: 0.3 }));
+    plaat.position.y = 0.06; g.add(plaat);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.025, 8, 48), neon('#a855f7')); ring.rotation.x = Math.PI / 2; ring.position.y = 0.12; g.add(ring);
+    g.position.set(LOBBY_PODIUM.x + x, 0, LOBBY_PODIUM.z + z);
+    podium.add(g);   // (hoort bij het grote podium, dus is alleen zichtbaar in de lobby)
+    g.position.sub(LOBBY_PODIUM);
+    return g;
+});
+const lobbyVrienden = [];   // [{ code, model, plek }]
 function naamSprite(tekst, kleur) {
     const doek = document.createElement('canvas'); doek.width = 512; doek.height = 96;
     const c = doek.getContext('2d'); c.fillStyle = 'rgba(2, 6, 23, 0.7)'; c.fillRect(0, 10, 512, 76);
@@ -137,20 +149,75 @@ function naamSprite(tekst, kleur) {
     return s;
 }
 function updateLobbyVrienden() {
-    const online = typeof vr !== 'undefined' && typeof isOnline === 'function' ? vr.lijst.filter(f => isOnline(f.c)).slice(0, 3) : [];
+    const online = typeof vr !== 'undefined' && typeof isOnline === 'function' ? vr.lijst.filter(f => isOnline(f.c)).slice(0, VRIEND_PLEKKEN.length) : [];
     lobbyVrienden.slice().forEach(v => { if (!online.some(f => f.c === v.code)) { scene.remove(v.model); lobbyVrienden.splice(lobbyVrienden.indexOf(v), 1); } });
     online.forEach(f => {
         if (lobbyVrienden.some(v => v.code === f.c)) return;
+        const vrij = VRIEND_PLEKKEN.findIndex((_, i) => !lobbyVrienden.some(v => v.plek === i));   // de eerste lege cirkel
         const kleur = `hsl(${(f.i * 47) % 360}, 70%, 55%)`;
         const model = maakVormModel('standaard', kleur);
         const bordje = naamSprite(`${icoonVan(f.i)} ${bijnaam(f.n)}`, '#86efac'); bordje.position.y = 2.25; model.add(bordje);
+        model.scale.setScalar(0.85);
+        model.visible = document.body.classList.contains('lobby');
         scene.add(model);
-        lobbyVrienden.push({ code: f.c, model });
+        lobbyVrienden.push({ code: f.c, model, plek: vrij });
     });
-    lobbyVrienden.forEach((v, i) => {   // naast je: links, rechts, en een beetje achter je
-        const plek = [[-1.7, 0.5], [1.7, 0.5], [0, -1.6]][i];
-        v.model.position.set(LOBBY_PODIUM.x + plek[0], 0, LOBBY_PODIUM.z + plek[1]);
+    lobbyVrienden.forEach(v => {
+        const [x, z] = VRIEND_PLEKKEN[v.plek];
+        v.model.position.set(LOBBY_PODIUM.x + x, 0.12, LOBBY_PODIUM.z + z);
     });
+}
+
+// ➕ de plusjes op de lege cirkels (HTML-knoppen die we elke frame op de goede plek op het scherm zetten)
+const plusKnoppen = VRIEND_PLEKKEN.map((_, i) => {
+    const k = document.createElement('button');
+    k.className = 'lobbyPlus'; k.textContent = '+'; k.title = 'Invite a friend';
+    k.addEventListener('click', e => { e.stopPropagation(); openUitnodigKeuze(); });
+    scherm.appendChild(k);   // (in het menu-scherm, anders ligt hij eronder en kun je er niet op klikken)
+    return k;
+});
+/** van een 3D-plek naar een plek op het scherm ("projecteren": zoals de schaduw van een bal op de muur) */
+function zetPlusjes(aan) {
+    plusKnoppen.forEach((k, i) => {
+        const bezet = lobbyVrienden.some(v => v.plek === i);
+        if (!aan || bezet) { k.style.display = 'none'; return; }
+        const [x, z] = VRIEND_PLEKKEN[i];
+        const p = new THREE.Vector3(LOBBY_PODIUM.x + x, 1.0, LOBBY_PODIUM.z + z).project(camera);   // -1..1 op het scherm
+        k.style.display = 'block';
+        k.style.left = `${(p.x + 1) / 2 * innerWidth}px`;
+        k.style.top = `${(1 - p.y) / 2 * innerHeight}px`;
+    });
+}
+/** 📨 het uitnodig-venster: kies een vriend (online vrienden hebben een groen bolletje) */
+function openUitnodigKeuze() {
+    geluid('raak');
+    let vak = document.getElementById('uitnodigKeuze');
+    if (!vak) { vak = document.createElement('div'); vak.id = 'uitnodigKeuze'; document.body.appendChild(vak); vak.addEventListener('click', e => e.stopPropagation()); }
+    const heeftProfiel = typeof vr !== 'undefined' && vr.profiel;
+    const lijst = heeftProfiel ? vr.lijst : [];
+    vak.innerHTML = `<h3>👥 INVITE A FRIEND</h3>` + (!heeftProfiel
+        ? `<p>First make your robot profile in 🌐 ONLINE → FRIENDS.</p><button class="uitKnop" data-ga="online">🌐 GO TO FRIENDS</button>`
+        : `<p>Your friend code: <b style="color:#fde047;letter-spacing:2px">${mooi(mijnVriendcode())}</b></p>` +
+          (lijst.length ? lijst.map(f => `<div class="vriendRij"><span class="stip ${isOnline(f.c) ? 'aan' : ''}"></span><span>${icoonVan(f.i)}</span><span class="naam">${bijnaam(f.n)}</span>
+              ${isOnline(f.c) ? `<button class="uitKnop" data-nodig="${f.c}">📨 INVITE</button>` : '<small style="color:#64748b">offline</small>'}</div>`).join('')
+            : '<p style="color:#94a3b8">No friends yet. Add a friend code in 🌐 ONLINE → FRIENDS.</p><button class="uitKnop" data-ga="online">➕ ADD FRIENDS</button>')) +
+        `<div id="uitnodigMelding"></div><button class="uitKnop sluit" data-ga="sluit">✖ CLOSE</button>`;
+    vak.classList.remove('verborgen');
+    vak.querySelectorAll('[data-ga]').forEach(b => b.addEventListener('click', () => {
+        vak.classList.add('verborgen');
+        if (b.dataset.ga === 'online') { const oud = document.querySelector('.menuTegels [data-tab="online"]'); if (oud) oud.click(); else toonTab('online'); tekenLobbyNav(); }
+    }));
+    vak.querySelectorAll('[data-nodig]').forEach(b => b.addEventListener('click', async () => {
+        const melding = document.getElementById('uitnodigMelding');
+        melding.textContent = '📨 ...'; b.disabled = true;
+        await nodigUit(b.dataset.nodig);   // (uit vrienden.js: maakt een kamer en stuurt je vriend een popup)
+        const m = document.getElementById('vriendMelding');
+        melding.textContent = m ? m.textContent : '';
+        if (typeof kamerCode !== 'undefined' && kamerCode && m && m.textContent.startsWith('📨')) {   // gelukt? dan ga je naar je kamer om op je vriend te wachten
+            melding.textContent += ' Taking you to your room...';
+            setTimeout(() => { vak.classList.add('verborgen'); const oud = document.querySelector('.menuTegels [data-tab="online"]'); if (oud) oud.click(); else toonTab('online'); tekenLobbyNav(); }, 1500);
+        } else b.disabled = false;
+    }));
 }
 setInterval(() => { if (document.body.classList.contains('lobby')) updateLobbyVrienden(); }, 2000);
 
@@ -167,7 +234,7 @@ function lobbyFrame(dt) {
         if (!aan) { lobbyVrienden.forEach(v => { v.model.visible = false; }); Object.values(typeof vormModellen !== 'undefined' ? vormModellen : {}).forEach(m => { m.visible = false; }); spelerRobot.visible = false; }
         else { lobbyVrienden.forEach(v => { v.model.visible = true; }); tekenLobbyBalk(); }
     }
-    if (!aan) return;
+    if (!aan) { zetPlusjes(false); return; }
     lobbyTijd += dt || 1 / 60;
     // jouw robot (met je vorm-skin, of de gewone robot met je kleuren en onderdelen)
     const vorm = opslag.gekozen.vorm || 'standaard';
@@ -179,10 +246,12 @@ function lobbyFrame(dt) {
     model.rotation.y = Math.PI + Math.sin(lobbyTijd * 0.6) * 0.45;   // naar de camera, een beetje heen en weer draaiend
     if (model === spelerRobot) spelerRobot.scale.set(1, 1, 1);
     if (typeof loopAnimatie === 'function') loopAnimatie(model, false, 0);
-    lobbyVrienden.forEach((v, i) => { v.model.rotation.y = Math.PI + Math.sin(lobbyTijd * 0.8 + i) * 0.3; v.model.position.y = Math.abs(Math.sin(lobbyTijd * 2 + i)) * 0.05; });
+    lobbyVrienden.forEach((v, i) => { v.model.rotation.y = Math.PI + Math.sin(lobbyTijd * 0.8 + i) * 0.3; v.model.position.y = 0.12 + Math.abs(Math.sin(lobbyTijd * 2 + i)) * 0.05; });
     // de camera: schuin voor het podium, zodat je robot links van het midden staat (rechts zijn de modi en PLAY)
     camera.position.set(LOBBY_PODIUM.x + 0.4, 1.55, LOBBY_PODIUM.z + 4.6);
     camera.lookAt(LOBBY_PODIUM.x + 1.25, 1.05, LOBBY_PODIUM.z);
+    camera.updateMatrixWorld();
+    zetPlusjes(!document.getElementById('tab-menu').classList.contains('verborgen'));   // ➕ alleen op het lobby-scherm zelf (niet in de shop enzo)
 }
 
 // ---------------------------------------------------------------------
@@ -222,7 +291,19 @@ lobbyStijl.textContent = `
     #lobbyNaam { position: fixed; left: 42%; bottom: 30px; transform: translateX(-50%); flex-direction: column; align-items: center; gap: 2px; z-index: 3; pointer-events: none;
         font-family: 'Orbitron'; letter-spacing: 2px; text-shadow: 0 2px 6px #000; }
     #lobbyNaam b { font-size: 16px; color: #fff; } #lobbyNaam > span { font-size: 12px; color: #cbd5e1; }
+    .lobbyPlus { position: fixed; z-index: 3; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; cursor: pointer; display: none;
+        font-family: 'Orbitron'; font-weight: 900; font-size: 32px; line-height: 1; color: #e9d5ff; background: rgba(88, 28, 135, 0.45); border: 2px dashed #a855f7;
+        box-shadow: 0 0 18px rgba(168, 85, 247, 0.5); animation: plusPuls 1.6s ease-in-out infinite; }
+    .lobbyPlus:hover { background: rgba(147, 51, 234, 0.8); color: #fff; }
+    @keyframes plusPuls { 50% { transform: scale(1.12); } }
+    #uitnodigKeuze { position: fixed; z-index: 60; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100vw - 32px)); max-height: 80vh; overflow-y: auto;
+        background: rgba(2, 6, 23, 0.96); border: 2px solid #a855f7; border-radius: 16px; padding: 16px; font-family: 'Rajdhani', sans-serif; color: #f1f5f9; text-align: center; box-sizing: border-box; }
+    #uitnodigKeuze.verborgen { display: none; } #uitnodigKeuze h3 { margin: 0 0 6px; font-family: 'Orbitron'; letter-spacing: 3px; color: #c084fc; }
+    #uitnodigKeuze p { margin: 6px 0; } #uitnodigMelding { color: #fde047; min-height: 20px; margin: 6px 0; }
+    .uitKnop { font-family: 'Orbitron'; font-size: 11px; background: #1e293b; color: #f1f5f9; border: 1px solid #475569; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+    .uitKnop:hover { border-color: #a855f7; } .uitKnop.sluit { margin-top: 6px; }
     @media (max-width: 900px), (max-height: 560px) {
+        .lobbyPlus { width: 40px; height: 40px; margin: -20px 0 0 -20px; font-size: 24px; }
         .lobbyNav button { font-size: 0; padding: 14px 8px; } .lobbyNav button span { font-size: 18px; }
         #lobbyLinks { width: 220px; top: 66px; bottom: 12px; } .lobbyModus small { display: none; } .lobbyModus { padding: 6px 10px; }
         #lobbyPlayKnop { font-size: 24px; padding: 12px 34px; } .lobbyLogo { font-size: 13px; } #lobbyGeld .geld { font-size: 11px; padding: 4px 7px; }

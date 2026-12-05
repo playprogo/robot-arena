@@ -246,7 +246,7 @@ function openWiel(soort) {
     if (wiel || !spelBezig || dood) return;
     const keuzes = soort === 'wapen'
         ? WAPEN_VOLGORDE.filter(id => !(modus === 'br' && typeof brWapens !== 'undefined' && !brWapens.has(id))).map(id => ({ id, icoon: WAPENS[id].icoon, naam: WAPENS[id].naam }))
-        : EMOTES.map((e, i) => ({ id: i, icoon: e, naam: DANS_NAMEN[i] }));
+        : (typeof emoteWiel === 'function' ? emoteWiel() : EMOTES.map((e, i) => i)).map(i => ({ id: i, icoon: EMOTES[i], naam: DANS_NAMEN[i] }));   // 🕺 de emotes die je in de LOCKER in je wiel zette
     wiel = { soort, keuzes, x: 0, y: 0, gekozen: -1 };
     const vak = document.getElementById('wielVak');
     vak.innerHTML = keuzes.map((k, i) => {
