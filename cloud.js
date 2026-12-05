@@ -42,10 +42,12 @@ function cloudSamen(cloud) {
         const lijst = x => Array.isArray(x) ? x.filter(id => typeof id === 'string') : [];
         opslag.spelerSkins = [...new Set([...opslag.spelerSkins, ...lijst(c.spelerSkins)])].filter(id => SPELER_SKINS[id]);
         opslag.bobSkins = [...new Set([...opslag.bobSkins, ...lijst(c.bobSkins)])].filter(id => BOB_SKINS[id]);
-        const cp = c.pas || {};
+        const cp0 = c.pas || {};
+        const zelfdeSeizoen = (cp0.seizoen || '2026-12') === opslag.pas.seizoen;   // 🔄 een pass van een OUDE maand telt niet meer mee
+        const cp = zelfdeSeizoen ? cp0 : {};
         const cloudMeer = (Number(cp.xp) || 0) > opslag.pas.xp;
         if (cloudMeer) opslag.bolts = Math.max(0, Number(c.bolts) || 0);
-        else if ((Number(cp.xp) || 0) === opslag.pas.xp) opslag.bolts = Math.max(opslag.bolts, Number(c.bolts) || 0);
+        else if ((Number(cp.xp) || 0) === opslag.pas.xp || !zelfdeSeizoen) opslag.bolts = Math.max(opslag.bolts, Number(c.bolts) || 0);
         opslag.pas.gekocht = opslag.pas.gekocht || !!cp.gekocht;
         opslag.pas.xp = Math.max(opslag.pas.xp, Number(cp.xp) || 0);
         opslag.pas.geclaimd = Math.max(opslag.pas.geclaimd, Number(cp.geclaimd) || 0);

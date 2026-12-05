@@ -59,18 +59,45 @@ const KILL_FX = {
 // 🎟️ ARENA PASS: kost bolts, en elk level (elke PAS_XP xp) geeft een beloning
 const PAS_PRIJS = 800 * SHOP_DUUR;
 const PAS_XP = 500;
-const PAS_BELONINGEN = [
-    { bolts: 100 },
-    { bob: 'hologram' },
-    { bolts: 150 },
-    { speler: 'galaxy' },
-    { bolts: 200 },
-    { bob: 'koning' },
-    { bolts: 250 },
-    { speler: 'magma' },
-    { bolts: 300 },
-    { speler: 'diamant', bob: 'diamantbob' }
-];
+const PAS_DUBBEL = 300;   // heb je een pass-beloning al? dan krijg je zoveel bolts in plaats daarvan
+// ⚙️ hoe snel je bolts verdient: 1 = zoals vroeger, 0.4 = 40% (zo duurt het langer voor je alles hebt)
+const BOLT_TEMPO = 0.4;
+
+// 🔄 PASS REFRESH (net als Kingdom Defense): elke maand een NIEUW pass-seizoen.
+//   Je XP en levels beginnen weer bij 0, je moet de nieuwe pass opnieuw kopen,
+//   en elk seizoen zitten er ANDERE beloningen in (gekozen met het seizoen als "seed").
+function pasSeizoenId(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }
+function pasSeizoenNaam(id) {
+    const [j, m] = id.split('-').map(Number);
+    return `${['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'][m - 1]} ${j}`;
+}
+/** de 20 beloningen van een seizoen ("2026-12") */
+function maakPasBeloningen(seizoen) {
+    const [j, m] = seizoen.split('-').map(Number);
+    let x = j * 12 + m;   // het startgetal (seed): elke maand anders, maar voor iedereen hetzelfde
+    const r = () => { x = (x * 9301 + 49297) % 233280; return x / 233280; };
+    const schud = lijst => lijst.map(v => [r(), v]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
+    const exclusief = ['galaxy', 'magma', 'diamant'][m % 3];   // level 20: een van de pass-only skins (wisselt per maand)
+    const spelers = schud(Object.keys(SPELER_SKINS).filter(id => (SPELER_SKINS[id].prijs || SPELER_SKINS[id].pas) && id !== exclusief));
+    const bobs = schud(Object.keys(BOB_SKINS).filter(id => (BOB_SKINS[id].prijs || BOB_SKINS[id].pas) && id !== 'diamantbob'));
+    const emotes = typeof EMOTE_PRIJS !== 'undefined' ? schud(Object.keys(EMOTE_PRIJS).map(Number)) : [];
+    const wapens = typeof WAPEN_SKINS !== 'undefined' ? schud(Object.keys(WAPEN_SKINS).filter(id => WAPEN_SKINS[id].prijs)) : [];
+    const L = [
+        { bolts: 100 }, { bob: bobs[0] }, { bolts: 150 }, { speler: spelers[0] }, { bolts: 200 },
+        emotes[0] !== undefined ? { emote: emotes[0] } : { bolts: 300 }, { bolts: 250 }, { bob: bobs[1] }, { bolts: 300 }, { speler: spelers[1] },
+        { bolts: 350 }, wapens[0] ? { wapen: wapens[0] } : { bolts: 400 }, { bolts: 400 }, { speler: spelers[2] }, { bolts: 450 },
+        { bob: bobs[2] }, { bolts: 500 }, emotes[1] !== undefined ? { emote: emotes[1] } : { bolts: 500 }, { bolts: 600 },
+        { speler: exclusief, bob: 'diamantbob' }
+    ];
+    return L;
+}
+let pasLijstVoor = '', pasLijstCache = [];
+/** de beloningen van het seizoen van jouw pass (pas uitgerekend als we ze nodig hebben, dan bestaan emotes en wapenskins al) */
+function pasLijst() {
+    const sleutel = `${opslag.pas.seizoen}|${typeof EMOTE_PRIJS}|${typeof WAPEN_SKINS}`;
+    if (pasLijstVoor !== sleutel) { pasLijstVoor = sleutel; pasLijstCache = maakPasBeloningen(opslag.pas.seizoen); }
+    return pasLijstCache;
+}
 
 // 💰 alle prijzen keer SHOP_DUUR (gratis dingen blijven gratis: 0 x 3 = 0)
 [SPELER_SKINS, BOB_SKINS, LASER_KLEUREN, KILL_FX].forEach(lijst => Object.values(lijst).forEach(k => { if (k.prijs) k.prijs *= SHOP_DUUR; }));
@@ -84,9 +111,23 @@ try {
 } catch (e) { /* geen opslag beschikbaar */ }
 function bewaar() { try { localStorage.setItem('robotarena_shop', JSON.stringify(opslag)); } catch (e) { /* */ } }
 
+/** 🔄 is er een nieuwe maand begonnen? Dan een nieuwe pass (oude spelers zonder seizoen houden hun voortgang deze maand) */
+function pasSeizoenCheck() {
+    const nu = pasSeizoenId();
+    if (!opslag.pas.seizoen) { opslag.pas.seizoen = nu; bewaar(); return; }
+    if (opslag.pas.seizoen === nu) return;
+    opslag.pas = { gekocht: false, xp: 0, geclaimd: 0, seizoen: nu };
+    bewaar();
+    setTimeout(() => { if (typeof toonBanner === 'function') toonBanner(`🎟️ NEW PASS: ${pasSeizoenNaam(nu)}!`, 'NEW REWARDS • YOUR PASS LEVEL STARTS AT 0'); }, 2500);
+}
+pasSeizoenCheck();
+setInterval(pasSeizoenCheck, 60000);   // (ook als je om middernacht op de 1e nog aan het spelen bent)
+
 // ⚙️ verdienen (wordt vanuit het spel aangeroepen)
-function verdien(bolts, xp) {
+function verdien(bolts, xp, precies = false) {   // precies = true: admin-cadeaus (die tellen we niet langzamer)
     if (typeof modus !== 'undefined' && modus === 'training') return;   // 🎯 oefenen = geen beloningen
+    pasSeizoenCheck();
+    if (!precies) bolts = Math.max(bolts > 0 ? 1 : 0, Math.round(bolts * BOLT_TEMPO));   // ⚙️ langzamer bolts verdienen
     if (typeof moei === 'function') bolts = Math.round(bolts * moei().bolts);   // ⚙️ moeilijker = meer bolts
     if (typeof prestigeBonus === 'function') bolts = Math.round(bolts * prestigeBonus());   // ⭐ prestige-sterren
     if (typeof dubbelTot !== 'undefined' && Date.now() < dubbelTot) { bolts *= 2; xp *= 2; }   // 📡 admin event: Double XP
@@ -103,18 +144,24 @@ function verdien(bolts, xp) {
 /** Nieuwe pass-levels gehaald? Dan krijg je de beloningen (alleen als je de pass hebt). */
 function pasBeloningen() {
     if (!opslag.pas.gekocht) return;
-    const level = Math.min(PAS_BELONINGEN.length, Math.floor(opslag.pas.xp / PAS_XP));
+    const lijst = pasLijst();
+    const level = Math.min(lijst.length, Math.floor(opslag.pas.xp / PAS_XP));
     while (opslag.pas.geclaimd < level) {
-        const b = PAS_BELONINGEN[opslag.pas.geclaimd];
+        const b = lijst[opslag.pas.geclaimd];
+        let dubbel = 0;   // dingen die je al had worden bolts
         if (b.bolts) opslag.bolts += b.bolts;
-        if (b.speler && !opslag.spelerSkins.includes(b.speler)) opslag.spelerSkins.push(b.speler);
-        if (b.bob && !opslag.bobSkins.includes(b.bob)) opslag.bobSkins.push(b.bob);
+        if (b.speler) { if (opslag.spelerSkins.includes(b.speler)) dubbel++; else opslag.spelerSkins.push(b.speler); }
+        if (b.bob) { if (opslag.bobSkins.includes(b.bob)) dubbel++; else opslag.bobSkins.push(b.bob); }
+        if (b.emote !== undefined && opslag.emotes) { if (opslag.emotes.includes(b.emote)) dubbel++; else opslag.emotes.push(b.emote); }
+        if (b.wapen && opslag.wapenSkins) { if (opslag.wapenSkins.includes(b.wapen)) dubbel++; else opslag.wapenSkins.push(b.wapen); }
+        opslag.bolts += dubbel * PAS_DUBBEL;
         opslag.pas.geclaimd++;
         if (typeof toonPopup === 'function' && gestart) toonPopup(`🎟️ PASS LEVEL ${opslag.pas.geclaimd}! ${beloningTekst(b)}`, '#c084fc');
     }
 }
 function beloningTekst(b) {
-    return [b.bolts ? `⚙️ ${b.bolts}` : '', b.speler ? `🤖 ${SPELER_SKINS[b.speler].naam}` : '', b.bob ? `💚 ${BOB_SKINS[b.bob].naam}` : ''].filter(Boolean).join(' + ');
+    return [b.bolts ? `⚙️ ${b.bolts}` : '', b.speler ? `🤖 ${SPELER_SKINS[b.speler].naam}` : '', b.bob ? `💚 ${BOB_SKINS[b.bob].naam}` : '',
+        b.emote !== undefined && typeof DANS_NAMEN !== 'undefined' ? `🕺 ${DANS_NAMEN[b.emote]}` : '', b.wapen && typeof WAPEN_SKINS !== 'undefined' ? `🔫 ${WAPEN_SKINS[b.wapen].naam}` : ''].filter(Boolean).join(' + ');
 }
 
 // 🎨 een skin aantrekken = de kleuren van de materialen veranderen
@@ -220,15 +267,19 @@ function tekenShop() {
             + Object.entries(KILL_FX).map(([id, k]) => kaart('kill', id, k, `<div class="skinVoorbeeld" style="background:#020617;font-size:34px;line-height:54px">${k.icoon}</div>`)).join('')
             + `</div></div>`;
     } else {
-        const level = Math.min(PAS_BELONINGEN.length, Math.floor(opslag.pas.xp / PAS_XP));
-        const binnenLevel = level >= PAS_BELONINGEN.length ? 1 : (opslag.pas.xp % PAS_XP) / PAS_XP;
+        const lijst = pasLijst();
+        const level = Math.min(lijst.length, Math.floor(opslag.pas.xp / PAS_XP));
+        const binnenLevel = level >= lijst.length ? 1 : (opslag.pas.xp % PAS_XP) / PAS_XP;
+        const nu = new Date(), dagen = Math.ceil((new Date(nu.getFullYear(), nu.getMonth() + 1, 1) - nu) / 86400000);
         inhoud = `<div class="tabInhoud" style="display:flex;flex-direction:column;align-items:center;gap:12px">
-            <div style="font-family:Orbitron;letter-spacing:3px;color:#e9d5ff">LEVEL ${level}/${PAS_BELONINGEN.length} • ${opslag.pas.xp} XP</div>
+            <div style="font-family:Orbitron;letter-spacing:3px;color:#fde047">🎟️ ${pasSeizoenNaam(opslag.pas.seizoen)} PASS • 🔄 NEW PASS IN ${dagen} DAY${dagen === 1 ? '' : 'S'}</div>
+            <div style="font-family:Orbitron;letter-spacing:3px;color:#e9d5ff">LEVEL ${level}/${lijst.length} • ${opslag.pas.xp} XP</div>
             <div class="pasBalk"><div style="width:${binnenLevel * 100}%"></div></div>
             ${opslag.pas.gekocht ? '<div style="color:#86efac">✅ You own the Arena Pass! Rewards come in automatically while you play.</div>'
                 : `<button class="knop" data-koopPas="1" ${opslag.bolts < PAS_PRIJS ? 'disabled' : ''}>🎟️ GET PASS • ⚙️ ${PAS_PRIJS}</button>
                    <div style="color:#94a3b8;font-size:14px">Your XP already counts! Levels you reached are given right away when you get the pass.</div>`}
-            <div class="pasLevels">${PAS_BELONINGEN.map((b, i) => `<div class="pasLevel ${opslag.pas.gekocht && i < opslag.pas.geclaimd ? 'gehaald' : ''}"><span class="nr">${i + 1}</span>${beloningTekst(b)}</div>`).join('')}</div>
+            <div style="color:#94a3b8;font-size:13px">Every month a NEW pass with new rewards. Already own a reward? You get ⚙️ ${PAS_DUBBEL} instead.</div>
+            <div class="pasLevels">${lijst.map((b, i) => `<div class="pasLevel ${opslag.pas.gekocht && i < opslag.pas.geclaimd ? 'gehaald' : ''}"><span class="nr">${i + 1}</span>${beloningTekst(b)}</div>`).join('')}</div>
         </div>`;
     }
     vak.innerHTML = `<h2>SHOP</h2>

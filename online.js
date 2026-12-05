@@ -603,8 +603,8 @@ const RA_LIVE = {
     frostStorm:    { naam: '🌨️ FROST STORM', doe: () => liveRobots(99, r => { r.userData.bevroren = 4; }) },
     sleepy:        { naam: '💤 SLEEPY ROBOTS', doe: () => liveRobots(99, r => { r.userData.bevroren = 6; }) },
     lavaFloor:     { naam: '🌋 LAVA FLOOR', doe: () => { for (let t = 1; t <= 6; t++) setTimeout(() => liveRobots(99, r => { if (!r.userData.soort.vlieg) raakRobot(r, 0.5); }), t * 1000); } },
-    goldRain:      { naam: '🪙 BOLT RAIN: +150 ⚙️', doe: () => verdien(150, 50), altijd: true },
-    coinRain:      { naam: '💰 BOLT RAIN: +150 ⚙️', doe: () => verdien(150, 50), altijd: true },
+    goldRain:      { naam: '🪙 BOLT RAIN: +150 ⚙️', doe: () => verdien(150, 50, true), altijd: true },
+    coinRain:      { naam: '💰 BOLT RAIN: +150 ⚙️', doe: () => verdien(150, 50, true), altijd: true },
     doubleXp:      { naam: '🌟 DOUBLE BOLTS + XP (10 min)', doe: () => { dubbelTot = Date.now() + 10 * 60 * 1000; }, altijd: true },
     sniperParty:   { naam: '🎯 SNIPER PARTY: double damage!', doe: () => { kiesWapen('sniper'); buffs.kracht = 20; } },
     bobArmy:       { naam: '🤖 BOB ARMY: Bob shoots 3x faster!', doe: () => { bobLegerTot = Date.now() + 20000; bobZegt('BOB ARMY MODE! PEW PEW PEW! 🤖🤖🤖', true); } },
@@ -618,8 +618,8 @@ const RA_LIVE = {
     raBossRush:    { naam: '👹 BOSS RUSH!', doe: () => { if (!versus) { spawnRobot('spin', -8, -10); spawnRobot('draak', 8, -10); updateInfo(); } } },
     raMaan:        { naam: '🌙 MOON GRAVITY (60s)', doe: () => { maanTot = Date.now() + 60000; } },
     raPowerups:    { naam: '🎁 POWER-UP RAIN!', doe: () => { for (let i = 0; i < 6; i++) maakPowerUp(new THREE.Vector3((Math.random() - 0.5) * 22, 0, (Math.random() - 0.5) * 22)); } },
-    raBolts:       { naam: '⚙️ +300 BOLTS FOR EVERYONE!', doe: () => verdien(300, 100), altijd: true },
-    giveaway:      { naam: '🎁 GIVEAWAY!', doe: ev => { const b = RA_GIVEAWAY[[100, 250, 500, 1000, 2500, 5000].indexOf(Number(ev.amount))] || 100; verdien(b, 0); toonPopup(`🎁 +${b} ⚙️ BOLTS`, '#fde047'); }, altijd: true }
+    raBolts:       { naam: '⚙️ +300 BOLTS FOR EVERYONE!', doe: () => verdien(300, 100, true), altijd: true },
+    giveaway:      { naam: '🎁 GIVEAWAY!', doe: ev => { const b = RA_GIVEAWAY[[100, 250, 500, 1000, 2500, 5000].indexOf(Number(ev.amount))] || 100; verdien(b, 0, true); toonPopup(`🎁 +${b} ⚙️ BOLTS`, '#fde047'); }, altijd: true }
 };
 /** een paar willekeurige robots iets laten overkomen */
 function liveRobots(aantal, wat) {
