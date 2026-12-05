@@ -57,7 +57,10 @@ const VORM_SKINS = {
     piraat: { naam: 'Pirate Bot', prijs: 4000, uitleg: 'Pirate hat, eye patch, a hook and a peg leg. ARRR!' },
     ridder: { naam: 'Knight Bot', prijs: 3500, uitleg: 'Shiny armor, a helmet with a red plume and a shield' },
     alien:  { naam: 'Alien Bot',  prijs: 4000, uitleg: 'A glass dome with a tiny alien pilot inside' },
-    dino:   { naam: 'Dino Bot',   prijs: 5000, uitleg: 'A robot T-rex with spikes and a tail. RAWR!' }
+    dino:   { naam: 'Dino Bot',   prijs: 5000, uitleg: 'A robot T-rex with spikes and a tail. RAWR!' },
+    // 🎟️ CHAPTER 1 • SEASON 1: de 2 battle pass-skins (echte robots, en ze horen bij het verhaal!)
+    riftHunter: { naam: 'Rift Hunter', seizoenPas: '2026-12', uitleg: 'The hooded hunter who tracks the cracks in the sky. PASS LEVEL 10' },
+    evilbob:    { naam: 'Evil Bob',    seizoenPas: '2026-12', uitleg: 'Play as the villain himself! Red eyes, evil grin. PASS LEVEL 20' }
 };
 
 // 💾 je vorm-skins en de Pirate Token (in `opslag`, dus ook in je cloud save)
@@ -113,7 +116,7 @@ function pakPiraatToken() {
     Object.entries(BOB_SKINS).forEach(([id, k]) => { if (k.prijs && !opslag.bobSkins.includes(id)) opslag.bobSkins.push(id); });
     Object.entries(LASER_KLEUREN).forEach(([id, k]) => { if (k.prijs && !opslag.fx.lasers.includes(id)) opslag.fx.lasers.push(id); });
     Object.entries(KILL_FX).forEach(([id, k]) => { if (k.prijs && !opslag.fx.kills.includes(id)) opslag.fx.kills.push(id); });
-    Object.keys(VORM_SKINS).forEach(id => { if (!opslag.vormSkins.includes(id)) opslag.vormSkins.push(id); });
+    Object.keys(VORM_SKINS).forEach(id => { if (!VORM_SKINS[id].seizoenPas && !opslag.vormSkins.includes(id)) opslag.vormSkins.push(id); });   // (battle pass-skins niet: die verdien je in de pass)
     if (typeof WAPENS !== 'undefined' && typeof UPGRADE_MAX !== 'undefined') { opslag.upgrades = opslag.upgrades || {}; Object.keys(WAPENS).forEach(w => { opslag.upgrades[w] = UPGRADE_MAX; }); }
     if (!opslag.pas.gekocht) { opslag.pas.gekocht = true; if (typeof pasBeloningen === 'function') pasBeloningen(); }
     bewaar();
@@ -205,6 +208,32 @@ function maakVormModel(id, kleur) {
         const staart = deel(new THREE.ConeGeometry(0.2, 0.9, 8), groen, 0, 0.8, 0.85); staart.rotation.x = -1.2;
         [-0.36, 0.36].forEach(x => deel(new THREE.BoxGeometry(0.1, 0.25, 0.1), groen, x, 1.2, -0.3));   // kleine armpjes
         kop.userData.kop = true;
+    } else if (id === 'riftHunter') {   // 🎯 RIFT HUNTER: capuchon, lange jas, vizier, scanner en een rift-kristal op zijn rug
+        const jas = mat(kleur || '#1e293b', { roughness: 0.7 }), donker = mat('#020617'), cyaan = gloei('#22d3ee'), paars = gloei('#c084fc');
+        been(-0.14, donker, 0.82, 0.16); been(0.14, donker, 0.82, 0.16);
+        deel(new THREE.BoxGeometry(0.52, 0.7, 0.32), jas, 0, 1.22, 0);
+        const slip = deel(new THREE.CylinderGeometry(0.3, 0.42, 0.55, 8, 1, true), new THREE.MeshStandardMaterial({ color: '#0f172a', side: THREE.DoubleSide, roughness: 0.8 }), 0, 0.72, 0.02);   // de lange jas
+        slip.castShadow = true;
+        deel(new THREE.BoxGeometry(0.54, 0.06, 0.34), cyaan, 0, 0.98, 0);                      // gloeiende riem
+        deel(new THREE.SphereGeometry(0.21, 14, 12), donker, 0, 1.72, 0);                       // hoofd
+        const kap = deel(new THREE.ConeGeometry(0.3, 0.55, 12, 1, true), new THREE.MeshStandardMaterial({ color: '#0f172a', side: THREE.DoubleSide, roughness: 0.8 }), 0, 1.86, 0.04); kap.rotation.x = 0.25;   // capuchon
+        deel(new THREE.BoxGeometry(0.32, 0.06, 0.06), cyaan, 0, 1.72, -0.2);                   // vizier
+        [-0.33, 0.33].forEach(x => deel(new THREE.BoxGeometry(0.12, 0.5, 0.12), jas, x, 1.2, 0));
+        deel(new THREE.CylinderGeometry(0.07, 0.07, 0.4, 10), mat('#334155', { metalness: 0.9 }), 0.36, 0.98, -0.12).rotation.x = Math.PI / 2;   // scanner op zijn arm
+        const ring = deel(new THREE.TorusGeometry(0.1, 0.02, 6, 16), cyaan, 0.36, 0.98, -0.34); ring.userData.draai = true;
+        const kristal = deel(new THREE.OctahedronGeometry(0.16, 0), paars, 0, 1.3, 0.28); kristal.scale.y = 1.6;   // het rift-kristal op zijn rug
+        deel(new THREE.TorusGeometry(0.2, 0.015, 6, 20), paars, 0, 1.3, 0.28);
+    } else if (id === 'evilbob') {   // 😈 EVIL BOB: Bob, maar dan gemeen
+        const zwart = mat(kleur || '#18181b', { metalness: 0.8, roughness: 0.3 }), rood = gloei('#ef4444');
+        been(-0.16, zwart, 0.7, 0.2); been(0.16, zwart, 0.7, 0.2);
+        deel(new THREE.BoxGeometry(0.62, 0.6, 0.42), zwart, 0, 1.05, 0);
+        deel(new THREE.SphereGeometry(0.1, 12, 10), rood, 0, 1.08, -0.22);                     // rode kern
+        deel(new THREE.BoxGeometry(0.78, 0.6, 0.62), zwart, 0, 1.68, 0);                       // groot hoofd (net als Bob)
+        [-1, 1].forEach(k => { const oog = deel(new THREE.BoxGeometry(0.2, 0.07, 0.03), rood, k * 0.17, 1.74, -0.32); oog.rotation.z = k * 0.35; });   // boze ogen
+        for (let i = 0; i < 5; i++) deel(new THREE.BoxGeometry(0.05, i % 2 ? 0.08 : 0.04, 0.03), gloei('#fca5a5'), -0.12 + i * 0.06, 1.54, -0.32);   // gemene grijns
+        deel(new THREE.CylinderGeometry(0.015, 0.015, 0.25, 6), mat('#52525b'), 0, 2.1, 0);
+        deel(new THREE.SphereGeometry(0.07, 10, 10), rood, 0, 2.25, 0);                        // rode antenne
+        [-0.42, 0.42].forEach(x => { deel(new THREE.BoxGeometry(0.16, 0.45, 0.16), zwart, x, 1.05, 0); deel(new THREE.ConeGeometry(0.07, 0.22, 6), rood, x, 1.38, 0); });   // armen met stekels
     } else {   // 'standaard' (voor vrienden in de lobby): een simpel robotje in hun kleur
         const k = mat(kleur || '#94a3b8');
         been(-0.17, k); been(0.17, k);
@@ -219,7 +248,7 @@ function maakVormModel(id, kleur) {
 }
 
 // 🔧 de onderdelen uit de ROBOT-BOUWER (SHOP → BUILD) op elke skin: [hoogte van de bovenkant van het hoofd, hoofd naar voren]
-const VORM_KOP = { standaard: [1.88, 0], tank: [1.58, 0], ninja: [1.93, 0], piraat: [2.2, 0], ridder: [1.98, 0], alien: [2.05, 0], dino: [1.87, -0.45] };
+const VORM_KOP = { riftHunter: [2.05, 0], evilbob: [2.0, 0], standaard: [1.88, 0], tank: [1.58, 0], ninja: [1.93, 0], piraat: [2.2, 0], ridder: [1.98, 0], alien: [2.05, 0], dino: [1.87, -0.45] };
 function bouwOpVorm(model, id) {
     (model.userData.bouwKopie || []).forEach(d => model.remove(d));
     model.userData.bouwKopie = [];
@@ -320,7 +349,7 @@ function koopItem(soort, id) {
 }
 function tijdTotMorgen() { const nu = new Date(), morgen = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() + 1); const s = Math.floor((morgen - nu) / 1000); return `${Math.floor(s / 3600)}h ${Math.floor(s % 3600 / 60)}m`; }
 const SOORT_LABEL = { vorm: '🤖 SKIN', kleur: '🎨 COLOR', bob: '💚 BOB', kill: '💥 KILL FX', laser: '🔫 LASER', wapen: '🔫 WEAPON SKIN', emote: '🕺 EMOTE' };
-const VORM_ICOON = { tank: '🛡️', ninja: '🥷', piraat: '🏴‍☠️', ridder: '⚔️', alien: '👽', dino: '🦖', standaard: '🤖' };
+const VORM_ICOON = { riftHunter: '🎯', evilbob: '😈', tank: '🛡️', ninja: '🥷', piraat: '🏴‍☠️', ridder: '⚔️', alien: '👽', dino: '🦖', standaard: '🤖' };
 /** de HTML van het tabblad DAILY SHOP */
 function dagShopHtml() {
     const items = dagShop();
@@ -355,7 +384,7 @@ function wapenVoorbeeld(id) {
 function vormSkinsHtml() {
     return `<div class="kaartjes tabInhoud">` + Object.entries(VORM_SKINS).map(([id, s]) => {
         const heb = opslag.vormSkins.includes(id), aan = opslag.gekozen.vorm === id;
-        const knop = heb ? (aan ? '<button class="skinKnop kies" disabled>✅ EQUIPPED</button>' : `<button class="skinKnop kies" data-vormkies="${id}">EQUIP</button>`) : '<button class="skinKnop kies" disabled>🔄 IN THE DAILY SHOP</button>';
+        const knop = heb ? (aan ? '<button class="skinKnop kies" disabled>✅ EQUIPPED</button>' : `<button class="skinKnop kies" data-vormkies="${id}">EQUIP</button>`) : (s.seizoenPas ? '<button class="skinKnop kies" disabled>🎟️ SEASON 1 PASS</button>' : '<button class="skinKnop kies" disabled>🔄 IN THE DAILY SHOP</button>');
         return `<div class="skinKaart ${aan ? 'gekozen' : ''} ${id !== 'standaard' ? 'episch' : ''}"><div class="dagIcoon">${VORM_ICOON[id]}</div><b>${s.naam}</b><small style="color:#94a3b8">${s.uitleg}</small>${knop}</div>`;
     }).join('') + `</div>`;
 }

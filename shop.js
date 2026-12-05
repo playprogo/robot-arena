@@ -30,9 +30,6 @@ const SPELER_SKINS = {
     frostcore: { naam: 'Frost Core', rift: true, metaal: '#e0f2fe', donker: '#0c4a6e', accent: '#7dd3fc', accent2: '#ffffff', kleur: '#0ea5e9', fel: '#bae6fd' },
     mothership:{ naam: 'Mothership', rift: true, metaal: '#334155', donker: '#052e16', accent: '#4ade80', accent2: '#facc15', kleur: '#15803d', fel: '#86efac' },
     legend:    { naam: 'Saga Legend', rift: true, metaal: '#fef3c7', donker: '#451a03', accent: '#facc15', accent2: '#f472b6', kleur: '#ca8a04', fel: '#fde68a' },
-    // 🎟️ CHAPTER 1 • SEASON 1: de 2 unieke skins van deze battle pass (horen bij het verhaal!)
-    riftHunter:{ naam: 'Rift Hunter', seizoenPas: '2026-12', metaal: '#1e293b', donker: '#020617', accent: '#22d3ee', accent2: '#c084fc', kleur: '#0e7490', fel: '#67e8f9' },
-    evilbob:   { naam: 'Evil Bob', seizoenPas: '2026-12', metaal: '#18181b', donker: '#000000', accent: '#ef4444', accent2: '#fca5a5', kleur: '#7f1d1d', fel: '#f87171' },
     rift:      { naam: 'Rift Walker', rift: true, metaal: '#1e1b4b', donker: '#0f0a2e', accent: '#a855f7', accent2: '#22d3ee', kleur: '#6d28d9', fel: '#e9d5ff' },   // 🌀 alleen van het live event THE RIFT
     kingdom:   { naam: 'Kingdom Knight', colab: true, metaal: '#d1d5db', donker: '#1e3a8a', accent: '#facc15', accent2: '#22c55e', kleur: '#1d4ed8', fel: '#fde047' }
 };
@@ -98,15 +95,15 @@ function maakPasBeloningen(seizoen) {
         { speler: exclusief, bob: 'diamantbob' }
     ];
     // 🎟️ heeft dit seizoen eigen unieke skins? Die komen op level 10 en level 20 (de grote beloningen)
-    const eigen = Object.keys(SPELER_SKINS).filter(id => SPELER_SKINS[id].seizoenPas === seizoen);
-    if (eigen[0]) L[9] = { speler: eigen[0] };
-    if (eigen[1]) L[19] = { speler: eigen[1], bob: 'diamantbob' };
+    const eigen = typeof VORM_SKINS !== 'undefined' ? Object.keys(VORM_SKINS).filter(id => VORM_SKINS[id].seizoenPas === seizoen) : [];   // (echte robot-skins)
+    if (eigen[0]) L[9] = { vorm: eigen[0] };
+    if (eigen[1]) L[19] = { vorm: eigen[1], bob: 'diamantbob' };
     return L;
 }
 let pasLijstVoor = '', pasLijstCache = [];
 /** de beloningen van het seizoen van jouw pass (pas uitgerekend als we ze nodig hebben, dan bestaan emotes en wapenskins al) */
 function pasLijst() {
-    const sleutel = `${opslag.pas.seizoen}|${typeof EMOTE_PRIJS}|${typeof WAPEN_SKINS}`;
+    const sleutel = `${opslag.pas.seizoen}|${typeof EMOTE_PRIJS}|${typeof WAPEN_SKINS}|${typeof VORM_SKINS}`;
     if (pasLijstVoor !== sleutel) { pasLijstVoor = sleutel; pasLijstCache = maakPasBeloningen(opslag.pas.seizoen); }
     return pasLijstCache;
 }
@@ -137,7 +134,8 @@ setInterval(pasSeizoenCheck, 60000);
 // 🎟️ al voorbij level 10/20 voordat de seizoensskins bestonden? Dan krijg je ze alsnog
 setTimeout(() => {
     if (!opslag.pas.gekocht) return;
-    pasLijst().slice(0, opslag.pas.geclaimd).forEach(b => { if (b.speler && SPELER_SKINS[b.speler] && SPELER_SKINS[b.speler].seizoenPas && !opslag.spelerSkins.includes(b.speler)) opslag.spelerSkins.push(b.speler); });
+    pasLijst().slice(0, opslag.pas.geclaimd).forEach(b => { if (b.vorm && opslag.vormSkins && !opslag.vormSkins.includes(b.vorm)) opslag.vormSkins.push(b.vorm); });
+    opslag.spelerSkins = opslag.spelerSkins.filter(id => SPELER_SKINS[id]);   // (de oude kleur-versies bestaan niet meer)
     bewaar();
 }, 3000);   // (ook als je om middernacht op de 1e nog aan het spelen bent)
 
@@ -171,6 +169,7 @@ function pasBeloningen() {
         if (b.speler) { if (opslag.spelerSkins.includes(b.speler)) dubbel++; else opslag.spelerSkins.push(b.speler); }
         if (b.bob) { if (opslag.bobSkins.includes(b.bob)) dubbel++; else opslag.bobSkins.push(b.bob); }
         if (b.emote !== undefined && opslag.emotes) { if (opslag.emotes.includes(b.emote)) dubbel++; else opslag.emotes.push(b.emote); }
+        if (b.vorm) { opslag.vormSkins = opslag.vormSkins || ['standaard']; if (opslag.vormSkins.includes(b.vorm)) dubbel++; else opslag.vormSkins.push(b.vorm); }   // 🤖 een echte robot-skin
         if (b.wapen && opslag.wapenSkins) { if (opslag.wapenSkins.includes(b.wapen)) dubbel++; else opslag.wapenSkins.push(b.wapen); }
         opslag.bolts += dubbel * PAS_DUBBEL;
         opslag.pas.geclaimd++;
@@ -179,7 +178,8 @@ function pasBeloningen() {
 }
 function beloningTekst(b) {
     return [b.bolts ? `⚙️ ${b.bolts}` : '', b.speler ? `🤖 ${SPELER_SKINS[b.speler].naam}` : '', b.bob ? `💚 ${BOB_SKINS[b.bob].naam}` : '',
-        b.emote !== undefined && typeof DANS_NAMEN !== 'undefined' ? `🕺 ${DANS_NAMEN[b.emote]}` : '', b.wapen && typeof WAPEN_SKINS !== 'undefined' ? `🔫 ${WAPEN_SKINS[b.wapen].naam}` : ''].filter(Boolean).join(' + ');
+        b.emote !== undefined && typeof DANS_NAMEN !== 'undefined' ? `🕺 ${DANS_NAMEN[b.emote]}` : '', b.wapen && typeof WAPEN_SKINS !== 'undefined' ? `🔫 ${WAPEN_SKINS[b.wapen].naam}` : '',
+        b.vorm && typeof VORM_SKINS !== 'undefined' ? `${VORM_ICOON[b.vorm] || '🤖'} ${VORM_SKINS[b.vorm].naam} SKIN` : ''].filter(Boolean).join(' + ');
 }
 
 // 🎨 een skin aantrekken = de kleuren van de materialen veranderen
