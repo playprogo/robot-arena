@@ -37,7 +37,7 @@ if (typeof WAPEN_SKINS !== 'undefined') WAPEN_SKINS.riftwapen = { naam: 'Rift En
 SPELER_SKINS.riftmaster = { naam: 'Rift Master', rift: true, metaal: '#2e1065', donker: '#020617', accent: '#22d3ee', accent2: '#e879f9', kleur: '#7c3aed', fel: '#a5f3fc' };
 
 // (Season 1 loopt door tot en met 2 januari 2027: dan is de finale, NA oud en nieuw)
-const seizoenNuId = () => { const d = new Date(); if (d.getFullYear() === 2027 && d.getMonth() === 0 && d.getDate() <= 2) return '2026-12'; return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+const seizoenNuId = () => { if (typeof livePreview === 'function' && livePreview()) return livePreview(); const d = new Date(); if (d.getFullYear() === 2027 && d.getMonth() === 0 && d.getDate() <= 2) return '2026-12'; return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 const seizoenSpel = () => (typeof vroegeToegang !== 'function' || vroegeToegang()) ? SEIZOEN_SPEL[seizoenNuId()] || null : null;
 const vandaagStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const roadmapAan = nr => { const s = seizoenSpel(); return !!(s && s.roadmap[nr] && vandaagStr() >= s.roadmap[nr].datum); };
@@ -90,16 +90,18 @@ function maakRift() {
     }
     const g = new THREE.Group(); g.position.set(x, 0, z);
     const neon = k => new THREE.MeshBasicMaterial({ color: k, transparent: true, fog: false });
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.3 * s, 0.09, 8, 40), neon('#c084fc')); ring.position.y = 1.5 * s; g.add(ring);
-    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.05 * s, 0.05, 8, 40), neon('#22d3ee')); ring2.position.y = 1.5 * s; g.add(ring2);
+    const sp = seizoenSpel() || {}, glitch = sp.mechaniek === 'glitch', k1 = glitch ? '#22c55e' : '#c084fc', k2 = glitch ? '#e879f9' : '#22d3ee';
+    const ring = new THREE.Mesh(glitch ? new THREE.BoxGeometry(2.4 * s, 2.4 * s, 0.12) : new THREE.TorusGeometry(1.3 * s, 0.09, 8, 40), neon(k1)); ring.position.y = 1.5 * s; g.add(ring);
+    const ring2 = new THREE.Mesh(glitch ? new THREE.BoxGeometry(1.8 * s, 1.8 * s, 0.14) : new THREE.TorusGeometry(1.05 * s, 0.05, 8, 40), neon(k2)); ring2.position.y = 1.5 * s; g.add(ring2);
     const gat = new THREE.Mesh(new THREE.CircleGeometry(1.0 * s, 32), new THREE.MeshBasicMaterial({ color: '#05010d', side: THREE.DoubleSide })); gat.position.y = 1.5 * s; g.add(gat);
     const vloer = new THREE.Mesh(new THREE.RingGeometry(RIFT_AFSTAND - 0.15, RIFT_AFSTAND, 40), neon('#a855f7')); vloer.rotation.x = -Math.PI / 2; vloer.position.y = 0.05; g.add(vloer);
     const vul = new THREE.Mesh(new THREE.CircleGeometry(RIFT_AFSTAND, 40), neon('#22d3ee')); vul.material.opacity = 0.0; vul.rotation.x = -Math.PI / 2; vul.position.y = 0.06; g.add(vul);
     const straal = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.6, 30, 12, 1, true), new THREE.MeshBasicMaterial({ color: '#c084fc', transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false, fog: false }));
     straal.position.y = 15; g.add(straal);   // een lichtstraal tot in de lucht: zo zie je waar hij is
     scene.add(g);
-    rifts.push({ g, ring, ring2, vul, tijd: RIFT_LEVEN, laden: 0, robotTimer: 2, robots: 0, groot });
-    toonBanner('🌀 A RIFT OPENED!', 'FIND THE PURPLE LIGHT • STAND IN IT TO CLOSE IT');
+    if (glitch) { ring.material.wireframe = true; ring2.material.wireframe = true; straal.material.color.set('#22c55e'); }
+    rifts.push({ g, ring, ring2, vul, tijd: RIFT_LEVEN, laden: 0, robotTimer: 2, robots: 0, groot, glitch });
+    toonBanner(glitch ? '👾 A GLITCH ZONE APPEARED!' : '🌀 A RIFT OPENED!', glitch ? 'FIND THE GREEN LIGHT • STAND IN IT TO DEBUG IT (IT TELEPORTS YOU!)' : 'FIND THE PURPLE LIGHT • STAND IN IT TO CLOSE IT');
     geluid('grijp');
 }
 function sluitRift(r, gelukt) {
@@ -111,7 +113,9 @@ function sluitRift(r, gelukt) {
         vonken(plek, '#c084fc', 30, 9); vonken(plek, '#22d3ee', 20, 7);
         if (typeof ontploffingsEffect === 'function') ontploffingsEffect(plek, 2, '#a855f7');
         geluid('powerup');
-        toonPopup(`🌀 RIFT CLOSED! +${aantal} 💠`, '#c084fc');
+        const sp = seizoenSpel() || {};
+        toonPopup(`${r.glitch ? '👾 GLITCH DEBUGGED!' : '🌀 RIFT CLOSED!'} +${aantal} ${sp.munt || '💠'}`, r.glitch ? '#22c55e' : '#c084fc');
+        if (r.glitch) { camera.position.x = (Math.random() - 0.5) * half * 1.2; camera.position.z = (Math.random() - 0.5) * half * 1.2; vonken(camera.position.clone(), '#22c55e', 30, 8); }   // 👾 woosh: teleport!
         seizoenScherven(aantal);
     } else { vonken(plek, '#64748b', 10, 3); toonPopup('🌀 The rift closed by itself...', '#94a3b8'); }
 }
@@ -121,6 +125,7 @@ function updateSeizoen(dt) {
     const s = seizoenSpel();
     const speelt = s && gestart && spelBezig && !dood && !gewonnen && !versus && !coop && !['training', 'arcade', 'admin'].includes(modus) && !(typeof huidigeShow !== 'undefined' && huidigeShow && huidigeShow.running);
     if (!speelt) { if (!gestart && rifts.length) riftsWeg(); return; }
+    if (s.mechaniek && !['rift', 'glitch'].includes(s.mechaniek)) return;   // (andere seizoenen hebben hun eigen gameplay, in chapter2.js)
     volgendeRift -= dt;
     const max = roadmapAan(2) ? 2 : 1;
     if (volgendeRift <= 0 && rifts.length < max) { maakRift(); volgendeRift = 45 + Math.random() * 30; }
@@ -163,19 +168,21 @@ function tekenSeizoen() {
         vak.innerHTML = `<h2>${s.icoon} ${s.naam}</h2>
             ${typeof liveSeasonHtml === 'function' ? liveSeasonHtml() : ''}
             <div class="tabInhoud" style="max-width:720px;margin:0 auto;text-align:left">
-              <div class="seizoenBlok"><div class="seizoenKop">${s.icoon} RIFT PROGRESSION • TIER ${v.tier}/${s.tiers.length} • ${s.munt} ${v.scherven} ${s.muntNaam}</div>
+              <div class="seizoenBlok"><div class="seizoenKop">${s.icoon} ${s.naam} PROGRESSION • TIER ${v.tier}/${s.tiers.length} • ${s.munt} ${v.scherven} ${s.muntNaam}</div>
                 ${balk(binnen, 'linear-gradient(90deg,#4c1d95,#c084fc,#22d3ee)')}
                 <div class="seizoenTiers">${s.tiers.map((b, i) => `<div class="seizoenTier ${i < v.tier ? 'gehaald' : ''}"><b>${i + 1}</b><span>${seizoenBeloningTekst(b)}</span></div>`).join('')}</div>
-                <small style="color:#94a3b8">Close rifts in your matches: stand in the purple portal! Every ${s.perTier} ${s.munt} = a new tier and a new Rift Log.</small></div>
+                <small style="color:#94a3b8">${s.uitleg || 'Close rifts in your matches: stand in the purple portal!'} Every ${s.perTier} ${s.munt} = a new tier and a new log.</small></div>
               <div class="seizoenBlok"><div class="seizoenKop">🎟️ BATTLE PASS • LEVEL ${pLvl}/${lijst.length}${opslag.pas.gekocht ? '' : ' • (not bought yet)'}</div>
                 ${balk(pBinnen, 'linear-gradient(90deg,#7c3aed,#f472b6)')}
                 <button class="menuKnop" data-naarpas="1" style="margin-top:6px">🎟️ OPEN THE PASS</button></div>
               <div class="seizoenBlok"><div class="seizoenKop">📅 COMING THIS SEASON</div>
                 ${s.roadmap.map((r, i) => `<div style="padding:3px 0;color:${roadmapAan(i) ? '#86efac' : '#cbd5e1'}">${roadmapAan(i) ? '✅' : '🔒 ' + r.datum.slice(8) + '/' + r.datum.slice(5, 7) + ' •'} ${r.tekst}</div>`).join('')}</div>
-              <div class="seizoenBlok"><div class="seizoenKop">📜 RIFT LOGS (THE STORY)</div>
+              <div class="seizoenBlok"><div class="seizoenKop">📜 ${s.logNaam || 'RIFT LOGS'} (THE STORY)</div>
                 ${s.logs.map((l, i) => `<div style="padding:3px 0;color:${i < v.tier ? '#e9d5ff' : '#475569'}">${i < v.tier ? l : `🔒 LOG ${i + 1} • reach tier ${i + 1}`}</div>`).join('')}</div>
             </div>
+            ${vroegAan ? `<div class="seizoenBlok" style="max-width:720px;margin:8px auto"><div class="seizoenKop">🔓 UNRELEASED PREVIEW: look at another season</div>${['', ...Object.keys(SEIZOEN_SPEL)].map(id => `<button class="menuKnop" data-preview="${id}" style="margin:2px">${id ? (LIVE_SEASONS[id] ? `C${LIVE_SEASONS[id].chapter} S${LIVE_SEASONS[id].season}` : id) : 'NOW'}</button>`).join('')}</div>` : ''}
             <button class="terug" data-seizoenterug="1">◀ BACK</button>`;
+        vak.querySelectorAll('[data-preview]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); try { if (b.dataset.preview) localStorage.setItem('robotarena_preview', b.dataset.preview); else localStorage.removeItem('robotarena_preview'); } catch (er) { /* */ } toonPopup('🔓 Loading that season...', '#fde047'); setTimeout(() => location.reload(), 600); }));
         vak.querySelector('[data-naarpas]').addEventListener('click', e => { e.stopPropagation(); shopTab = 'pas'; toonTab('shop'); tekenShop(); if (typeof tekenLobbyNav === 'function') tekenLobbyNav(); });
     }
     vak.querySelector('[data-seizoenterug]').addEventListener('click', e => { e.stopPropagation(); toonTab('menu'); if (typeof tekenLobbyNav === 'function') tekenLobbyNav(); });

@@ -54,7 +54,7 @@ function maakShowDrie(ep) {
     // 😈 Evil Bob: een gigantisch hoofd (gezicht naar beneden, naar jou)
     const kop = new THREE.Group();
     kop.add(new THREE.Mesh(new THREE.BoxGeometry(6, 4.5, 5), new THREE.MeshStandardMaterial({ color: '#18181b', metalness: 0.8, roughness: 0.3, fog: false })));
-    d.ogen = mat('#ef4444');
+    d.ogen = mat(ep.colors.villain || '#ef4444');
     [-1.4, 1.4].forEach(x => { const oog = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.6, 0.3), d.ogen); oog.position.set(x, 0.5, 2.55); oog.rotation.z = x > 0 ? 0.35 : -0.35; kop.add(oog); });
     const mond = new THREE.Mesh(new THREE.BoxGeometry(3, 0.35, 0.3), mat('#fca5a5')); mond.position.set(0, -1.1, 2.55); kop.add(mond);
     const antenne = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 12), d.ogen); antenne.position.set(0, 3.2, 0); kop.add(antenne);
@@ -119,7 +119,7 @@ function showFrame(t, dt, show) {
         d.kop.position.y = (ep.prop === 'crystal' ? -2 : ep.prop === 'ufo' ? -3 : 6 - zak * 9.5) + Math.sin(t * 1.5) * 0.3 + (esc ? show.progress(esc, t) * 30 : 0);
         d.kop.position.x = show.has('beam', t) ? (Math.random() - 0.5) * 0.6 : 0;
         d.ijsLaag.visible = show.has('frozen', t);
-        d.ogen.color.setHSL(0, 1, 0.45 + Math.sin(t * 8) * 0.1);
+        if (!ep.colors.villain) d.ogen.color.setHSL(0, 1, 0.45 + Math.sin(t * 8) * 0.1);
         if (show.has('lasers', t) && aan && Math.random() < dt * 1.5) {   // 🔴 laserogen op de vloer
             const doel = new THREE.Vector3((Math.random() - 0.5) * half * 1.6, 0.1, (Math.random() - 0.5) * half * 1.6);
             laserStraal(d.g.position.clone().add(new THREE.Vector3(0, d.kop.position.y - 2.6, 0)), doel, '#ef4444', 0.12, 0.4); vonken(doel, '#ef4444', 12, 5);
@@ -227,7 +227,7 @@ function startShow(ev) {
     const id = LIVE_EPISODES[ev.id] ? ev.id : 'rift';
     const geleden = Date.now() + (typeof liveVerschil !== 'undefined' ? liveVerschil : 0) - Number(ev.at || Date.now());
     if (huidigeShow && huidigeShow.running) return;
-    const ep = LIVE_EPISODES[id], robots = RA_SHOW_ROBOTS[id];
+    const ep = LIVE_EPISODES[id], robots = RA_SHOW_ROBOTS[id] || RA_SHOW_ROBOTS.finale;
     const laatKomen = lijst => { if (!gestart || versus || typeof spawnRobot !== 'function') return; lijst.forEach((s, i) => spawnRobot(s, (i - lijst.length / 2) * 4.5, -9)); if (typeof updateInfo === 'function') updateInfo(); };
     huidigeShow = new LiveShow(id, {
         side: 'ra', use3d: showIn3d, onFrame: showFrame,

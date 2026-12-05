@@ -116,7 +116,84 @@ const LIVE_EPISODES = {
         reward: { bolts: 1000, raSkin: 'legend', mmc: 2000, bobc: 50, kdSkin: 'legend' }
     }
 };
-const LIVE_EPISODE_ORDER = ['rift', 'frozen', 'mothership', 'finale'];
+// ---------------------------------------------------------------------
+// 📖 CHAPTER 2: "THE GLITCH" (april t/m juli 2027). Uit de stukjes code van Evil Bob is THE GLITCH ontstaan:
+// een virus dat beide werelden herschrijft. Deze afleveringen worden gemaakt met een "recept" (c2Aflevering),
+// zodat ze allemaal dezelfde opbouw hebben, maar met eigen teksten, kleuren en effecten.
+// ---------------------------------------------------------------------
+function c2Aflevering(o) {
+    const g = '#22c55e';
+    return {
+        nr: o.nr, name: o.name, icon: o.icon, season: o.season, duration: 185, prop: o.prop, bigVillain: o.big,
+        colors: { a: o.a, b: o.b, evilA: '#22c55e', evilB: '#e879f9', alarm: o.alarm, sky: o.sky, crack: o.crack, villain: g, firework: o.firework },
+        open: [32, 38], close: [150, 154], evilFrom: 80, evilTo: 150, shockwaves: [32, 36, 150, 153], spawn: o.spawn, spawnUp: o.spawnUp,
+        steps: [
+            { a: 0, b: 15, say: o.t0, fx: ['alarm', ...(o.extraFx || [])], shake: 1 },
+            { a: 15, b: 20, big: 'count', fx: ['alarm'], shake: 3 },
+            { a: 20, b: 32, say: o.t1, fx: ['cracks', ...(o.extraFx || [])], film: true },
+            { a: 32, b: 42, say: o.t2, film: true, shake: 14 },
+            { a: 42, b: 80, say: o.t3, fx: ['spawn', 'lightning', ...(o.invFx || [])], shake: 2 },
+            { a: 80, b: 87, say: o.t4, fx: ['villain'], film: true, shake: 8 },
+            { a: 87, b: 95, say: o.t5, fx: ['villain', 'heart'], film: true },
+            { a: 95, b: 125, say: o.t6, fx: ['villain', 'heart', 'lasers'], bar: { label: o.barLabel, dir: o.barDir || 'down', time: 45, tap: 0.006, color: `linear-gradient(90deg,#052e16,${g},${o.a})` } },
+            { a: 125, b: 128, say: ['🤖 BOB: I\'VE GOT A PLAN!', o.helper || 'Everybody, listen to me!', '#22d3ee'], fx: ['villain', 'hero'], film: true },
+            { a: 128, b: 146, say: o.t8, fx: ['villain', 'hero', 'heart'], bar: { label: o.beamLabel || '🔋 BOB BEAM CHARGE • TAP / CLICK!', dir: 'up', time: 22, tap: 0.004, color: 'linear-gradient(90deg,#22d3ee,#a855f7,#f472b6)' } },
+            { a: 146, b: 151, say: o.t9, fx: ['villain', 'hero', 'beam', ...(o.big ? ['rainbowBeam'] : [])], film: true, shake: 18 },
+            { a: 151, b: 158, fx: ['flash'], film: true, shake: 10 },
+            { a: 158, b: 176, say: o.t10, fx: ['fireworks', ...(o.big ? ['fireworksBig'] : [])] },
+            { a: 176, b: 185, say: o.t11, fx: ['fireworks'], film: true }
+        ],
+        moments: [[32, 'boom'], [36, 'boom'], [42, 'invasion'], [87, 'evil'], [95, 'boss'], [146, 'beam'], [152, 'boomBig'], [157, 'reward'], [158, 'win']],
+        reward: o.reward
+    };
+}
+Object.assign(LIVE_EPISODES, {
+    glitchwake: c2Aflevering({ nr: 5, name: 'THE GLITCH AWAKENS', icon: '👾', season: 'April 2027', prop: 'portal',
+        a: '#22c55e', b: '#e879f9', alarm: '34,197,94', sky: '0,14,6', crack: '#bbf7d0', firework: ['#22c55e', '#e879f9', '#22d3ee', '#facc15'],
+        spawn: { ra: ['👾', '🟩', '🟢', '🏰'], kd: ['👾', '🟩', '🤖', '⚙️'] },
+        t0: ['⚠️ ERROR 404: WORLD NOT FOUND', 'Neo Kingdom is... flickering?', '#22c55e'], t1: ['🟩 THE SKY IS TURNING INTO PIXELS', 'Something is rewriting the world...', '#22c55e'],
+        t2: ['👾 A GLITCH PORTAL!', 'Green code is pouring out of the sky!', '#22c55e'], t3: [{ ra: '👾 GLITCHED BLOBS IN THE ARENA!', kd: '👾 GLITCHED ROBOTS IN YOUR KINGDOM!' }, 'Everything they touch turns into pixels!', '#22c55e'],
+        t4: ['📡 A VOICE FROM THE CODE...', 'h-h-hello... w-world...', '#22c55e'], t5: ['👾 THE GLITCH: I AM WHAT IS LEFT OF EVIL BOB', 'AND I WILL REWRITE EVERYTHING!', '#22c55e'],
+        t6: ['⚔️ DEBUG THE GLITCH!', 'TAP / CLICK to delete its code!', '#22c55e'], barLabel: '👾 THE GLITCH • TAP / CLICK TO DEBUG!',
+        t8: ['🤖 BOB: CHARGE THE ANTIVIRUS BEAM!', 'TAP or CLICK as fast as you can!', '#22d3ee'], beamLabel: '🛡️ ANTIVIRUS CHARGE • TAP / CLICK!',
+        t9: ['🛡️ ANTIVIRUS BEAM: FIRE!', '👾 THE GLITCH: ERROR... ERROR... I\'LL BE B-B-BACK', '#22d3ee'],
+        t10: ['✅ GLITCH QUARANTINED!', 'For now... 🎁', '#22c55e'], t11: ['TO BE CONTINUED...', 'NEXT SEASON: 🏙️ SYSTEM CRASH', '#e879f9'],
+        reward: { bolts: 600, raSkin: 'glitchcore', mmc: 1200, bobc: 30, kdSkin: 'glitchcore' } }),
+    crash: c2Aflevering({ nr: 6, name: 'SYSTEM CRASH', icon: '🏙️', season: 'May 2027', prop: 'final', extraFx: ['cracks'],
+        a: '#e879f9', b: '#22d3ee', alarm: '232,121,249', sky: '14,0,18', crack: '#f5d0fe', firework: ['#e879f9', '#22d3ee', '#22c55e'],
+        spawn: { ra: ['🟪', '🟩', '👾', '🏢'], kd: ['🟪', '🟩', '👾', '🏢'] }, invFx: ['meteors', 'tractor'],
+        t0: ['💻 SYSTEM WARNING', 'Glitch City is running out of memory...', '#e879f9'], t1: ['🏙️ THE CITY IS FALLING APART', 'Buildings break into blocks!', '#e879f9'],
+        t2: ['💥 BLUE SCREEN OF... DOOM?!', 'The Glitch crashed the whole system!', '#e879f9'], t3: ['🟪 FALLING BLOCKS!', 'Dodge the pixels and fight the glitched army!', '#e879f9'],
+        t4: ['👾 THE GLITCH IS BACK', 'And it is BIGGER this time...', '#22c55e'], t5: ['👾 THE GLITCH: CTRL + ALT + DESTROY!', 'I WILL CRASH BOTH WORLDS!', '#22c55e'],
+        t6: ['⚔️ REBOOT THE CITY!', 'TAP / CLICK to fight The Glitch!', '#e879f9'], barLabel: '👾 THE GLITCH • TAP / CLICK!',
+        t8: ['🤖 BOB: TIME TO RESTART EVERYTHING!', 'Charge the RESTART BEAM!', '#22d3ee'], beamLabel: '🔄 RESTART CHARGE • TAP / CLICK!',
+        t9: ['🔄 RESTART BEAM!', '👾 THE GLITCH: NOT THE RESTART BUTTON!', '#22d3ee'],
+        t10: ['✅ SYSTEM RESTORED!', 'Glitch City is back online! 🎁', '#e879f9'], t11: ['...BUT THE GLITCH ESCAPED INTO THE SEA', 'NEXT SEASON: 🌊 THE CODE WAVE', '#22d3ee'],
+        reward: { bolts: 700, raSkin: 'crashout', mmc: 1400, bobc: 35, kdSkin: 'crashout' } }),
+    codewave: c2Aflevering({ nr: 7, name: 'THE CODE WAVE', icon: '🌊', season: 'June 2027', prop: 'crystal', invFx: ['snow', 'snowHeavy'],
+        a: '#2dd4bf', b: '#22c55e', alarm: '45,212,191', sky: '0,16,20', crack: '#ccfbf1', firework: ['#2dd4bf', '#22c55e', '#facc15', '#ffffff'],
+        spawn: { ra: ['🌊', '🐟', '👾', '🏄'], kd: ['🌊', '🐟', '👾', '🏄'] }, spawnUp: true,
+        t0: ['🌊 THE OCEAN OF CODE IS RISING', 'The water is glowing green...', '#2dd4bf'], t1: ['🌊 SOMETHING HUGE IS UNDER THE WATER', 'Grab your surfboard!', '#2dd4bf'],
+        t2: ['💎 THE GLITCH CORE RISES FROM THE SEA', 'A crystal full of green code!', '#2dd4bf'], t3: ['🏄 CODE STORM!', 'Waves of glitched fish and robots!', '#2dd4bf'],
+        t4: ['👾 THE GLITCH IS INSIDE THE CRYSTAL', 'It is making a GIANT WAVE...', '#22c55e'], t5: ['👾 THE GLITCH: SURF\'S UP, LOSERS!', 'MY CODE WAVE WILL WASH EVERYTHING AWAY!', '#22c55e'],
+        t6: ['⚔️ STOP THE WAVE!', 'TAP / CLICK to break the core!', '#2dd4bf'], barLabel: '🌊 CODE WAVE • TAP / CLICK TO STOP IT!',
+        t8: ['🤖 BOB: SURF WITH ME, FRIENDS!', 'Charge the BOB BEAM on your boards!', '#22d3ee'],
+        t9: ['🔫 BOB BEAM: FIRE!', '👾 THE GLITCH: MY WAAAVE!', '#22d3ee'],
+        t10: ['✅ THE WAVE IS GONE!', 'The ocean is calm again 🎁', '#2dd4bf'], t11: ['THE GLITCH HAS ONE LAST PLAN...', 'NEXT SEASON: 🔄 THE REBOOT', '#f472b6'],
+        reward: { bolts: 800, raSkin: 'codewave', mmc: 1600, bobc: 40, kdSkin: 'codewave' } }),
+    reboot: c2Aflevering({ nr: 8, name: 'THE REBOOT', icon: '🔄', season: 'July 2027', prop: 'final', big: true, extraFx: ['snow'],
+        a: '#facc15', b: '#22c55e', alarm: '250,204,21', sky: '12,10,0', crack: '#fef08a', firework: ['#facc15', '#22c55e', '#e879f9', '#22d3ee', '#f472b6'],
+        spawn: { ra: ['👾', '🟢', '🛸', '🌊', '🏰'], kd: ['👾', '🤖', '🛸', '🌊', '🏰'] }, invFx: ['meteors', 'tractor'],
+        t0: ['🚨 REBOOT IN PROGRESS...', 'Both worlds will restart. Did you choose a side?', '#facc15'], t1: ['🔄 EVERYTHING IS RESTARTING', 'Team Bob vs Team Glitch: this is it!', '#facc15'],
+        t2: ['💥 THE FINAL GLITCH PORTAL', 'Everything from Chapter 2 comes back at once!', '#facc15'], t3: ['⚔️ THE BIGGEST GLITCH INVASION EVER!', 'Neo Kingdom, Glitch City and the Ocean, all at once!', '#facc15'],
+        t4: ['👾👾👾', 'THE GLITCH... IS... GIANT?!', '#22c55e'], t5: ['👾 THE GLITCH: I AM THE NEW SYSTEM!', 'BOTH WORLDS BELONG TO ME!', '#22c55e'],
+        t6: ['⚔️ FINAL BOSS: GIANT GLITCH!', 'EVERYONE: TAP / CLICK AND FIGHT!', '#22c55e'], barLabel: '👾 GIANT GLITCH • TAP / CLICK!',
+        t8: ['💪 THE ULTIMATE REBOOT BEAM!', 'Team Bob AND Team Glitch: together now!', '#22d3ee'], beamLabel: '🔄 ULTIMATE REBOOT • TAP / CLICK!', helper: 'Both teams, work together!',
+        t9: ['🌈 ULTIMATE REBOOT BEAM!!!', '👾 THE GLITCH: SYSTEM... SHUTTING... DOWN...', '#facc15'],
+        t10: ['🔄 THE REBOOT IS COMPLETE!', 'Both worlds are fresh and free! 🎁', '#facc15'], t11: ['M&M STUDIOS PRESENTS: CHAPTER 2 • THE GLITCH', 'Thank you for playing! CHAPTER 3 COMING SOON 💜', '#f472b6'],
+        reward: { bolts: 1200, raSkin: 'rebooted', mmc: 2500, bobc: 60, kdSkin: 'rebooted' } })
+});
+const LIVE_EPISODE_ORDER = ['rift', 'frozen', 'mothership', 'finale', 'glitchwake', 'crash', 'codewave', 'reboot'];
 
 // 📖 CHAPTER 1: "THE EVIL BOB SAGA" — elk seizoen (een maand) heeft een verhaal en eindigt met een live show
 const LIVE_SEASONS = {
@@ -130,7 +207,21 @@ const LIVE_SEASONS = {
         story: 'This is it. The Rift, the Core and the Mothership all come back at once. Evil Bob is preparing his FINAL FORM. Only Bob and every player from both worlds can stop him.' }
 };
 /** het seizoen van een maand ("2026-12"), of null */
+// 📖 CHAPTER 2: THE GLITCH
+Object.assign(LIVE_SEASONS, {
+    '2027-04': { chapter: 2, season: 1, name: 'NEO KINGDOM', episode: 'glitchwake', passSkins: 'Neo Knight & Glitch Scout',
+        story: 'Evil Bob is gone... but the Final Battle smashed both worlds together into ONE new world: NEO KINGDOM. Castles with neon lights, robots and blobs side by side. But something in the code of the new world is wrong...' },
+    '2027-05': { chapter: 2, season: 2, name: 'GLITCH CITY', episode: 'crash', passSkins: 'Pixel Bob & Hacker',
+        story: 'The pieces of Evil Bob\'s code woke up as THE GLITCH. It turned part of Neo Kingdom into Glitch City: gravity flips, buildings flicker and robots teleport.' },
+    '2027-06': { chapter: 2, season: 3, name: 'OCEAN OF CODE', episode: 'codewave', passSkins: 'Surf Bot & Deep Sea Glitch',
+        story: 'The Glitch escaped into the sea and turned it into an OCEAN OF CODE. Grab a code surfboard: something huge is growing under the water.' },
+    '2027-07': { chapter: 2, season: 4, name: 'THE REBOOT', episode: 'reboot', passSkins: 'Reboot Bob & The Glitch',
+        story: 'The Glitch wants to become the new system of both worlds. Bob has one plan left: a REBOOT. Choose your side, Team Bob or Team Glitch, and get ready for the end of Chapter 2.' }
+});
+/** 🔓 UNRELEASED: met early access kun je een ander seizoen bekijken (alleen in Robot Arena) */
+function livePreview() { try { return (typeof vroegAan !== 'undefined' && vroegAan && localStorage.getItem('robotarena_preview')) || ''; } catch (e) { return ''; } }
 function liveSeason(id) {
+    if (!id && livePreview()) id = livePreview();
     if (!id) { const d = new Date(); id = (d.getFullYear() === 2027 && d.getMonth() === 0 && d.getDate() <= 2) ? '2026-12' : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }   // (Season 1 loopt tot en met 2 januari)
     return LIVE_SEASONS[id] || null;
 }
@@ -425,10 +516,11 @@ class LiveShow {
         if (esc) y -= this.progress(esc, t) * innerHeight * 0.6;
         ctx.save(); ctx.globalAlpha = Math.max(0, appear);
         if (this.has('frozen', t)) ctx.globalAlpha *= 0.75;
-        ctx.fillStyle = '#18181b'; ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3;
+        const vk = ep.colors.villain || '#ef4444';
+        ctx.fillStyle = '#18181b'; ctx.strokeStyle = vk; ctx.lineWidth = 3;
         ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - s * 0.6, y - s * 0.45, s * 1.2, s * 0.9, s * 0.15); else ctx.rect(x - s * 0.6, y - s * 0.45, s * 1.2, s * 0.9); ctx.fill(); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(x, y - s * 0.45); ctx.lineTo(x, y - s * 0.7); ctx.stroke();
-        ctx.fillStyle = '#ef4444'; ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 25;
+        ctx.fillStyle = vk; ctx.shadowColor = vk; ctx.shadowBlur = 25;
         ctx.beginPath(); ctx.arc(x, y - s * 0.72, s * 0.06, 0, Math.PI * 2); ctx.fill();
         [-1, 1].forEach(k => { ctx.beginPath(); ctx.moveTo(x + k * s * 0.38, y - s * 0.2); ctx.lineTo(x + k * s * 0.12, y - s * 0.08); ctx.lineTo(x + k * s * 0.38, y + 0.02 * s); ctx.closePath(); ctx.fill(); });
         ctx.shadowBlur = 0; ctx.strokeStyle = '#fca5a5'; ctx.lineWidth = 3; ctx.beginPath();
