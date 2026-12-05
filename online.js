@@ -644,9 +644,12 @@ function vuurwerk() {
     geluid('schok');
 }
 
+let liveLuistert = false;
 async function startLive() {
+    if (liveLuistert) return;
     try {
         await verbind();
+        liveLuistert = true;
         db.ref('.info/serverTimeOffset').on('value', snap => { liveVerschil = Number(snap.val()) || 0; });
         db.ref('live/world').on('value', snap => ontvangAdminWereld(snap.val()), () => {});   // 🌍
         db.ref('live/event').on('value', snap => {
@@ -660,7 +663,7 @@ async function startLive() {
             try { localStorage.setItem('robotarena_live_gezien', String(at)); } catch (e) { /* */ }
             pasLiveToe(ev);
         }, () => {});
-    } catch (e) { /* offline: dan gewoon geen live events */ }
+    } catch (e) { setTimeout(startLive, 15000); }   // 📡 geen verbinding? over 15 seconden opnieuw proberen (anders mis je live events!)
 }
 setTimeout(startLive, 4000);
 
@@ -758,11 +761,16 @@ function tekenAdmin() {
             const ev = { id: k.dataset.adminev };
             if (k.dataset.bedrag) ev.amount = Number(k.dataset.bedrag);
             const status = vak.querySelector('#adminStatus');
-            if (adminTest) { pasLiveToe({ ...ev, at: Date.now() }); status.textContent = `🧪 ${RA_LIVE[ev.id].naam} (test, only you)`; return; }
+            if (adminTest) { if (ev.id === 'rift') vak.classList.add('verborgen'); pasLiveToe({ ...ev, at: Date.now() }); status.textContent = `🧪 ${RA_LIVE[ev.id].naam} (test, only you)`; return; }
             try {
                 await verbind();
+                startLive();   // (zeker weten dat we zelf ook luisteren)
                 await db.ref('live/event').set({ ...ev, at: fb.database.ServerValue.TIMESTAMP });
                 status.textContent = `✅ Sent: ${RA_LIVE[ev.id].naam}`;
+                if (ev.id === 'rift') {   // 🌀 het grote event: meteen zelf zien (ook als de echo van de server niet aankomt) en het paneel dicht
+                    vak.classList.add('verborgen');
+                    if (typeof startRift === 'function') startRift({ ...ev, at: Date.now() + liveVerschil });
+                }
             } catch (er) {
                 status.textContent = '❌ Not allowed. Log in again with your live code.';
                 adminAan = false;

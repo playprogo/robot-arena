@@ -520,6 +520,43 @@ function riftCamera() {
     };
 }
 
+/** 🌀 TELEPORT: zit je in het menu of de lobby? Dan word je automatisch naar de arena gestuurd (net als bij Fortnite!) */
+function riftTeleport() {
+    const bezig = gestart || (typeof arcadeBezig !== 'undefined' && arcadeBezig) || (typeof kijker !== 'undefined' && kijker) || (typeof kamerCode !== 'undefined' && kamerCode);
+    if (bezig) return;   // al aan het spelen (of online in een kamer): dan blijf je gewoon waar je bent
+    toonBanner('🌀 TELEPORTING YOU TO THE EVENT...', 'GET READY!');
+    setTimeout(() => {
+        if (gestart || !huidigeRift || !huidigeRift.running) return;
+        if (typeof toonTab === 'function') toonTab('menu');
+        modus = 'training';   // een rustige arena: geen golven, alleen het event
+        vijanden.slice().forEach(v => scene.remove(v)); vijanden.length = 0;
+        levensBalken.forEach(b => scene.remove(b)); levensBalken.length = 0;
+        spawnRij = []; golfPauze = 0; golfTotaal = 0;
+        if (TOUCH) startSpelen();   // 📱 telefoon: meteen spelen
+        else {   // 💻 computer: je kijkt al mee in de arena; met 1 klik vang je je muis en doe je mee
+            begin();
+            scherm.classList.add('verborgen');
+            toonPopup('🖱️ CLICK TO JOIN THE FIGHT!', '#c084fc');
+            const doeMee = () => { if (!spelBezig && gestart && !dood) startSpelen(); };
+            renderer.domElement.addEventListener('click', doeMee, { once: true });   // de klik zelf mag je muis vangen
+        }
+    }, 2500);
+}
+
+// 🛡️ TIJDENS DE FILMMOMENTEN: jij kunt niet geraakt worden en de robots staan stil
+// (de camera is dan van het event, dus je kunt jezelf niet verdedigen; dat zou oneerlijk zijn)
+function riftFilmNu() {
+    if (!huidigeRift || !huidigeRift.running) return false;
+    const t = huidigeRift.time();
+    return RIFT_FILMMOMENTEN.some(([a, b]) => t > a && t < b);
+}
+{
+    const oudAuw = auw;
+    auw = function (schade, bron) { if (riftFilmNu()) return; return oudAuw(schade, bron); };
+    const oudDenkt = robotDenkt;
+    robotDenkt = function (robot, dt) { if (riftFilmNu()) return; return oudDenkt(robot, dt); };
+}
+
 function startRift(ev) {
     const geleden = Date.now() + (typeof liveVerschil !== 'undefined' ? liveVerschil : 0) - Number(ev.at || Date.now());
     if (huidigeRift && huidigeRift.running) return;
@@ -540,7 +577,8 @@ function startRift(ev) {
             if (typeof updateInfo === 'function') updateInfo();
         },
         onReward: taps => {
-            verdien(500, 150, true);
+            opslag.bolts += 500;   // (rechtstreeks: in de event-arena telt verdien() niet, dat is training)
+            if (typeof xpErbij === 'function') xpErbij(150);
             const nieuw = !opslag.spelerSkins.includes('rift');
             if (nieuw) opslag.spelerSkins.push('rift');
             bewaar();
@@ -549,6 +587,7 @@ function startRift(ev) {
         }
     });
     huidigeRift.start(geleden);
+    riftTeleport();
 }
 RA_LIVE.rift = { naam: '🌀 THE RIFT (LIVE EVENT IN BOTH GAMES)', doe: ev => startRift(ev), altijd: true };
 ADMIN_EVENTS.unshift('rift');
