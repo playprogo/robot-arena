@@ -761,15 +761,15 @@ function tekenAdmin() {
             const ev = { id: k.dataset.adminev };
             if (k.dataset.bedrag) ev.amount = Number(k.dataset.bedrag);
             const status = vak.querySelector('#adminStatus');
-            if (adminTest) { if (ev.id === 'rift') vak.classList.add('verborgen'); pasLiveToe({ ...ev, at: Date.now() }); status.textContent = `🧪 ${RA_LIVE[ev.id].naam} (test, only you)`; return; }
+            if (adminTest) { if (typeof LIVE_EPISODES !== 'undefined' && LIVE_EPISODES[ev.id]) vak.classList.add('verborgen'); pasLiveToe({ ...ev, at: Date.now() }); status.textContent = `🧪 ${RA_LIVE[ev.id].naam} (test, only you)`; return; }
             try {
                 await verbind();
                 startLive();   // (zeker weten dat we zelf ook luisteren)
                 await db.ref('live/event').set({ ...ev, at: fb.database.ServerValue.TIMESTAMP });
                 status.textContent = `✅ Sent: ${RA_LIVE[ev.id].naam}`;
-                if (ev.id === 'rift') {   // 🌀 het grote event: meteen zelf zien (ook als de echo van de server niet aankomt) en het paneel dicht
+                if (typeof LIVE_EPISODES !== 'undefined' && LIVE_EPISODES[ev.id]) {   // 🎬 een live show: meteen zelf zien (ook als de echo van de server niet aankomt) en het paneel dicht
                     vak.classList.add('verborgen');
-                    if (typeof startRift === 'function') startRift({ ...ev, at: Date.now() + liveVerschil });
+                    if (typeof startShow === 'function') startShow({ ...ev, at: Date.now() + liveVerschil });
                 }
             } catch (er) {
                 status.textContent = '❌ Not allowed. Log in again with your live code.';

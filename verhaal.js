@@ -287,6 +287,10 @@ function verhaalOverwinningTekst() {
 }
 
 function tekenVerhaal() {
+    // 📖 het verhaal van dit seizoen (Chapter 1 • Season ...): het gaat verder waar Story Mode ophoudt
+    let blok = document.getElementById('seizoenVerhaal');
+    if (!blok) { blok = document.createElement('div'); blok.id = 'seizoenVerhaal'; const t = document.getElementById('verhaalTeller'); t.parentNode.insertBefore(blok, t); }
+    blok.innerHTML = typeof liveSeasonHtml === 'function' ? liveSeasonHtml() : '';
     document.getElementById('verhaalKaartjes').innerHTML = HOOFDSTUKKEN.map((h, i) => {
         const gehaald = i < verhaalVrij, open = i <= verhaalVrij, a = ARENAS[h.arena];
         return `<div class="kaartje hoofdstuk ${gehaald ? 'gehaald' : open ? '' : 'opslot'}" data-hoofdstuk="${i}">

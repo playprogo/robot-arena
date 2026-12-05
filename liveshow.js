@@ -1,0 +1,564 @@
+'use strict';
+// =====================================================================
+// 🎬 LIVE SHOWS: de grote live events aan het einde van elk seizoen (in Robot Arena ÉN Kingdom Defense).
+// "THE EVIL BOB SAGA":  1. THE RIFT  •  2. THE FROZEN CORE  •  3. THE MOTHERSHIP  •  4. THE FINAL BATTLE
+//
+// Hoe werkt het?
+//   LIVE_EPISODES = de afleveringen, als DATA: een tijdlijn van stappen ("van 20 tot 42 seconden: filmbalken,
+//                   scheuren, deze tekst...") en momenten ("op 32 seconden: BOEM").
+//   class LiveShow = de MOTOR die een aflevering afspeelt: tekenen, geluid, tikken tellen, de tijdlijn volgen.
+// Zo maak je een nieuwe aflevering door alleen DATA toe te voegen; de motor blijft hetzelfde.
+// Dit bestand staat precies hetzelfde in allebei de spellen. Wat per spel anders is (invasie, baas, beloning)
+// geeft het spel mee als functies (hooks).
+// =====================================================================
+
+// ---------------------------------------------------------------------
+// 📺 DE AFLEVERINGEN
+//   prop:   wat er in de lucht hangt ('portal', 'crystal', 'ufo', 'final')
+//   steps:  { a, b (seconden), say: [titel, ondertitel, kleur], fx: [effecten], film, shake, big, bar }
+//           een tekst mag ook { ra: '...', kd: '...' } zijn (anders per spel)
+//   moments: [seconde, wat]  (boom, boomBig, evil, beam, win, invasion, boss, reward)
+// ---------------------------------------------------------------------
+const LIVE_EPISODES = {
+    rift: {
+        nr: 1, name: 'THE RIFT', icon: '🌀', season: 'December 2026', duration: 185, prop: 'portal',
+        colors: { a: '#c084fc', b: '#22d3ee', evilA: '#ef4444', evilB: '#fb923c', alarm: '239,68,68', sky: '10,0,30', crack: '#e9d5ff', firework: ['#f472b6', '#22d3ee', '#facc15', '#a78bfa'] },
+        open: [32, 38], close: [150, 154], evilFrom: 80, evilTo: 150, shockwaves: [32, 36, 150, 153],
+        spawn: { ra: ['🟢', '🟢', '🟣', '👑', '🏰', '🐉'], kd: ['🤖', '🤖', '🦾', '⚙️', '🚀', '👾'] },
+        steps: [
+            { a: 0, b: 15, say: ['🚨 WARNING: STRANGE ENERGY DETECTED', 'Something is happening in BOTH worlds...', '#ef4444'], fx: ['alarm'], shake: 1 },
+            { a: 15, b: 20, big: 'count', fx: ['alarm'], shake: 3 },
+            { a: 20, b: 32, say: ['⚡ THE SKY IS CRACKING!', 'Robot Arena and Kingdom Defense are colliding...'], fx: ['cracks'], film: true },
+            { a: 32, b: 42, say: ['🌀 THE RIFT IS OPEN!', { ra: 'Something from the Kingdom is coming through...', kd: 'Something from the Robot Arena is coming through...' }], film: true, shake: 14 },
+            { a: 42, b: 80, say: [{ ra: '🟢 THE BLOBS ARE HERE!', kd: '🤖 THE ROBOTS ARE HERE!' }, { ra: 'Kingdom Defense is leaking into the Arena! Fight back!', kd: 'Robot Arena is leaking into your Kingdom! Defend!' }], fx: ['spawn', 'meteors', 'lightning'], shake: 2 },
+            { a: 80, b: 87, say: ['⚠️ THE RIFT IS UNSTABLE...', 'Something BIG is looking through...', '#ef4444'], fx: ['villain'], film: true, shake: 8 },
+            { a: 87, b: 95, say: ['😈 EVIL BOB: HAHAHA!', 'BOTH WORLDS WILL BE MINE!', '#ef4444'], fx: ['villain', 'heart'], film: true },
+            { a: 95, b: 125, say: ['⚔️ FIGHT EVIL BOB!', { ra: 'Destroy his army in the Arena!', kd: 'Defend your Kingdom from his army!' }, '#ef4444'], fx: ['villain', 'heart', 'lasers'], bar: { label: '😈 EVIL BOB • TAP / CLICK TO HIT HIM!', dir: 'down', time: 45, tap: 0.006, color: 'linear-gradient(90deg,#7f1d1d,#ef4444)' } },
+            { a: 125, b: 128, say: ['🤖 BOB: HOLD ON, FRIENDS!', 'I\'M COMING!!!', '#22d3ee'], fx: ['villain', 'hero'], film: true },
+            { a: 128, b: 146, say: ['🤖 BOB: CHARGE MY BOB BEAM!', 'TAP or CLICK as fast as you can!', '#22d3ee'], fx: ['villain', 'hero', 'heart'], bar: { label: '🔋 BOB BEAM CHARGE • TAP / CLICK!', dir: 'up', time: 22, tap: 0.004, color: 'linear-gradient(90deg,#22d3ee,#a855f7,#f472b6)' } },
+            { a: 146, b: 151, say: ['🔫 BOB BEAM: FIIIIRE!!!', '😈 EVIL BOB: NOOOOOOOO!', '#22d3ee'], fx: ['villain', 'hero', 'beam'], film: true, shake: 18 },
+            { a: 151, b: 158, fx: ['flash'], film: true, shake: 10 },
+            { a: 158, b: 176, say: ['✨ THE RIFT IS CLOSED!', 'YOU SAVED BOTH WORLDS! 🎁', '#facc15'], fx: ['fireworks'] },
+            { a: 176, b: 185, say: ['TO BE CONTINUED...', 'NEXT SEASON: ❄️ THE FROZEN CORE', '#f472b6'], fx: ['fireworks'], film: true }
+        ],
+        moments: [[32, 'boom'], [36, 'boom'], [42, 'invasion'], [87, 'evil'], [95, 'boss'], [146, 'beam'], [152, 'boomBig'], [157, 'reward'], [158, 'win']],
+        reward: { bolts: 500, raSkin: 'rift', mmc: 1000, bobc: 25, kdSkin: 'rift' }
+    },
+    frozen: {
+        nr: 2, name: 'THE FROZEN CORE', icon: '❄️', season: 'January 2027', duration: 185, prop: 'crystal',
+        colors: { a: '#bae6fd', b: '#38bdf8', evilA: '#93c5fd', evilB: '#ef4444', alarm: '56,189,248', sky: '2,12,30', crack: '#e0f2fe', firework: ['#e0f2fe', '#38bdf8', '#a5f3fc', '#ffffff'] },
+        open: [22, 36], close: [148, 152], evilFrom: 75, evilTo: 146, shockwaves: [36, 148, 151],
+        spawn: { ra: ['❄️', '🧊', '❄️', '🟢', '☃️'], kd: ['❄️', '🧊', '❄️', '🤖', '☃️'] },
+        steps: [
+            { a: 0, b: 15, say: ['❄️ THE TEMPERATURE IS DROPPING...', 'Everything is getting very, very cold...', '#38bdf8'], fx: ['alarm', 'snow'], shake: 1 },
+            { a: 15, b: 20, big: 'count', fx: ['alarm', 'snow'], shake: 2 },
+            { a: 20, b: 36, say: ['🧊 THE SKY IS FREEZING!', 'Something HUGE is coming down...', '#38bdf8'], fx: ['snow', 'cracks'], film: true, shake: 6 },
+            { a: 36, b: 40, say: ['💎 THE FROZEN CORE!', 'A giant ice crystal floats above both worlds', '#38bdf8'], fx: ['snow'], film: true, shake: 12 },
+            { a: 40, b: 75, say: ['🌨️ BLIZZARD!', { ra: 'Frozen robots and ice blobs are attacking the Arena!', kd: 'A frost storm hits your Kingdom!' }, '#38bdf8'], fx: ['snow', 'snowHeavy', 'spawn', 'lightning'], shake: 2 },
+            { a: 75, b: 83, say: ['👀 WAIT... SOMEBODY IS INSIDE THE CORE!', 'Is that... EVIL BOB?!', '#93c5fd'], fx: ['snow', 'villain', 'frozen'], film: true },
+            { a: 83, b: 90, say: ['😈 EVIL BOB: YOU THOUGHT YOU BEAT ME?', 'THIS ICE MAKES ME STRONGER! HAHAHA!', '#ef4444'], fx: ['snow', 'villain', 'frozen', 'heart'], film: true, shake: 6 },
+            { a: 90, b: 120, say: ['🔥 MELT THE CORE!', 'TAP or CLICK to heat it up! Fight the frozen army!', '#fb923c'], fx: ['snow', 'villain', 'frozen', 'heart', 'iceCracks'], bar: { label: '🔥 CORE TEMPERATURE • TAP / CLICK!', dir: 'up', time: 40, tap: 0.005, color: 'linear-gradient(90deg,#38bdf8,#fb923c,#ef4444)' } },
+            { a: 120, b: 125, say: ['💥 THE CORE IS CRACKING!', '😈 EVIL BOB: NO NO NO!', '#fb923c'], fx: ['villain', 'iceCracks'], film: true, shake: 10 },
+            { a: 125, b: 140, say: ['🤖 BOB: NOW! ALL TOGETHER!', 'Charge the BOB BEAM to shatter the core!', '#22d3ee'], fx: ['villain', 'iceCracks', 'hero'], bar: { label: '🔋 BOB BEAM CHARGE • TAP / CLICK!', dir: 'up', time: 15, tap: 0.005, color: 'linear-gradient(90deg,#22d3ee,#a855f7)' } },
+            { a: 140, b: 148, say: ['🔫 BOB BEAM: FIIIRE!', '😈 EVIL BOB: I\'LL BE BAAAACK!', '#22d3ee'], fx: ['villain', 'villainEscape', 'hero', 'beam'], film: true, shake: 16 },
+            { a: 148, b: 155, fx: ['flash', 'shards'], film: true, shake: 10 },
+            { a: 155, b: 175, say: ['❄️ THE CORE IS DESTROYED!', 'The ice melts... both worlds are safe (for now) 🎁', '#e0f2fe'], fx: ['fireworks'] },
+            { a: 175, b: 185, say: ['...BUT EVIL BOB ESCAPED.', 'NEXT SEASON: 👽 THE MOTHERSHIP', '#f472b6'], fx: ['fireworks'], film: true }
+        ],
+        moments: [[36, 'boom'], [40, 'invasion'], [83, 'evil'], [90, 'boss'], [140, 'beam'], [148, 'boomBig'], [154, 'reward'], [155, 'win']],
+        reward: { bolts: 600, raSkin: 'frostcore', mmc: 1200, bobc: 30, kdSkin: 'frostcore' }
+    },
+    mothership: {
+        nr: 3, name: 'THE MOTHERSHIP', icon: '👽', season: 'February 2027', duration: 185, prop: 'ufo',
+        colors: { a: '#4ade80', b: '#a3e635', evilA: '#ef4444', evilB: '#4ade80', alarm: '74,222,128', sky: '0,18,8', crack: '#bbf7d0', firework: ['#4ade80', '#facc15', '#22d3ee', '#f472b6'] },
+        open: [24, 40], close: [148, 156], evilFrom: 78, evilTo: 148, shockwaves: [40, 150, 154],
+        spawn: { ra: ['🛸', '👽', '🟢', '⚙️'], kd: ['🛸', '👽', '🤖', '🏰'] }, spawnUp: true,
+        steps: [
+            { a: 0, b: 15, say: ['📡 UNKNOWN SIGNAL DETECTED', 'Beep... boop... something is calling from space...', '#4ade80'], fx: ['alarm'], shake: 1 },
+            { a: 15, b: 20, big: 'count', fx: ['alarm'], shake: 2 },
+            { a: 20, b: 40, say: ['🛸 LOOK UP!', 'A GIANT SPACESHIP is coming down over both worlds!', '#4ade80'], film: true, shake: 8 },
+            { a: 40, b: 78, say: ['👽 TRACTOR BEAMS!', { ra: 'The Mothership is beaming robots into the Arena!', kd: 'The Mothership is stealing things from your Kingdom!' }, '#4ade80'], fx: ['tractor', 'spawn', 'lightning'], shake: 2 },
+            { a: 78, b: 86, say: ['📺 INCOMING TRANSMISSION...', 'Captain of the Mothership: ...', '#4ade80'], fx: ['villain', 'tractor'], film: true },
+            { a: 86, b: 94, say: ['😈 EVIL BOB: SURPRISE!', 'MY MOTHERSHIP WILL BEAM UP BOTH WORLDS!', '#ef4444'], fx: ['villain', 'heart'], film: true, shake: 6 },
+            { a: 94, b: 124, say: ['💻 HACK THE MOTHERSHIP!', 'TAP or CLICK to hack it! Fight off the invaders!', '#4ade80'], fx: ['villain', 'heart', 'tractor', 'lasers'], bar: { label: '💻 HACKING • TAP / CLICK!', dir: 'up', time: 40, tap: 0.005, color: 'linear-gradient(90deg,#14532d,#4ade80,#a3e635)' } },
+            { a: 124, b: 130, say: ['⚠️ MOTHERSHIP SYSTEMS: OFFLINE', '😈 EVIL BOB: WHAT?! WHO DID THAT?!', '#facc15'], fx: ['villain'], film: true, shake: 8 },
+            { a: 130, b: 142, say: ['🤖 BOB: GREAT HACKING, FRIENDS!', 'Now charge the BOB BEAM and bring it down!', '#22d3ee'], fx: ['villain', 'hero'], bar: { label: '🔋 BOB BEAM CHARGE • TAP / CLICK!', dir: 'up', time: 12, tap: 0.006, color: 'linear-gradient(90deg,#22d3ee,#a855f7)' } },
+            { a: 142, b: 148, say: ['🔫 BOB BEAM: FIIIRE!', '😈 EVIL BOB: MY SHIIIIP!', '#22d3ee'], fx: ['villain', 'villainEscape', 'hero', 'beam'], film: true, shake: 16 },
+            { a: 148, b: 158, say: ['💥 THE MOTHERSHIP IS GOING DOWN!', '', '#fb923c'], fx: ['crash', 'flash'], film: true, shake: 14 },
+            { a: 158, b: 176, say: ['🛸 THE MOTHERSHIP IS DESTROYED!', 'YOU SAVED BOTH WORLDS AGAIN! 🎁', '#4ade80'], fx: ['fireworks'] },
+            { a: 176, b: 185, say: ['EVIL BOB IS PREPARING HIS FINAL PLAN...', 'NEXT SEASON: 👑 THE FINAL BATTLE', '#f472b6'], fx: ['fireworks'], film: true }
+        ],
+        moments: [[40, 'boom'], [40, 'invasion'], [86, 'evil'], [94, 'boss'], [142, 'beam'], [150, 'boomBig'], [154, 'boomBig'], [157, 'reward'], [158, 'win']],
+        reward: { bolts: 700, raSkin: 'mothership', mmc: 1400, bobc: 35, kdSkin: 'mothership' }
+    },
+    finale: {
+        nr: 4, name: 'THE FINAL BATTLE', icon: '👑', season: 'March 2027', duration: 200, prop: 'final',
+        colors: { a: '#facc15', b: '#f472b6', evilA: '#ef4444', evilB: '#a855f7', alarm: '250,204,21', sky: '20,4,10', crack: '#fef08a', firework: ['#facc15', '#f472b6', '#22d3ee', '#4ade80', '#a78bfa', '#fb923c'] },
+        open: [26, 40], close: [166, 170], evilFrom: 70, evilTo: 166, shockwaves: [32, 40, 166, 169], bigVillain: true,
+        spawn: { ra: ['🟢', '❄️', '🛸', '🐉', '👑'], kd: ['🤖', '❄️', '🛸', '🦾', '👾'] },
+        steps: [
+            { a: 0, b: 15, say: ['🚨🚨 EVERYTHING IS SHAKING 🚨🚨', 'This is it. The final battle is coming.', '#facc15'], fx: ['alarm'], shake: 3 },
+            { a: 15, b: 20, big: 'count', fx: ['alarm'], shake: 5 },
+            { a: 20, b: 40, say: ['🌀❄️🛸 ALL AT ONCE!', 'The Rift, the Core AND the Mothership are back!', '#facc15'], fx: ['cracks', 'snow'], film: true, shake: 12 },
+            { a: 40, b: 70, say: ['⚔️ THE BIGGEST INVASION EVER!', { ra: 'Blobs, ice robots AND aliens in the Arena!', kd: 'Robots, ice AND aliens in your Kingdom!' }, '#facc15'], fx: ['spawn', 'meteors', 'lightning', 'snow', 'tractor'], shake: 3 },
+            { a: 70, b: 80, say: ['😈😈😈', 'EVIL BOB... IS... GIANT?!', '#ef4444'], fx: ['villain'], film: true, shake: 12 },
+            { a: 80, b: 90, say: ['😈 EVIL BOB: THIS IS MY FINAL FORM!', 'BOW BEFORE ME, BOTH WORLDS!', '#ef4444'], fx: ['villain', 'heart'], film: true, shake: 6 },
+            { a: 90, b: 125, say: ['⚔️ FINAL BOSS: GIANT EVIL BOB!', 'EVERYONE: TAP / CLICK AND FIGHT!', '#ef4444'], fx: ['villain', 'heart', 'lasers', 'meteors'], bar: { label: '😈 GIANT EVIL BOB • TAP / CLICK!', dir: 'down', time: 50, tap: 0.005, color: 'linear-gradient(90deg,#7f1d1d,#ef4444,#facc15)' } },
+            { a: 125, b: 132, say: ['😈 EVIL BOB: IS THAT ALL YOU GOT?!', 'He is still standing...', '#ef4444'], fx: ['villain'], film: true, shake: 8 },
+            { a: 132, b: 140, say: ['🤖 BOB: NOT ALONE, YOU AREN\'T!', 'Bob brings EVERY friend from both worlds!', '#22d3ee'], fx: ['villain', 'hero'], film: true },
+            { a: 140, b: 158, say: ['💪 THE ULTIMATE BOB BEAM!', 'TAP / CLICK FASTER THAN EVER!', '#22d3ee'], fx: ['villain', 'hero', 'heart'], bar: { label: '🔋 ULTIMATE BOB BEAM • TAP / CLICK!', dir: 'up', time: 20, tap: 0.004, color: 'linear-gradient(90deg,#22d3ee,#a855f7,#facc15,#f472b6)' } },
+            { a: 158, b: 166, say: ['🌈 ULTIMATE BOB BEAM!!!', '😈 EVIL BOB: IMPOSSIBLEEEEEE!', '#facc15'], fx: ['villain', 'hero', 'beam', 'rainbowBeam'], film: true, shake: 22 },
+            { a: 166, b: 174, fx: ['flash'], film: true, shake: 12 },
+            { a: 174, b: 192, say: ['👑 YOU WON THE FINAL BATTLE!', 'EVIL BOB IS GONE. BOTH WORLDS ARE FREE! 🎁', '#facc15'], fx: ['fireworks', 'fireworksBig'] },
+            { a: 192, b: 200, say: ['M&M STUDIOS PRESENTS: THE EVIL BOB SAGA', 'Thank you for playing all 4 episodes! 💜', '#f472b6'], fx: ['fireworks'], film: true }
+        ],
+        moments: [[32, 'boom'], [40, 'boom'], [40, 'invasion'], [80, 'evil'], [90, 'boss'], [158, 'beam'], [167, 'boomBig'], [173, 'reward'], [174, 'win']],
+        reward: { bolts: 1000, raSkin: 'legend', mmc: 2000, bobc: 50, kdSkin: 'legend' }
+    }
+};
+const LIVE_EPISODE_ORDER = ['rift', 'frozen', 'mothership', 'finale'];
+
+// 📖 CHAPTER 1: "THE EVIL BOB SAGA" — elk seizoen (een maand) heeft een verhaal en eindigt met een live show
+const LIVE_SEASONS = {
+    '2026-12': { chapter: 1, season: 1, name: 'THE RIFT', episode: 'rift', passSkins: 'Rift Hunter & Evil Bob',
+        story: 'You beat Evil Bob in Story Mode... but he escaped! Now something is wrong with the sky. Bob noticed strange cracks above the Arena AND the Kingdom. A mysterious hunter, the RIFT HUNTER, arrived to track them. Evil Bob is back, and this time he wants to tear BOTH worlds open.' },
+    '2027-01': { chapter: 1, season: 2, name: 'THE FROZEN CORE', episode: 'frozen', passSkins: 'coming soon',
+        story: 'The Rift is closed... but it is getting COLD. Evil Bob hid inside a giant crystal of ice and is using it to grow stronger. Snow falls on robots and blobs alike.' },
+    '2027-02': { chapter: 1, season: 3, name: 'THE MOTHERSHIP', episode: 'mothership', passSkins: 'coming soon',
+        story: 'Evil Bob escaped the ice into space! Strange signals beep from the sky. Something huge is coming to beam up both worlds.' },
+    '2027-03': { chapter: 1, season: 4, name: 'THE FINAL BATTLE', episode: 'finale', passSkins: 'coming soon',
+        story: 'This is it. The Rift, the Core and the Mothership all come back at once. Evil Bob is preparing his FINAL FORM. Only Bob and every player from both worlds can stop him.' }
+};
+/** het seizoen van een maand ("2026-12"), of null */
+function liveSeason(id) {
+    if (!id) { const d = new Date(); id = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }
+    return LIVE_SEASONS[id] || null;
+}
+/** een stukje HTML: "CHAPTER 1 • SEASON 1: THE RIFT" + het verhaal + het event aan het einde */
+function liveSeasonHtml(id) {
+    const s = liveSeason(id);
+    if (!s) return '';
+    const ep = LIVE_EPISODES[s.episode];
+    return `<div style="border:2px solid #a855f7;border-radius:14px;padding:10px 14px;background:linear-gradient(135deg,rgba(76,29,149,.55),rgba(2,6,23,.75));text-align:left;max-width:640px;margin:6px auto">
+        <div style="font-family:Orbitron,sans-serif;letter-spacing:3px;color:#facc15;font-weight:900">📖 CHAPTER ${s.chapter} • SEASON ${s.season}: ${s.name}</div>
+        <div style="color:#e9d5ff;font-size:14px;margin:4px 0">${s.story}</div>
+        <div style="color:#c084fc;font-size:13px">🎟️ Battle pass skins: <b>${s.passSkins}</b> • 🎬 Season finale: <b>${ep.icon} LIVE EVENT "${ep.name}"</b> at the end of the season</div></div>`;
+}
+
+// ---------------------------------------------------------------------
+// ⚙️ DE MOTOR
+// ---------------------------------------------------------------------
+class LiveShow {
+    constructor(episodeId, { side, hooks = {}, shakeEl = null, use3d = () => false, onFrame = () => {} }) {
+        this.id = episodeId;
+        this.ep = LIVE_EPISODES[episodeId];
+        this.side = side;               // 'ra' of 'kd'
+        this.hooks = hooks;             // { invasion(), boss(), reward(taps) }
+        this.shakeEl = shakeEl;         // wat er mee schudt (het speelveld)
+        this.use3d = use3d;             // true = het spel tekent de grote dingen zelf in 3D
+        this.onFrame = onFrame;         // elke frame: (t, dt, show)
+        this.running = false;
+        this.fired = {};
+        this.particles = []; this.stars = []; this.meteors = []; this.sparks = []; this.flakes = [];
+        this.taps = 0; this.lastSpawn = 0;
+    }
+    get duration() { return this.ep.duration; }
+
+    start(startedAgoMs = 0) {
+        if (this.running || !this.ep || startedAgoMs / 1000 > this.duration - 5) return;
+        this.running = true;
+        this.t0 = performance.now() - Math.max(0, startedAgoMs);
+        this.lastT = this.time();
+        this.buildOverlay();
+        this.tapListener = () => { const s = this.stepWith('bar', this.time()); if (s) this.taps++; };
+        addEventListener('pointerdown', this.tapListener, true);   // we tellen tikken, maar het spel krijgt ze ook gewoon
+        addEventListener('keydown', this.tapListener, true);
+        this.startSound();
+        const loop = () => { if (!this.running) return; this.frame(); requestAnimationFrame(loop); };
+        requestAnimationFrame(loop);
+    }
+    time() { return (performance.now() - this.t0) / 1000; }
+    txt(v) { return v && typeof v === 'object' ? v[this.side] : (v || ''); }
+    /** de stappen die NU bezig zijn */
+    stepsAt(t) { return this.ep.steps.filter(s => t >= s.a && t < s.b); }
+    stepWith(key, t) { return this.stepsAt(t).find(s => s[key]); }
+    has(fx, t) { return this.stepsAt(t).some(s => s.fx && s.fx.includes(fx)); }
+    /** een filmmoment? (dan neemt het spel de camera over en kun je niet geraakt worden) */
+    isFilm(t = this.time()) { return this.running && this.stepsAt(t).some(s => s.film); }
+    progress(s, t) { return Math.max(0, Math.min(1, (t - s.a) / (s.b - s.a))); }
+
+    buildOverlay() {
+        const div = css => { const d = document.createElement('div'); d.style.cssText = css; return d; };
+        this.root = div('position:fixed;inset:0;z-index:9000;pointer-events:none;font-family:Orbitron,Rajdhani,system-ui,sans-serif;overflow:hidden;');
+        this.canvas = document.createElement('canvas');
+        this.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;';
+        this.barTop = div('position:absolute;left:0;right:0;top:0;height:0;background:#000;transition:height .8s;');
+        this.barBottom = div('position:absolute;left:0;right:0;bottom:0;height:0;background:#000;transition:height .8s;');
+        this.text = div('position:absolute;left:0;right:0;top:60%;text-align:center;color:#fff;padding:0 16px;');
+        this.big = div('position:absolute;left:0;right:0;top:38%;text-align:center;color:#fff;font-weight:900;font-size:clamp(70px,16vw,190px);display:none;');
+        this.badge = div('position:absolute;left:12px;top:12px;font-size:11px;letter-spacing:3px;color:#e9d5ff;background:rgba(2,6,23,.6);border:1px solid rgba(233,213,255,.4);border-radius:8px;padding:4px 8px;');
+        this.badge.textContent = `🎬 LIVE • EPISODE ${this.ep.nr}: ${this.ep.icon} ${this.ep.name}`;
+        this.bar = div('position:absolute;left:50%;top:7%;transform:translateX(-50%);width:min(460px,80vw);height:22px;border:2px solid #c084fc;border-radius:12px;background:rgba(2,6,23,.7);display:none;');
+        this.barLabel = div('position:absolute;left:0;right:0;top:-22px;text-align:center;font-size:12px;letter-spacing:3px;color:#fff;text-shadow:0 1px 4px #000;');
+        this.barFill = div('height:100%;width:0;border-radius:10px;');
+        this.bar.append(this.barFill, this.barLabel);
+        this.root.append(this.canvas, this.big, this.text, this.bar, this.barTop, this.barBottom, this.badge);
+        document.body.appendChild(this.root);
+        this.ctx = this.canvas.getContext('2d');
+    }
+    say(title, sub, color) {
+        const key = title + '|' + sub;
+        if (this.lastSay === key) return;
+        this.lastSay = key;
+        this.text.style.textShadow = `0 0 18px ${color || this.ep.colors.a},0 2px 6px #000`;
+        this.text.innerHTML = title ? `<div style="font-size:clamp(20px,4.4vw,46px);font-weight:900;letter-spacing:4px">${title}</div><div style="font-size:clamp(12px,2vw,20px);letter-spacing:2px;margin-top:6px;color:#e9d5ff">${sub}</div>` : '';
+    }
+    shake(power) {
+        const x = (Math.random() - 0.5) * power, y = (Math.random() - 0.5) * power;
+        this.canvas.style.transform = power ? `translate(${x}px,${y}px)` : '';
+        if (this.shakeEl) this.shakeEl.style.transform = power > 0.5 ? `translate(${x}px,${y}px)` : '';
+    }
+
+    // ---------- 🔁 elke frame ----------
+    frame() {
+        const t = this.time(), dt = Math.min(0.05, Math.max(0, t - this.lastT)); this.lastT = t;
+        const w = this.canvas.width = innerWidth, h = this.canvas.height = innerHeight;
+        const ctx = this.ctx, ep = this.ep, c = ep.colors;
+        ctx.clearRect(0, 0, w, h);
+        const cx = w / 2, cy = h * 0.27, R = Math.min(w, h) * 0.2;
+        const d3 = this.use3d();
+        try { this.onFrame(t, dt, this); } catch (e) { /* */ }
+        const end = ep.close[1] + 4;
+
+        // 🌑 de lucht wordt donker (in 3D minder: daar kleurt het spel zelf de lucht)
+        const max = d3 ? 0.15 : 0.6;
+        const dark = t < 20 ? max * t / 20 : t < end ? max : Math.max(0, max * (1 - (t - end) / 8));
+        ctx.fillStyle = `rgba(${c.sky},${dark})`; ctx.fillRect(0, 0, w, h);
+        if (this.has('alarm', t)) {   // 🚨 een knipperende rand
+            const a = (Math.sin(t * 6) * 0.5 + 0.5) * 0.55;
+            const g = ctx.createRadialGradient(cx, h / 2, Math.min(w, h) * 0.3, cx, h / 2, Math.max(w, h) * 0.75);
+            g.addColorStop(0, `rgba(${c.alarm},0)`); g.addColorStop(1, `rgba(${c.alarm},${a})`);
+            ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        }
+        const crackStep = this.stepWith('fx', t) && this.stepsAt(t).find(s => s.fx && s.fx.includes('cracks'));
+        if (crackStep && !d3) this.drawCracks(cx, cy, this.progress(crackStep, t) * 1.4, R * 2, c.crack);
+
+        // 🌀 het grote ding in de lucht
+        const r = this.propRadius(t, R);
+        const evil = t > ep.evilFrom && t < ep.evilTo;
+        if (r > 1 && !d3) {
+            if (ep.prop === 'portal' || ep.prop === 'final') { this.updateStars(ctx, w, h, cx, cy, r, dt); this.drawPortal(cx, cy, r, t, evil); }
+            if (ep.prop === 'crystal') this.drawCrystal(cx, cy, r, t);
+            if (ep.prop === 'ufo' || (ep.prop === 'final' && this.has('tractor', t))) this.drawUfo(cx, ep.prop === 'final' ? cy - r * 0.9 : cy, ep.prop === 'final' ? r * 0.6 : r, t);
+        }
+        (ep.shockwaves || []).forEach(s => { if (t > s && t < s + 1.6) this.drawShockwave(cx, cy, (t - s) / 1.6, Math.max(w, h), c.crack); });
+        if (this.has('villain', t) && !d3) this.drawVillain(cx, cy, r || R, t);
+        let hero = null;
+        if (this.has('hero', t) && !d3) { const s = this.stepsAt(t).find(x => x.fx && x.fx.includes('hero')); const k = this.ease(Math.min(1, (t - this.heroFrom(t)) / 4)); hero = { x: cx, y: h + 80 - (h * 0.3 + 80) * k }; this.drawHero(hero.x, hero.y, Math.min(w, h) * 0.07, t); void s; }
+        if (this.has('beam', t) && hero) this.drawBeam(hero.x, hero.y, cx, cy, t, this.has('rainbowBeam', t));
+
+        // ☄️ dingen die vallen (of omhoog gezogen worden), meteoren, sneeuw, vuurwerk
+        if (this.has('spawn', t) && !d3 && t - this.lastSpawn > 0.12) { this.lastSpawn = t; this.spawn(cx, cy, r || R, h); }
+        if (this.has('meteors', t) && !d3 && Math.random() < dt * 2.5) this.spawnMeteor(w, h);
+        if (this.has('snow', t) && !d3) this.updateSnow(ctx, w, h, dt, this.has('snowHeavy', t));
+        if (this.has('shards', t) && !d3 && Math.random() < dt * 30) this.particles.push({ emoji: '🧊', x: cx + (Math.random() - 0.5) * R, y: cy, vx: (Math.random() - 0.5) * 700, vy: -200 + Math.random() * 200, size: 24, spin: 6, rot: 0, life: 2 });
+        this.updateParticles(ctx, h, dt);
+        this.updateMeteors(ctx, dt);
+        if (this.has('fireworks', t) && Math.random() < dt * (this.has('fireworksBig', t) ? 7 : 3)) this.firework(w, h);
+        this.updateSparks(ctx, dt);
+        const flash = this.stepsAt(t).find(s => s.fx && s.fx.includes('flash'));
+        if (flash) { ctx.fillStyle = `rgba(255,255,255,${Math.max(0, 1 - this.progress(flash, t) * 1.2)})`; ctx.fillRect(0, 0, w, h); }
+
+        this.shake(Math.max(0, ...this.stepsAt(t).map(s => s.shake || 0)));
+        this.timeline(t);
+        if (t > this.duration) this.stop();
+    }
+    heroFrom(t) { const s = this.ep.steps.find(x => x.fx && x.fx.includes('hero')); return s ? s.a : t; }
+    propRadius(t, R) {
+        const [o1, o2] = this.ep.open, [c1, c2] = this.ep.close;
+        if (t < o1 || t >= c2) return 0;
+        if (t < o2) return R * this.ease((t - o1) / (o2 - o1)) * 1.1;
+        if (t < c1) return R * (1 + Math.sin(t * 3) * 0.04) * (t > c1 - 8 ? 1 + Math.sin(t * 40) * 0.05 : 1);
+        return R * (1 - this.ease((t - c1) / (c2 - c1)));
+    }
+
+    timeline(t) {
+        const steps = this.stepsAt(t), c = this.ep.colors;
+        const saying = steps.find(s => s.say);
+        const big = steps.find(s => s.big);
+        this.big.style.display = big ? 'block' : 'none';
+        if (big) { this.big.textContent = String(Math.max(1, 5 - Math.floor(t - big.a))); this.big.style.textShadow = `0 0 40px rgb(${c.alarm})`; }
+        if (saying) this.say(this.txt(saying.say[0]), this.txt(saying.say[1]), saying.say[2]); else this.say('', '');
+        const bs = steps.find(s => s.bar);
+        if (bs) {
+            const b = bs.bar, p = (t - bs.a) / b.time + this.taps * b.tap;
+            this.bar.style.display = 'block';
+            this.barLabel.textContent = `${b.label} (${this.taps})`;
+            this.barFill.style.background = b.color;
+            this.barFill.style.width = `${Math.round(Math.max(0, Math.min(1, b.dir === 'down' ? 1 - p : p)) * 100)}%`;
+        } else this.bar.style.display = 'none';
+        const film = steps.some(s => s.film);
+        this.barTop.style.height = this.barBottom.style.height = film ? '9vh' : '0';
+
+        // 🔊 piepjes en een hartslag
+        if (this.has('alarm', t) && Math.floor(t) !== this.lastBeep) { this.lastBeep = Math.floor(t); this.tone(big ? 440 : (Math.floor(t) % 2 ? 660 : 880), big ? 0.4 : 0.25, big ? 'sine' : 'square', big ? 0.12 : 0.05); }
+        if (this.has('heart', t) && Math.floor(t / 0.75) !== this.lastBeat) { this.lastBeat = Math.floor(t / 0.75); this.tone(55, 0.18, 'sine', 0.25); this.tone(50, 0.15, 'sine', 0.2, 0, 0.18); }
+        if (this.has('lasers', t) && Math.random() < 0.03) this.tone(1200, 0.15, 'square', 0.03, 300);
+
+        // ⏰ de momenten (elk maar 1 keer)
+        this.ep.moments.forEach(([at, what], i) => {
+            if (t < at || this.fired[i]) return;
+            this.fired[i] = true;
+            const late = t - at > 3;   // te laat ingeschakeld? dan geen geluid, maar de beloning krijg je wel
+            try {
+                if (what === 'boom' && !late) this.boom(1);
+                else if (what === 'boomBig' && !late) this.boom(1.5);
+                else if (what === 'evil' && !late) { this.tone(110, 1.5, 'sawtooth', 0.12); this.tone(104, 1.5, 'sawtooth', 0.1); }
+                else if (what === 'beam' && !late) this.tone(220, 4.5, 'sawtooth', 0.08, 1760);
+                else if (what === 'win') this.victoryTune();
+                else if (what === 'invasion' && t < at + 30 && this.hooks.invasion) this.hooks.invasion();
+                else if (what === 'boss' && t < at + 25 && this.hooks.boss) this.hooks.boss();
+                else if (what === 'reward') { this.stopRumble(); if (this.hooks.reward) this.hooks.reward(this.taps); }
+            } catch (e) { /* */ }
+        });
+    }
+    once(name, when, what) { if (when && !this.fired[name]) { this.fired[name] = true; try { what(); } catch (e) { /* */ } } }
+
+    // ---------- 🎨 tekenen ----------
+    ease(x) { x = Math.max(0, Math.min(1, x)); return 1 - Math.pow(1 - x, 3); }
+    drawCracks(cx, cy, amount, len, color) {
+        const ctx = this.ctx; amount = Math.min(1, amount);
+        ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.shadowColor = this.ep.colors.a; ctx.shadowBlur = 16;
+        for (let i = 0; i < 9; i++) {
+            let x = cx, y = cy; const a = i / 9 * Math.PI * 2 + 0.4;
+            ctx.beginPath(); ctx.moveTo(x, y);
+            for (let s = 1; s <= 7; s++) { const d = len * amount * s / 7; x = cx + Math.cos(a) * d + Math.sin(s * 7 + i) * 14; y = cy + Math.sin(a) * d * 0.6 + Math.cos(s * 5 + i) * 12; ctx.lineTo(x, y); }
+            ctx.stroke();
+        }
+        ctx.shadowBlur = 0;
+    }
+    drawShockwave(cx, cy, p, max, color) {
+        const ctx = this.ctx;
+        ctx.globalAlpha = 1 - p; ctx.strokeStyle = color; ctx.lineWidth = 10 * (1 - p) + 2;
+        ctx.beginPath(); ctx.ellipse(cx, cy, p * max, p * max * 0.6, 0, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    drawPortal(cx, cy, r, t, evil) {
+        const ctx = this.ctx, c = this.ep.colors;
+        const c1 = evil ? c.evilA : c.a, c2 = evil ? c.evilB : c.b;
+        const glow = ctx.createRadialGradient(cx, cy, r * 0.2, cx, cy, r * 2.2);
+        glow.addColorStop(0, c1 + '88'); glow.addColorStop(1, c1 + '00');
+        ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cx, cy, r * 2.2, 0, Math.PI * 2); ctx.fill();
+        for (let i = 0; i < 11; i++) {
+            ctx.strokeStyle = i % 2 ? c2 : c1; ctx.lineWidth = 3 + (i % 3);
+            const rr = r * (1 - i * 0.075), start = t * (1.5 + i * 0.4) * (i % 2 ? -1 : 1);
+            ctx.beginPath(); ctx.ellipse(cx, cy, rr, rr * 0.62, 0, start, start + Math.PI * 1.3); ctx.stroke();
+        }
+        const hole = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 0.6);
+        hole.addColorStop(0, '#000'); hole.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = hole; ctx.beginPath(); ctx.ellipse(cx, cy, r * 0.6, r * 0.37, 0, 0, Math.PI * 2); ctx.fill();
+        if (this.has('lightning', t) && Math.random() < 0.2) this.lightning(cx, cy, r, evil ? '#fecaca' : c.crack);
+    }
+    lightning(cx, cy, r, color) {
+        const ctx = this.ctx;
+        ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.shadowColor = color; ctx.shadowBlur = 12;
+        ctx.beginPath(); let x = cx, y = cy; ctx.moveTo(x, y);
+        const a = Math.random() * Math.PI * 2;
+        for (let s = 0; s < 8; s++) { x += Math.cos(a) * r * 0.4 + (Math.random() - 0.5) * 40; y += Math.sin(a) * r * 0.3 + (Math.random() - 0.5) * 40; ctx.lineTo(x, y); }
+        ctx.stroke(); ctx.shadowBlur = 0;
+    }
+    drawCrystal(cx, cy, r, t) {   // 💎 een gigantisch ijskristal dat zweeft en draait
+        const ctx = this.ctx, wob = Math.sin(t * 1.2) * 6, sx = r * 0.75 * (0.85 + Math.abs(Math.sin(t * 0.6)) * 0.15);
+        const g = ctx.createLinearGradient(cx - sx, cy - r, cx + sx, cy + r);
+        g.addColorStop(0, 'rgba(224,242,254,0.9)'); g.addColorStop(0.5, 'rgba(56,189,248,0.75)'); g.addColorStop(1, 'rgba(14,116,144,0.9)');
+        ctx.save(); ctx.shadowColor = '#7dd3fc'; ctx.shadowBlur = 40; ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(cx, cy - r * 1.3 + wob); ctx.lineTo(cx + sx, cy + wob); ctx.lineTo(cx, cy + r * 1.3 + wob); ctx.lineTo(cx - sx, cy + wob); ctx.closePath(); ctx.fill();
+        ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(cx, cy - r * 1.3 + wob); ctx.lineTo(cx, cy + r * 1.3 + wob); ctx.moveTo(cx - sx, cy + wob); ctx.lineTo(cx + sx, cy + wob); ctx.stroke();
+        if (this.has('iceCracks', t)) {   // het ijs barst (steeds meer)
+            const s = this.ep.steps.find(x => x.fx && x.fx.includes('iceCracks')), k = Math.min(1, (t - s.a) / 50);
+            ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath();
+            for (let i = 0; i < 6 * k + 1; i++) { const a = i * 1.7; ctx.moveTo(cx, cy + wob); ctx.lineTo(cx + Math.cos(a) * sx * 0.9, cy + wob + Math.sin(a) * r * 1.1); }
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+    drawUfo(cx, cy, r, t) {   // 🛸 het moederschip, met trekstralen
+        const ctx = this.ctx, y = cy + Math.sin(t * 0.8) * 6;
+        if (this.has('tractor', t) || this.has('crash', t)) {
+            [-0.5, 0, 0.5].forEach((k, i) => {
+                const x = cx + k * r * 1.4, g = ctx.createLinearGradient(x, y, x, innerHeight);
+                g.addColorStop(0, 'rgba(74,222,128,0.45)'); g.addColorStop(1, 'rgba(74,222,128,0)');
+                ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - r * 0.12, y + r * 0.2); ctx.lineTo(x + r * 0.12, y + r * 0.2);
+                ctx.lineTo(x + r * (0.5 + Math.sin(t * 2 + i) * 0.08), innerHeight); ctx.lineTo(x - r * (0.5 + Math.sin(t * 2 + i) * 0.08), innerHeight); ctx.closePath(); ctx.fill();
+            });
+        }
+        const crash = this.stepsAt(t).find(s => s.fx && s.fx.includes('crash'));
+        ctx.save();
+        if (crash) { const p = this.progress(crash, t); ctx.translate(cx + p * r * 2, y + p * p * innerHeight * 0.8); ctx.rotate(p * 0.8); ctx.translate(-cx, -y); }
+        ctx.shadowColor = '#4ade80'; ctx.shadowBlur = 30;
+        ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.ellipse(cx, y, r * 1.6, r * 0.38, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(134,239,172,0.55)'; ctx.beginPath(); ctx.ellipse(cx, y - r * 0.25, r * 0.6, r * 0.45, 0, Math.PI, 0); ctx.fill();
+        ctx.shadowBlur = 0;
+        for (let i = 0; i < 10; i++) {   // knipperende lampjes rondom
+            const a = i / 10 * Math.PI * 2 + t;
+            ctx.fillStyle = Math.sin(t * 6 + i) > 0 ? '#facc15' : '#4ade80';
+            ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r * 1.35, y + Math.sin(a) * r * 0.2, r * 0.05, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+    }
+    updateStars(ctx, w, h, cx, cy, r, dt) {   // ✨ sterren worden het portaal in gezogen
+        if (this.stars.length < 70) this.stars.push({ a: Math.random() * Math.PI * 2, d: Math.max(w, h) * (0.5 + Math.random() * 0.4) });
+        ctx.fillStyle = '#f5f3ff';
+        this.stars = this.stars.filter(s => {
+            s.d -= (120 + 2400 / Math.max(30, s.d)) * dt * 3; s.a += dt * (1.5 + 200 / Math.max(30, s.d));
+            if (s.d < r * 0.3) return false;
+            ctx.globalAlpha = Math.min(1, s.d / (r * 1.5)); ctx.fillRect(cx + Math.cos(s.a) * s.d, cy + Math.sin(s.a) * s.d * 0.62, 2.5, 2.5); ctx.globalAlpha = 1;
+            return true;
+        });
+    }
+    drawVillain(cx, cy, r, t) {   // 😈 Evil Bob
+        const ctx = this.ctx, ep = this.ep;
+        const appear = Math.min(1, (t - ep.evilFrom) / 7) * (t > ep.evilTo - 4 ? Math.max(0, (ep.evilTo - t) / 4) : 1);
+        const esc = this.stepsAt(t).find(s => s.fx && s.fx.includes('villainEscape'));
+        const s = r * (ep.bigVillain ? 1.5 : 0.9);
+        let x = cx + (this.has('beam', t) ? (Math.random() - 0.5) * 10 : 0), y = cy + Math.sin(t * 1.5) * 4 + (ep.prop === 'ufo' ? r * 0.9 : 0);
+        if (esc) y -= this.progress(esc, t) * innerHeight * 0.6;
+        ctx.save(); ctx.globalAlpha = Math.max(0, appear);
+        if (this.has('frozen', t)) ctx.globalAlpha *= 0.75;
+        ctx.fillStyle = '#18181b'; ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3;
+        ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - s * 0.6, y - s * 0.45, s * 1.2, s * 0.9, s * 0.15); else ctx.rect(x - s * 0.6, y - s * 0.45, s * 1.2, s * 0.9); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x, y - s * 0.45); ctx.lineTo(x, y - s * 0.7); ctx.stroke();
+        ctx.fillStyle = '#ef4444'; ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 25;
+        ctx.beginPath(); ctx.arc(x, y - s * 0.72, s * 0.06, 0, Math.PI * 2); ctx.fill();
+        [-1, 1].forEach(k => { ctx.beginPath(); ctx.moveTo(x + k * s * 0.38, y - s * 0.2); ctx.lineTo(x + k * s * 0.12, y - s * 0.08); ctx.lineTo(x + k * s * 0.38, y + 0.02 * s); ctx.closePath(); ctx.fill(); });
+        ctx.shadowBlur = 0; ctx.strokeStyle = '#fca5a5'; ctx.lineWidth = 3; ctx.beginPath();
+        for (let i = 0; i <= 6; i++) ctx.lineTo(x - s * 0.3 + i * s * 0.1, y + s * 0.22 + (i % 2 ? s * 0.06 : 0));
+        ctx.stroke();
+        if (ep.bigVillain) { ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.moveTo(x - s * 0.4, y - s * 0.45); for (let i = 0; i <= 4; i++) ctx.lineTo(x - s * 0.4 + i * s * 0.2, y - s * (i % 2 ? 0.55 : 0.75)); ctx.lineTo(x + s * 0.4, y - s * 0.45); ctx.fill(); }   // 👑 een kroon in zijn eindvorm
+        if (this.has('frozen', t)) { ctx.fillStyle = 'rgba(186,230,253,0.35)'; ctx.fillRect(x - s * 0.7, y - s * 0.55, s * 1.4, s * 1.1); }
+        if (this.has('lasers', t) && Math.random() < 0.05) {
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 4; ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 20;
+            const tx = Math.random() * innerWidth, ty = innerHeight * (0.6 + Math.random() * 0.4);
+            [-1, 1].forEach(k => { ctx.beginPath(); ctx.moveTo(x + k * s * 0.25, y - s * 0.1); ctx.lineTo(tx, ty); ctx.stroke(); });
+        }
+        ctx.restore();
+    }
+    drawHero(x, y, s, t) {   // 🤖 Bob
+        const ctx = this.ctx;
+        ctx.save(); ctx.shadowColor = '#22d3ee'; ctx.shadowBlur = 30;
+        ctx.fillStyle = '#e2e8f0'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - s, y - s * 0.8, s * 2, s * 1.6, s * 0.3); else ctx.rect(x - s, y - s * 0.8, s * 2, s * 1.6); ctx.fill();
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(x - s * 0.75, y - s * 0.45, s * 1.5, s * 0.6);
+        ctx.fillStyle = '#22d3ee'; [-1, 1].forEach(k => { ctx.beginPath(); ctx.arc(x + k * s * 0.35, y - s * 0.15, s * 0.14, 0, Math.PI * 2); ctx.fill(); });
+        ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y + s * 0.25, s * 0.3, 0.2, Math.PI - 0.2); ctx.stroke();
+        ctx.strokeStyle = '#94a3b8'; ctx.beginPath(); ctx.moveTo(x, y - s * 0.8); ctx.lineTo(x, y - s * 1.15); ctx.stroke();
+        ctx.fillStyle = '#4ade80'; ctx.beginPath(); ctx.arc(x, y - s * 1.2, s * 0.12 * (1 + Math.sin(t * 8) * 0.2), 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+    }
+    drawBeam(x1, y1, x2, y2, t, rainbow) {
+        const ctx = this.ctx, wobble = Math.sin(t * 50) * 6;
+        ctx.save(); ctx.lineCap = 'round';
+        const outer = rainbow ? `hsla(${(t * 400) % 360},90%,60%,0.5)` : 'rgba(34,211,238,0.35)';
+        [[rainbow ? 70 : 46, outer], [26, 'rgba(165,243,252,0.8)'], [10, '#ffffff']].forEach(([lw, col]) => {
+            ctx.strokeStyle = col; ctx.lineWidth = lw + wobble; ctx.shadowColor = rainbow ? '#facc15' : '#22d3ee'; ctx.shadowBlur = 40;
+            ctx.beginPath(); ctx.moveTo(x1, y1 - 20); ctx.lineTo(x2, y2); ctx.stroke();
+        });
+        ctx.restore();
+    }
+    spawn(cx, cy, r, h) {
+        const set = this.ep.spawn[this.side] || ['⭐'], up = this.ep.spawnUp;
+        this.particles.push({ emoji: set[Math.floor(Math.random() * set.length)], x: cx + (Math.random() - 0.5) * r * (up ? 3 : 1), y: up ? h + 30 : cy,
+            vx: (Math.random() - 0.5) * (up ? 60 : 320), vy: up ? -260 - Math.random() * 120 : 40 + Math.random() * 80, up, size: up ? 34 : 18, spin: (Math.random() - 0.5) * 6, rot: 0, life: 4 });
+    }
+    updateParticles(ctx, h, dt) {
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        this.particles = this.particles.filter(p => {
+            if (!p.up) p.vy += 260 * dt;
+            p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.spin * dt; p.size += (p.up ? -6 : 34) * dt; p.life -= dt;
+            if (p.life <= 0 || p.y > h + 80 || p.y < -80 || p.size < 4) return false;
+            ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = Math.min(1, p.life);
+            ctx.font = `${Math.round(p.size)}px sans-serif`; ctx.fillText(p.emoji, 0, 0); ctx.restore();
+            return true;
+        });
+    }
+    spawnMeteor(w, h) { const left = Math.random() < 0.5; this.meteors.push({ x: left ? -50 : w + 50, y: Math.random() * h * 0.4, vx: (left ? 1 : -1) * (500 + Math.random() * 400), vy: 200 + Math.random() * 200, life: 3 }); }
+    updateMeteors(ctx, dt) {
+        this.meteors = this.meteors.filter(m => {
+            m.x += m.vx * dt; m.y += m.vy * dt; m.life -= dt;
+            const g = ctx.createLinearGradient(m.x, m.y, m.x - m.vx * 0.18, m.y - m.vy * 0.18);
+            g.addColorStop(0, '#fff7ed'); g.addColorStop(0.3, '#fb923c'); g.addColorStop(1, 'rgba(251,146,60,0)');
+            ctx.strokeStyle = g; ctx.lineWidth = 6; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(m.x - m.vx * 0.18, m.y - m.vy * 0.18); ctx.stroke();
+            return m.life > 0;
+        });
+    }
+    updateSnow(ctx, w, h, dt, heavy) {   // ❄️ sneeuw (bij een sneeuwstorm schuin en veel)
+        const max = heavy ? 260 : 110;
+        while (this.flakes.length < max) this.flakes.push({ x: Math.random() * w * 1.3 - w * 0.15, y: Math.random() * -h, s: 1 + Math.random() * 3, v: 40 + Math.random() * 80 });
+        ctx.fillStyle = '#f0f9ff';
+        this.flakes = this.flakes.filter(f => {
+            f.y += f.v * dt * (heavy ? 2.4 : 1); f.x += (heavy ? 160 : 20) * dt;
+            ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc(f.x, f.y, f.s, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+            return f.y < h + 10 && f.x < w + 40;
+        }).slice(0, max);
+    }
+    firework(w, h) {
+        const x = w * (0.15 + Math.random() * 0.7), y = h * (0.15 + Math.random() * 0.4), list = this.ep.colors.firework;
+        const kleur = list[Math.floor(Math.random() * list.length)];
+        for (let i = 0; i < 60; i++) { const a = Math.random() * Math.PI * 2, v = 80 + Math.random() * 220; this.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1.4, kleur }); }
+        this.tone(180 + Math.random() * 80, 0.3, 'triangle', 0.08, 60);
+    }
+    updateSparks(ctx, dt) {
+        this.sparks = this.sparks.filter(s => {
+            s.vy += 90 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+            ctx.globalAlpha = Math.max(0, s.life / 1.4); ctx.fillStyle = s.kleur; ctx.fillRect(s.x, s.y, 3, 3); ctx.globalAlpha = 1;
+            return s.life > 0;
+        });
+    }
+
+    // ---------- 🔊 geluid (gemaakt met de Web Audio API, geen geluidsbestanden) ----------
+    startSound() {
+        try {
+            this.audio = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = this.audio.createOscillator(), gain = this.audio.createGain();
+            osc.type = 'sawtooth'; osc.frequency.value = 40;
+            gain.gain.value = 0.0001; gain.gain.exponentialRampToValueAtTime(0.05, this.audio.currentTime + 20);
+            osc.connect(gain); gain.connect(this.audio.destination); osc.start();
+            this.rumble = { osc, gain };
+        } catch (e) { this.audio = null; }
+    }
+    tone(freq, dur, type = 'sine', vol = 0.1, toFreq = 0, delay = 0) {
+        if (!this.audio) return;
+        try {
+            const a = this.audio, t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+            o.type = type; o.frequency.setValueAtTime(freq, t);
+            if (toFreq) o.frequency.exponentialRampToValueAtTime(toFreq, t + dur);
+            g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+            o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+        } catch (e) { /* */ }
+    }
+    boom(power) {
+        if (!this.audio) return;
+        try {
+            const a = this.audio, len = a.sampleRate * 1.5, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+            const src = a.createBufferSource(), g = a.createGain(), f = a.createBiquadFilter();
+            f.type = 'lowpass'; f.frequency.value = 400; g.gain.value = 0.5 * power;
+            src.buffer = buf; src.connect(f); f.connect(g); g.connect(a.destination); src.start();
+        } catch (e) { /* */ }
+    }
+    victoryTune() { [[523, 0], [659, 0.18], [784, 0.36], [1047, 0.54], [784, 0.8], [1047, 0.98]].forEach(([f, d]) => this.tone(f, d === 0.98 ? 0.9 : 0.22, 'triangle', 0.12, 0, d)); }
+    stopRumble() {
+        if (!this.rumble) return;
+        try { const t = this.audio.currentTime; this.rumble.gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.5); this.rumble.osc.stop(t + 1.6); } catch (e) { /* */ }
+        this.rumble = null;
+    }
+    stop() {
+        this.running = false;
+        removeEventListener('pointerdown', this.tapListener, true);
+        removeEventListener('keydown', this.tapListener, true);
+        this.shake(0);
+        this.stopRumble();
+        if (this.root) this.root.remove();
+        try { if (this.audio) setTimeout(() => this.audio.close(), 2500); } catch (e) { /* */ }
+    }
+}

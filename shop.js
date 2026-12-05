@@ -26,6 +26,13 @@ const SPELER_SKINS = {
     verhaal:   { naam: 'Story Hero', verhaal: true, metaal: '#e2e8f0', donker: '#14532d', accent: '#4ade80', accent2: '#fde047', kleur: '#16a34a', fel: '#86efac' },
     admin:     { naam: 'ADMIN', adminWereld: true, metaal: '#1c1917', donker: '#0c0a09', accent: '#f43f5e', accent2: '#fde047', kleur: '#9f1239', fel: '#fb7185' },
     geheim:    { naam: 'Secret Egg', geheim: true, metaal: '#fef3c7', donker: '#7c2d12', accent: '#f472b6', accent2: '#a78bfa', kleur: '#facc15', fel: '#fde68a' },
+    // 🎬 LIVE SHOW-skins (alleen van het live event aan het einde van elk seizoen)
+    frostcore: { naam: 'Frost Core', rift: true, metaal: '#e0f2fe', donker: '#0c4a6e', accent: '#7dd3fc', accent2: '#ffffff', kleur: '#0ea5e9', fel: '#bae6fd' },
+    mothership:{ naam: 'Mothership', rift: true, metaal: '#334155', donker: '#052e16', accent: '#4ade80', accent2: '#facc15', kleur: '#15803d', fel: '#86efac' },
+    legend:    { naam: 'Saga Legend', rift: true, metaal: '#fef3c7', donker: '#451a03', accent: '#facc15', accent2: '#f472b6', kleur: '#ca8a04', fel: '#fde68a' },
+    // 🎟️ CHAPTER 1 • SEASON 1: de 2 unieke skins van deze battle pass (horen bij het verhaal!)
+    riftHunter:{ naam: 'Rift Hunter', seizoenPas: '2026-12', metaal: '#1e293b', donker: '#020617', accent: '#22d3ee', accent2: '#c084fc', kleur: '#0e7490', fel: '#67e8f9' },
+    evilbob:   { naam: 'Evil Bob', seizoenPas: '2026-12', metaal: '#18181b', donker: '#000000', accent: '#ef4444', accent2: '#fca5a5', kleur: '#7f1d1d', fel: '#f87171' },
     rift:      { naam: 'Rift Walker', rift: true, metaal: '#1e1b4b', donker: '#0f0a2e', accent: '#a855f7', accent2: '#22d3ee', kleur: '#6d28d9', fel: '#e9d5ff' },   // 🌀 alleen van het live event THE RIFT
     kingdom:   { naam: 'Kingdom Knight', colab: true, metaal: '#d1d5db', donker: '#1e3a8a', accent: '#facc15', accent2: '#22c55e', kleur: '#1d4ed8', fel: '#fde047' }
 };
@@ -90,6 +97,10 @@ function maakPasBeloningen(seizoen) {
         { bob: bobs[2] }, { bolts: 500 }, emotes[1] !== undefined ? { emote: emotes[1] } : { bolts: 500 }, { bolts: 600 },
         { speler: exclusief, bob: 'diamantbob' }
     ];
+    // 🎟️ heeft dit seizoen eigen unieke skins? Die komen op level 10 en level 20 (de grote beloningen)
+    const eigen = Object.keys(SPELER_SKINS).filter(id => SPELER_SKINS[id].seizoenPas === seizoen);
+    if (eigen[0]) L[9] = { speler: eigen[0] };
+    if (eigen[1]) L[19] = { speler: eigen[1], bob: 'diamantbob' };
     return L;
 }
 let pasLijstVoor = '', pasLijstCache = [];
@@ -122,7 +133,13 @@ function pasSeizoenCheck() {
     setTimeout(() => { if (typeof toonBanner === 'function') toonBanner(`🎟️ NEW PASS: ${pasSeizoenNaam(nu)}!`, 'NEW REWARDS • YOUR PASS LEVEL STARTS AT 0'); }, 2500);
 }
 pasSeizoenCheck();
-setInterval(pasSeizoenCheck, 60000);   // (ook als je om middernacht op de 1e nog aan het spelen bent)
+setInterval(pasSeizoenCheck, 60000);
+// 🎟️ al voorbij level 10/20 voordat de seizoensskins bestonden? Dan krijg je ze alsnog
+setTimeout(() => {
+    if (!opslag.pas.gekocht) return;
+    pasLijst().slice(0, opslag.pas.geclaimd).forEach(b => { if (b.speler && SPELER_SKINS[b.speler] && SPELER_SKINS[b.speler].seizoenPas && !opslag.spelerSkins.includes(b.speler)) opslag.spelerSkins.push(b.speler); });
+    bewaar();
+}, 3000);   // (ook als je om middernacht op de 1e nog aan het spelen bent)
 
 // ⚙️ verdienen (wordt vanuit het spel aangeroepen)
 function verdien(bolts, xp, precies = false) {   // precies = true: admin-cadeaus (die tellen we niet langzamer)
@@ -248,6 +265,7 @@ function tekenShop() {
             else if (k.colab) knop = `<button class="skinKnop kies" disabled>🏰 WIN KINGDOM ARENA</button>`;
             else if (k.verhaal) knop = `<button class="skinKnop kies" disabled>📖 FINISH STORY MODE</button>`;
             else if (k.cadeau) knop = `<button class="skinKnop kies" disabled>🎁 GIFT CARD ONLY</button>`;
+            else if (k.seizoenPas) knop = `<button class="skinKnop kies" disabled>🎟️ SEASON PASS</button>`;
             else if (k.rift) knop = `<button class="skinKnop kies" disabled>🌀 LIVE EVENT ONLY</button>`;
             else if (k.feest) { const f = feestInfo(k.feest); knop = feestBezig(k.feest) ? `<button class="skinKnop koop" data-feest="${shopTab === 'robot' ? 'speler' : 'bob'}:${id}">${f[2]} FREE! CLAIM</button>` : `<button class="skinKnop kies" disabled>${f[2]} ONLY AT ${f[1].toUpperCase()}</button>`; }
             else if (k.seizoen) knop = `<button class="skinKnop kies" disabled>📅 SEASON TIER 10</button>`;
@@ -274,6 +292,7 @@ function tekenShop() {
         const binnenLevel = level >= lijst.length ? 1 : (opslag.pas.xp % PAS_XP) / PAS_XP;
         const nu = new Date(), dagen = Math.ceil((new Date(nu.getFullYear(), nu.getMonth() + 1, 1) - nu) / 86400000);
         inhoud = `<div class="tabInhoud" style="display:flex;flex-direction:column;align-items:center;gap:12px">
+            ${typeof liveSeasonHtml === 'function' ? liveSeasonHtml(opslag.pas.seizoen) : ''}
             <div style="font-family:Orbitron;letter-spacing:3px;color:#fde047">🎟️ ${pasSeizoenNaam(opslag.pas.seizoen)} PASS • 🔄 NEW PASS IN ${dagen} DAY${dagen === 1 ? '' : 'S'}</div>
             <div style="font-family:Orbitron;letter-spacing:3px;color:#e9d5ff">LEVEL ${level}/${lijst.length} • ${opslag.pas.xp} XP</div>
             <div class="pasBalk"><div style="width:${binnenLevel * 100}%"></div></div>
@@ -307,7 +326,7 @@ function koop(id) {
     const lijst = shopTab === 'robot' ? SPELER_SKINS : BOB_SKINS;
     const bezit = shopTab === 'robot' ? opslag.spelerSkins : opslag.bobSkins;
     const k = lijst[id];
-    if (!k || !k.prijs || k.pas || k.colab || k.adminWereld || k.verhaal || k.feest || k.seizoen || k.geheim || k.cadeau || k.rift || bezit.includes(id) || opslag.bolts < k.prijs) return;
+    if (!k || !k.prijs || k.pas || k.colab || k.adminWereld || k.verhaal || k.feest || k.seizoen || k.geheim || k.cadeau || k.rift || k.seizoenPas || bezit.includes(id) || opslag.bolts < k.prijs) return;
     opslag.bolts -= k.prijs;
     bezit.push(id);
     bewaar();
