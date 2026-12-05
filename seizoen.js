@@ -167,7 +167,7 @@ function tekenSeizoen() {
         const balk = (p, kleur) => `<div style="height:16px;border-radius:9px;background:#0f172a;border:1px solid #334155;overflow:hidden"><div style="height:100%;width:${Math.round(p * 100)}%;background:${kleur}"></div></div>`;
         vak.innerHTML = `<h2>${s.icoon} ${s.naam}</h2>
             ${typeof liveSeasonHtml === 'function' ? liveSeasonHtml() : ''}
-            <div class="tabInhoud" style="max-width:720px;margin:0 auto;text-align:left">
+            <div class="seizoenInhoud" style="max-width:720px;width:100%;margin:0 auto;text-align:left">
               <div class="seizoenBlok"><div class="seizoenKop">${s.icoon} ${s.naam} PROGRESSION • TIER ${v.tier}/${s.tiers.length} • ${s.munt} ${v.scherven} ${s.muntNaam}</div>
                 ${balk(binnen, 'linear-gradient(90deg,#4c1d95,#c084fc,#22d3ee)')}
                 <div class="seizoenTiers">${s.tiers.map((b, i) => `<div class="seizoenTier ${i < v.tier ? 'gehaald' : ''}"><b>${i + 1}</b><span>${seizoenBeloningTekst(b)}</span></div>`).join('')}</div>
@@ -192,7 +192,9 @@ function openSeizoen() { toonTab('seizoen'); tekenSeizoen(); }
 (() => { const s = SEIZOEN_SPEL[seizoenNuId()], k = document.querySelector('[data-lobbynav="seizoen"]'); if (k && s) k.innerHTML = `<span>${s.icoon}</span>${s.naam}`; })();
 const seizoenStijl = document.createElement('style');
 seizoenStijl.textContent = `
-    .seizoenBlok { background: rgba(15, 23, 42, 0.75); border: 1px solid #4c1d95; border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+    #tab-seizoen { max-height: calc(100vh - 76px); overflow-y: auto; width: 100%; box-sizing: border-box; padding: 0 12px 16px; }   /* de HELE tab scrolt (een scroll-vakje erin werd op kleine schermen 0 pixels hoog) */
+    .seizoenInhoud { flex: none; }
+    .seizoenBlok { flex: none; background: rgba(15, 23, 42, 0.75); border: 1px solid #4c1d95; border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
     .seizoenKop { font-family: 'Orbitron'; letter-spacing: 2px; color: #e9d5ff; margin-bottom: 6px; font-size: 13px; }
     .seizoenTiers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 8px 0 4px; }
     .seizoenTier { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 4px; font-size: 11px; text-align: center; color: #cbd5e1; display: flex; flex-direction: column; gap: 2px; }

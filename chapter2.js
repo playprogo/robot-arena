@@ -355,3 +355,5 @@ Object.assign(SEIZOEN_SPEL, {
         setTimeout(() => location.reload(), 700);
     }));
 })();
+// (en nog een keer de naam van de knop, nu echt ALLE seizoenen geladen zijn)
+(() => { const s = SEIZOEN_SPEL[seizoenNuId()], k = document.querySelector('[data-lobbynav="seizoen"]'); if (k && s) k.innerHTML = `<span>${s.icoon}</span>${s.naam}`; })();
