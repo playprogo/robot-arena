@@ -85,10 +85,10 @@ function cloudSamen(cloud) {
     if (b && beste) b.textContent = `🏆 HIGH SCORE: ${beste}`;
 }
 
-async function cloudVraag(actie, data) {
+async function cloudVraag(actie, data, code = cloudCode) {
     const antwoord = await fetch(CLOUD_URL, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: actie === 'save',
-        body: JSON.stringify({ action: actie, code: cloudCode, game: 'ra', data })
+        body: JSON.stringify({ action: actie, code, game: 'ra', data })
     });
     const json = await antwoord.json().catch(() => ({}));
     return { status: antwoord.status, json };
@@ -139,9 +139,64 @@ document.getElementById('cloudLaad').addEventListener('click', e => {
     const code = String(document.getElementById('cloudInvoer').value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (!/^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{12}$/.test(code)) { cloudMelding('❌ A code has 12 letters/numbers'); return; }
     zetCloudCode(code);
-    cloudLaden();
+    cloudLaden().then(() => haalKdProfiel(code));   // 👥 en je naam + icoontje uit Kingdom Defense
 });
 ['click', 'mousedown', 'keydown', 'touchstart'].forEach(t => document.getElementById('cloudInvoer').addEventListener(t, e => e.stopPropagation()));
+
+// ---------------------------------------------------------------------
+// 👥 DEZELFDE NAAM ALS IN KINGDOM DEFENSE
+// Typ je je Kingdom Defense-code? Dan vraagt de portier ALLEEN je bijnaam (3 getallen) en je icoon-nummer op.
+// De icoontjes van KD en Robot Arena zijn verschillend: we kiezen hetzelfde, of de beste lijker.
+// ---------------------------------------------------------------------
+const KD_NAAR_RA_ICOON = ['👑', '💚', '🤖', '🐉', '🦄', '🐱', '🐶', '🦊', '🐼', '🐸', '🦁', '🐧',      // 🏰→👑 🟢→💚
+    '👑', '🎯', '🛡️', '🎯', '💥', '❄️', '🔥', '⚡', '🌈', '🌟', '🚀', '🌟', '🎮', '🌟', '🕷️', '👻', '🎃', '🛸'];   // ⚔️→🎯 🏹→🎯 💣→💥 🍕→🌟 🧙→🌟 🥷→🕷️ 🌌→🛸
+async function haalKdProfiel(code) {
+    if (typeof vr === 'undefined') return;
+    try {
+        const r = await cloudVraag('profile', undefined, code);
+        if (r.status !== 200 || !r.json.profile) return;
+        const { nick, icon } = r.json.profile;
+        const ra = RA_ICONEN.indexOf(KD_NAAR_RA_ICOON[icon]);
+        if (!geldigeBijnaam(nick) || ra < 0) return;
+        vr.profiel = { n: nick, i: ra + ICOON_START };
+        bewaarVrienden();
+        if (typeof tekenVrienden === 'function') tekenVrienden();
+        if (typeof ping === 'function' && typeof vriendenKlaar !== 'undefined' && vriendenKlaar) ping(); else if (typeof startVrienden === 'function') startVrienden();
+        cloudMelding(`✅ Loaded! You are ${KD_NAAR_RA_ICOON[icon]} ${bijnaam(nick)}, just like in Kingdom Defense`);
+    } catch (e) { /* geen KD-profiel: dan houd je je eigen Robot Arena-naam */ }
+}
+
+// ---------------------------------------------------------------------
+// 🔀 CLOUD MERGE: twee codes samenvoegen.
+// Je spullen van de ANDERE code komen erbij in je HUIDIGE code (skins: alles wat je ooit had, pass en records: de hoogste).
+// Daarna gebruik je gewoon je huidige code; de andere code verandert niet.
+// ---------------------------------------------------------------------
+(() => {
+    const rij = document.getElementById('cloudInvoer').parentElement;
+    const nieuw = document.createElement('div'); nieuw.className = 'instRij';
+    nieuw.innerHTML = '<b>🔀 MERGE</b><input id="cloudMergeInvoer" maxlength="14" placeholder="OTHER CODE"><button class="menuKnop" id="cloudMerge">🔀 MERGE INTO MY CODE</button>';
+    rij.after(nieuw);
+    const inv = document.getElementById('cloudMergeInvoer');
+    ['click', 'mousedown', 'keydown', 'touchstart'].forEach(t => inv.addEventListener(t, e => e.stopPropagation()));
+    document.getElementById('cloudMerge').addEventListener('click', async e => {
+        e.stopPropagation();
+        const ander = String(inv.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (!cloudCode) { cloudMelding('☁️ Turn on Cloud Save first (or load your main code)'); return; }
+        if (!/^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{12}$/.test(ander)) { cloudMelding('❌ A code has 12 letters/numbers'); return; }
+        if (ander === cloudCode) { cloudMelding('😄 That is already your code!'); return; }
+        cloudMelding('🔀 Merging...');
+        try {
+            const r = await cloudVraag('load', undefined, ander);
+            if (r.status === 404) { cloudMelding('❓ No Robot Arena save found for that code'); return; }
+            if (r.status !== 200) { cloudMelding(`❌ ${r.json.error || 'Could not load that code'}`); return; }
+            cloudSamen(r.json.data);   // de andere save erbij (dezelfde slimme samenvoeg-regels als altijd)
+            await cloudOpslaan();      // en opslaan in JOUW code
+            inv.value = '';
+            cloudMelding(`✅ Merged! Everything from ${mooiCode(ander)} is now in ${mooiCode(cloudCode)}`);
+            if (typeof tekenLobbyBalk === 'function') tekenLobbyBalk();
+        } catch (er) { cloudMelding('❌ No connection'); }
+    });
+})();
 
 tekenCloud();
 if (cloudCode) setTimeout(cloudLaden, 2500);                 // bij het opstarten: je nieuwste spullen ophalen
