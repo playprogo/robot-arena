@@ -101,6 +101,10 @@ const CADEAU_HASHES = {
 "c8c7cd8ec9db45aafe7aee2189167381556f4d974236178d7116fd23d5d99e08": [
 "vorm",
 "dino"
+],
+"42314dcc662c48707b9c6d7b3f78fe0a01f5261d523feb7cfef02de37658a8c6": [
+"mythic",
+1
 ]
 };
 
@@ -127,6 +131,7 @@ async function probeerCadeau(tekst) {
     if (soort === 'bolts') { opslag.bolts += waarde; tekstBeloning = `+${waarde} ⚙️ BOLTS`; }
     if (soort === 'kleur') { if (!opslag.spelerSkins.includes(waarde)) opslag.spelerSkins.push(waarde); tekstBeloning = `${SPELER_SKINS[waarde] ? SPELER_SKINS[waarde].naam : waarde} color skin`; }
     if (soort === 'vorm') { opslag.vormSkins = opslag.vormSkins || ['standaard']; if (!opslag.vormSkins.includes(waarde)) opslag.vormSkins.push(waarde); tekstBeloning = `${typeof VORM_SKINS !== 'undefined' && VORM_SKINS[waarde] ? VORM_SKINS[waarde].naam : waarde} skin`; }
+    if (soort === 'mythic' && typeof pakPiraatToken === 'function') { pakPiraatToken(); tekstBeloning = '💎 THE MYTHIC BOLT: the whole shop is yours'; }   // 💎 (in de code heet hij nog piraatToken)
     if (!opslag.spelerSkins.includes(CADEAU_SKIN)) { opslag.spelerSkins.push(CADEAU_SKIN); tekstBeloning += ' + the EXCLUSIVE "Gift Card Hero" skin'; }   // 🎁
     opslag.cadeaus.push(h);
     bewaar();
