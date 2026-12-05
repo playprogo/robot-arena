@@ -47,7 +47,7 @@ async function probeerCode(tekst) {
 // ⚙️ instellingen
 const PIRAAT_KANS = 1 / 10000;     // 🏴‍☠️ de kans per kapotte robot (1 op 10.000)
 const PIRAAT_TIJD = 30;            // 🏴‍☠️ zoveel seconden blijft de munt liggen voordat hij verdwijnt
-const DAGSHOP_PLEKKEN = 6;         // zoveel dingen liggen er elke dag in de shop
+const DAGSHOP_PLEKKEN = 8;         // zoveel dingen liggen er elke dag in de shop (de HELE shop is nu dagelijks)
 
 // 🤖 de vorm-skins: naam, prijs in bolts, beschrijving
 const VORM_SKINS = {
@@ -276,6 +276,8 @@ function shopPool() {
     Object.entries(SPELER_SKINS).forEach(([id, s]) => { if (s.prijs) pool.push({ soort: 'kleur', id, naam: s.naam, prijs: s.prijs, munt: 'bolt' }); });
     Object.entries(BOB_SKINS).forEach(([id, s]) => { if (s.prijs) pool.push({ soort: 'bob', id, naam: s.naam, prijs: s.prijs, munt: 'bolt' }); });
     Object.entries(KILL_FX).forEach(([id, s]) => { if (s.prijs) pool.push({ soort: 'kill', id, naam: s.naam, prijs: s.prijs, munt: 'bolt' }); });
+    Object.entries(LASER_KLEUREN).forEach(([id, s]) => { if (s.prijs) pool.push({ soort: 'laser', id, naam: s.naam, prijs: s.prijs, munt: 'bolt' }); });
+    if (typeof WAPEN_SKINS !== 'undefined') Object.entries(WAPEN_SKINS).forEach(([id, s]) => { if (s.prijs) pool.push({ soort: 'wapen', id, naam: s.naam, prijs: s.prijs, munt: 'bolt' }); });
     return pool;
 }
 /** "willekeurig", maar voor iedereen op dezelfde dag hetzelfde (een "seed" = een startgetal) */
@@ -283,14 +285,17 @@ function dagRandom(seed) { let x = seed * 9301 + 49297; return () => { x = (x * 
 function dagShop() {
     const dag = vandaagNr(), r = dagRandom(dag * 7 + 3), pool = shopPool();
     const vormen = pool.filter(p => p.soort === 'vorm').sort(() => r() - 0.5).slice(0, 2);   // altijd 2 echte skins
-    const rest = pool.filter(p => p.soort !== 'vorm').sort(() => r() - 0.5).slice(0, DAGSHOP_PLEKKEN - 2);
-    return [...vormen, ...rest];
+    const wapens = pool.filter(p => p.soort === 'wapen').sort(() => r() - 0.5).slice(0, 1);  // altijd 1 wapenskin
+    const rest = pool.filter(p => p.soort !== 'vorm' && p.soort !== 'wapen').sort(() => r() - 0.5).slice(0, DAGSHOP_PLEKKEN - 3);
+    return [...vormen, ...wapens, ...rest];
 }
 function heeftItem(it) {
     if (it.soort === 'vorm') return opslag.vormSkins.includes(it.id);
     if (it.soort === 'kleur') return opslag.spelerSkins.includes(it.id);
     if (it.soort === 'bob') return opslag.bobSkins.includes(it.id);
     if (it.soort === 'kill') return opslag.fx.kills.includes(it.id);
+    if (it.soort === 'laser') return opslag.fx.lasers.includes(it.id);
+    if (it.soort === 'wapen') return (opslag.wapenSkins || []).includes(it.id);
     return false;
 }
 function koopItem(soort, id) {
@@ -302,13 +307,15 @@ function koopItem(soort, id) {
     if (soort === 'kleur') opslag.spelerSkins.push(id);
     if (soort === 'bob') opslag.bobSkins.push(id);
     if (soort === 'kill') opslag.fx.kills.push(id);
+    if (soort === 'laser') opslag.fx.lasers.push(id);
+    if (soort === 'wapen') opslag.wapenSkins.push(id);
     bewaar(); geluid('powerup');
-    toonPopup(`✅ ${it.naam.toUpperCase()} IS YOURS!`, '#4ade80');
+    toonPopup(`✅ ${it.naam.toUpperCase()} IS YOURS! Equip it in the 🎒 LOCKER`, '#4ade80');
     tekenShop();
     if (typeof tekenLobbyBalk === 'function') tekenLobbyBalk();
 }
 function tijdTotMorgen() { const nu = new Date(), morgen = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() + 1); const s = Math.floor((morgen - nu) / 1000); return `${Math.floor(s / 3600)}h ${Math.floor(s % 3600 / 60)}m`; }
-const SOORT_LABEL = { vorm: '🤖 SKIN', kleur: '🎨 COLOR', bob: '💚 BOB', kill: '💥 KILL FX' };
+const SOORT_LABEL = { vorm: '🤖 SKIN', kleur: '🎨 COLOR', bob: '💚 BOB', kill: '💥 KILL FX', laser: '🔫 LASER', wapen: '🔫 WEAPON SKIN' };
 const VORM_ICOON = { tank: '🛡️', ninja: '🥷', piraat: '🏴‍☠️', ridder: '⚔️', alien: '👽', dino: '🦖', standaard: '🤖' };
 /** de HTML van het tabblad DAILY SHOP */
 function dagShopHtml() {
@@ -319,10 +326,25 @@ function dagShopHtml() {
         if (it.soort === 'vorm') plaatje = `<div class="dagIcoon">${VORM_ICOON[it.id]}</div>`;
         else if (it.soort === 'kleur') { const k = SPELER_SKINS[it.id]; plaatje = `<div class="skinVoorbeeld" style="background: linear-gradient(135deg, ${k.metaal}, ${k.donker});"><i style="top:18px;background:${k.accent};box-shadow:0 0 8px ${k.accent}"></i><i style="top:32px;background:${k.kleur}"></i></div>`; }
         else if (it.soort === 'bob') { const k = BOB_SKINS[it.id]; plaatje = `<div class="skinVoorbeeld" style="background: linear-gradient(135deg, ${k.lijf}, ${k.donker});"></div>`; }
+        else if (it.soort === 'laser') plaatje = `<div class="skinVoorbeeld" style="background:#020617;display:flex;align-items:center;justify-content:center"><i style="position:static;width:80%;height:6px;background:${LASER_KLEUREN[it.id].voorbeeld};box-shadow:0 0 10px ${LASER_KLEUREN[it.id].kleur === 'regenboog' ? '#fff' : LASER_KLEUREN[it.id].kleur}"></i></div>`;
+        else if (it.soort === 'wapen') plaatje = wapenVoorbeeld(it.id);
         else plaatje = `<div class="dagIcoon">${KILL_FX[it.id].icoon}</div>`;
         return `<div class="skinKaart dagKaart ${it.soort === 'vorm' ? 'episch' : ''}"><small>${SOORT_LABEL[it.soort]}</small>${plaatje}<b>${it.naam}</b>
             ${heb ? '<button class="skinKnop kies" disabled>✅ OWNED</button>' : `<button class="skinKnop koop" data-dagkoop="${it.soort}:${it.id}" ${geld < it.prijs ? 'disabled' : ''}>${teken} ${it.prijs}</button>`}</div>`;
-    }).join('') + `</div><div style="color:#94a3b8;font-size:13px;margin-top:8px">🏴‍☠️ Rumor says some robots drop a golden PIRATE TOKEN (1 in 10,000)... and then the WHOLE shop is free! Bolts and tokens are in-game only, never real money.</div></div>`;
+    }).join('') + feestKaarten() + `</div><div style="color:#94a3b8;font-size:13px;margin-top:8px">🏴‍☠️ Rumor says some robots drop a golden PIRATE TOKEN (1 in 10,000)... and then the WHOLE shop is free! Bolts and tokens are in-game only, never real money.</div></div>`;
+}
+/** 🎄 gratis feestdagskins (alleen tijdens het feest) staan er als extra kaarten bij */
+function feestKaarten() {
+    if (typeof feestBezig !== 'function') return '';
+    const kaarten = [];
+    Object.entries(SPELER_SKINS).forEach(([id, k]) => { if (k.feest && feestBezig(k.feest) && !opslag.spelerSkins.includes(id)) kaarten.push(['speler', id, k, `background: linear-gradient(135deg, ${k.metaal}, ${k.donker});`]); });
+    Object.entries(BOB_SKINS).forEach(([id, k]) => { if (k.feest && feestBezig(k.feest) && !opslag.bobSkins.includes(id)) kaarten.push(['bob', id, k, `background: linear-gradient(135deg, ${k.lijf}, ${k.donker});`]); });
+    return kaarten.map(([lijst, id, k, stijl]) => `<div class="skinKaart dagKaart episch"><small>${feestInfo(k.feest)[2]} ${feestInfo(k.feest)[1].toUpperCase()} • FREE</small><div class="skinVoorbeeld" style="${stijl}"></div><b>${k.naam}</b><button class="skinKnop koop" data-feest="${lijst}:${id}">🎁 CLAIM FREE</button></div>`).join('');
+}
+/** een plaatje van een wapenskin (een kanonnetje in die kleur) */
+function wapenVoorbeeld(id) {
+    const s = WAPEN_SKINS[id] || {}, kleur = s.regenboog ? 'linear-gradient(90deg,#ef4444,#f97316,#fde047,#4ade80,#22d3ee,#a855f7)' : (s.kleur || '#94a3b8');
+    return `<div class="dagIcoon" style="gap:0"><div style="width:62px;height:16px;border-radius:4px;background:${kleur};box-shadow:0 0 10px ${s.gloed || 'rgba(255,255,255,0.2)'}"></div><div style="width:14px;height:22px;border-radius:3px;background:${kleur};margin-top:14px;margin-left:-58px"></div></div>`;
 }
 /** de HTML van het tabblad SKINS (de vorm-skins die je hebt: kiezen) */
 function vormSkinsHtml() {

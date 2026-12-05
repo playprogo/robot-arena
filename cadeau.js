@@ -104,6 +104,12 @@ const CADEAU_HASHES = {
 ]
 };
 
+// 🎁 de EXCLUSIEVE GIFT CARD-skin: die krijg je bij ELKE giftcard (en kun je nergens anders krijgen, ook niet in de shop)
+const CADEAU_SKIN = 'giftcard';
+SPELER_SKINS[CADEAU_SKIN] = { naam: 'Gift Card Hero', cadeau: true, metaal: '#fef3c7', donker: '#831843', accent: '#f472b6', accent2: '#facc15', kleur: '#db2777', fel: '#fde047' };
+// heb je al eerder een giftcard ingewisseld? dan krijg je de skin er alsnog bij
+if ((opslag.cadeaus || []).length && !opslag.spelerSkins.includes(CADEAU_SKIN)) { opslag.spelerSkins.push(CADEAU_SKIN); bewaar(); }
+
 async function hashVan(tekst) {
     const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(tekst));
     return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('');
@@ -121,6 +127,7 @@ async function probeerCadeau(tekst) {
     if (soort === 'bolts') { opslag.bolts += waarde; tekstBeloning = `+${waarde} ⚙️ BOLTS`; }
     if (soort === 'kleur') { if (!opslag.spelerSkins.includes(waarde)) opslag.spelerSkins.push(waarde); tekstBeloning = `${SPELER_SKINS[waarde] ? SPELER_SKINS[waarde].naam : waarde} color skin`; }
     if (soort === 'vorm') { opslag.vormSkins = opslag.vormSkins || ['standaard']; if (!opslag.vormSkins.includes(waarde)) opslag.vormSkins.push(waarde); tekstBeloning = `${typeof VORM_SKINS !== 'undefined' && VORM_SKINS[waarde] ? VORM_SKINS[waarde].naam : waarde} skin`; }
+    if (!opslag.spelerSkins.includes(CADEAU_SKIN)) { opslag.spelerSkins.push(CADEAU_SKIN); tekstBeloning += ' + the EXCLUSIVE "Gift Card Hero" skin'; }   // 🎁
     opslag.cadeaus.push(h);
     bewaar();
     if (typeof cloudOpslaan === 'function') setTimeout(cloudOpslaan, 500);   // ☁️ meteen in je cloud save (dan kun je hem nergens nog een keer gebruiken)

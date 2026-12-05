@@ -18,7 +18,7 @@ const LOBBY_MODI = [
     // 🎲 de spelmodi uit modi.js staan er gewoon tussen (geen apart scherm meer)
     ...(typeof MODI !== 'undefined' ? MODI.map(m => ({ id: m.id, icoon: m.icoon, naam: m.naam, uitleg: m.uitleg.split('.')[0].split('!')[0], start: () => startModus(m.id) })) : [])
 ];
-const LOBBY_MENU = [['shop', '🛒', 'SHOP'], ['online', '🌐', 'ONLINE'], ['stats', '📊', 'STATS'], ['awards', '🏆', 'AWARDS'], ['arcade', '🕹️', 'ARCADE'],
+const LOBBY_MENU = [['shop', '🛒', 'SHOP'], ['locker', '🎒', 'LOCKER'], ['online', '🌐', 'ONLINE'], ['stats', '📊', 'STATS'], ['awards', '🏆', 'AWARDS'], ['arcade', '🕹️', 'ARCADE'],
     ['controls', '🎮', 'CONTROLS'], ['enemies', '🤖', 'ENEMIES'], ['attacks', '💥', 'ATTACKS'], ['settings', '⚙️', 'SETTINGS']];
 let lobbyKeuze = 'campaign';
 try { lobbyKeuze = localStorage.getItem('robotarena_lobbymodus') || 'campaign'; } catch (e) { /* */ }
@@ -49,6 +49,7 @@ if (!LOBBY_MODI.some(m => m.id === lobbyKeuze && !m.tab)) lobbyKeuze = 'campaign
         e.stopPropagation();
         const id = k.dataset.lobbynav;
         if (id === 'arcade') { document.getElementById('arcadeKnop').click(); return; }
+        if (id === 'locker') { openLocker(); tekenLobbyNav(); return; }   // 🎒
         const oud = document.querySelector(`.menuTegels [data-tab="${id}"]`);   // de oude knop (die tekent ook het scherm)
         if (oud) oud.click(); else toonTab(id);
         tekenLobbyNav();
@@ -108,7 +109,7 @@ function tekenLobbyBalk() {
     }
 }
 function tekenLobbyNav() {
-    const open = ['shop', 'online', 'stats', 'awards', 'controls', 'enemies', 'attacks', 'settings'].find(t => !document.getElementById('tab-' + t).classList.contains('verborgen'));
+    const open = ['shop', 'locker', 'online', 'stats', 'awards', 'controls', 'enemies', 'attacks', 'settings'].find(t => !document.getElementById('tab-' + t).classList.contains('verborgen'));
     document.querySelectorAll('[data-lobbynav]').forEach(k => k.classList.toggle('aan', k.dataset.lobbynav === open));
 }
 setInterval(() => { if (document.body.classList.contains('lobby')) { tekenLobbyBalk(); tekenLobbyNav(); } }, 1000);

@@ -169,6 +169,7 @@ function tekenShop() {
     let inhoud = '';
     const vroeg = typeof vroegeToegang === 'function' && vroegeToegang();   // 🔒 early access
     if (!vroeg && (shopTab === 'dagelijks' || shopTab === 'vorm')) shopTab = 'robot';
+    if (vroeg && !['dagelijks', 'up', 'pas'].includes(shopTab)) shopTab = 'dagelijks';   // 🔄 de hele shop is nu dagelijks (aantrekken doe je in de 🎒 LOCKER)
     if (shopTab === 'dagelijks' && typeof dagShopHtml === 'function') inhoud = dagShopHtml();   // 🔄 (skins3d.js)
     else if (shopTab === 'vorm' && typeof vormSkinsHtml === 'function') inhoud = vormSkinsHtml();   // 🤖
     else if (shopTab === 'bouw') {   // 🔧 robot-bouwer (gratis!)
@@ -198,6 +199,7 @@ function tekenShop() {
             else if (k.pas) knop = `<button class="skinKnop kies" disabled>🎟️ PASS LEVEL ${k.pas}</button>`;
             else if (k.colab) knop = `<button class="skinKnop kies" disabled>🏰 WIN KINGDOM ARENA</button>`;
             else if (k.verhaal) knop = `<button class="skinKnop kies" disabled>📖 FINISH STORY MODE</button>`;
+            else if (k.cadeau) knop = `<button class="skinKnop kies" disabled>🎁 GIFT CARD ONLY</button>`;
             else if (k.feest) { const f = feestInfo(k.feest); knop = feestBezig(k.feest) ? `<button class="skinKnop koop" data-feest="${shopTab === 'robot' ? 'speler' : 'bob'}:${id}">${f[2]} FREE! CLAIM</button>` : `<button class="skinKnop kies" disabled>${f[2]} ONLY AT ${f[1].toUpperCase()}</button>`; }
             else if (k.seizoen) knop = `<button class="skinKnop kies" disabled>📅 SEASON TIER 10</button>`;
             else if (k.geheim) knop = `<button class="skinKnop kies" disabled>🥚 FIND ALL 5 SECRETS (${typeof geheimenGevonden === 'function' ? geheimenGevonden().length : 0}/5)</button>`;
@@ -231,7 +233,7 @@ function tekenShop() {
     }
     vak.innerHTML = `<h2>SHOP</h2>
         <div class="shopKop"><div class="bolts">⚙️ ${opslag.bolts} BOLTS${vroeg && opslag.piraatToken ? ' <span class="tokens">• 🏴‍☠️ PIRATE TOKEN OWNER</span>' : ''}</div>
-            <div class="shopTabs">${vroeg ? tabKnop('dagelijks', '🔄 DAILY SHOP') + tabKnop('vorm', '🤖 SKINS') + tabKnop('robot', '🎨 COLORS') : tabKnop('robot', '🤖 ROBOT')}${tabKnop('bob', '💚 BOB')}${tabKnop('fx', '🎨 FX')}${tabKnop('up', '⬆️ UPGRADES')}${tabKnop('bouw', '🔧 BUILD')}${tabKnop('pas', '🎟️ PASS')}</div></div>
+            <div class="shopTabs">${vroeg ? tabKnop('dagelijks', '🔄 DAILY SHOP') + tabKnop('up', '⬆️ UPGRADES') + tabKnop('pas', '🎟️ PASS') : tabKnop('robot', '🤖 ROBOT') + tabKnop('bob', '💚 BOB') + tabKnop('fx', '🎨 FX') + tabKnop('up', '⬆️ UPGRADES') + tabKnop('bouw', '🔧 BUILD') + tabKnop('pas', '🎟️ PASS')}</div></div>
         ${inhoud}
         <div style="color:#64748b;font-size:13px;margin-bottom:8px">Earn bolts by playing: destroy robots, clear waves, win! (In-game only, no real money.)</div>
         <button class="terug" data-tab="menu">◀ BACK</button>`;
