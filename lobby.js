@@ -100,7 +100,7 @@ function lobbySpelen() {
 function tekenLobbyBalk() {
     const el = document.getElementById('lobbyGeld'); if (!el) return;
     const lvl = levelVan(opslag.xpTotaal);
-    el.innerHTML = `<span class="geld">⚙️ ${opslag.bolts}</span>${opslag.piraatToken ? '<span class="geld tokens" title="You found the Pirate Token!">🏴‍☠️ PIRATE</span>' : ''}<span class="geld lvl">⭐ ${lvl}</span>`;
+    el.innerHTML = `<span class="geld">⚙️ ${opslag.bolts}</span>${opslag.piraatToken ? '<span class="geld tokens" title="You found the Mythic Bolt!">💎 MYTHIC</span>' : ''}<span class="geld lvl">⭐ ${lvl}</span>`;
     const naam = document.getElementById('lobbyNaam');
     if (naam) {
         const r = typeof rangVan === 'function' ? rangVan(opslag.rang.rp) : null;

@@ -122,7 +122,7 @@ if (typeof vormModel === 'function') {
         Object.values(vormModellen).forEach(m => { if (m.visible) m.rotation.copy(spelerRobot.rotation); });
     };
 }
-// 🏴‍☠️ de Pirate Token geeft ook alle emotes (en wapenskins)
+// 💎 de Mythic Bolt geeft ook alle emotes (en wapenskins)
 if (typeof pakPiraatToken === 'function') {
     const oud = pakPiraatToken;
     pakPiraatToken = function () {

@@ -68,7 +68,7 @@ delete opslag.tokens; delete opslag.tokenWelkom;   // (de oude munt bestaat niet
 bewaar();
 
 // ---------------------------------------------------------------------
-// 🏴‍☠️ DE PIRATE TOKEN
+// 💎 DE MYTHIC BOLT (in de code heet hij nog piraatToken, zodat oude saves blijven werken)
 // ---------------------------------------------------------------------
 let piraatMunt = null;   // de munt die op de grond ligt: { groep, tijd }
 /** na elke kapotte robot: gooi een "dobbelsteen" van 10.000 kanten */
@@ -84,17 +84,17 @@ let piraatMunt = null;   // de munt die op de grond ligt: { groep, tijd }
 })();
 function laatPiraatMuntVallen(plek) {
     const groep = new THREE.Group();
-    const goud = new THREE.MeshStandardMaterial({ color: '#facc15', metalness: 1, roughness: 0.2, emissive: '#a16207', emissiveIntensity: 0.6 });
+    const goud = new THREE.MeshStandardMaterial({ color: '#a855f7', metalness: 0.9, roughness: 0.15, emissive: '#6b21a8', emissiveIntensity: 0.8 });
     const munt = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.08, 32), goud); munt.rotation.x = Math.PI / 2; groep.add(munt);
     const doek = document.createElement('canvas'); doek.width = 128; doek.height = 128;
-    const c = doek.getContext('2d'); c.font = '96px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('☠️', 64, 70);
+    const c = doek.getContext('2d'); c.font = '96px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('💎', 64, 70);
     [-0.05, 0.05].forEach(z => { const v = new THREE.Mesh(new THREE.CircleGeometry(0.36, 24), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(doek), transparent: true })); v.position.z = z; if (z < 0) v.rotation.y = Math.PI; groep.add(v); });
-    const straal = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.6, 14, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#fde047', transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false }));
+    const straal = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.6, 14, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#c084fc', transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false }));
     straal.position.y = 6; groep.add(straal);   // een lichtstraal tot in de lucht, zodat je hem ziet liggen
     groep.position.set(Math.max(-half + 1.5, Math.min(half - 1.5, plek.x)), 1.2, Math.max(-half + 1.5, Math.min(half - 1.5, plek.z)));
     scene.add(groep);
     piraatMunt = { groep, tijd: PIRAAT_TIJD };
-    toonBanner('🏴‍☠️ A PIRATE TOKEN DROPPED!!!', 'FOLLOW THE LIGHT BEAM AND GRAB IT!', true);
+    toonBanner('💎 A MYTHIC BOLT DROPPED!!!', 'FOLLOW THE LIGHT BEAM AND GRAB IT!', true);
     geluid('powerup');
 }
 setInterval(() => {
@@ -104,9 +104,9 @@ setInterval(() => {
     m.groep.rotation.y += 0.12;
     m.groep.children[0].position.y = Math.sin(m.tijd * 4) * 0.15;
     if (Math.hypot(camera.position.x - m.groep.position.x, camera.position.z - m.groep.position.z) < 1.3 && !dood) { scene.remove(m.groep); piraatMunt = null; pakPiraatToken(); return; }
-    if (m.tijd <= 0 || !gestart) { scene.remove(m.groep); piraatMunt = null; toonPopup('🏴‍☠️ The Pirate Token sank away... next time!', '#94a3b8'); }
+    if (m.tijd <= 0 || !gestart) { scene.remove(m.groep); piraatMunt = null; toonPopup('💎 The Mythic Bolt faded away... next time!', '#94a3b8'); }
 }, 50);
-/** 🏴‍☠️ GEVONDEN! De hele shop is van jou */
+/** 💎 GEVONDEN! De hele shop is van jou */
 function pakPiraatToken() {
     opslag.piraatToken = true;
     Object.entries(SPELER_SKINS).forEach(([id, k]) => { if (k.prijs && !opslag.spelerSkins.includes(id)) opslag.spelerSkins.push(id); });
@@ -117,7 +117,7 @@ function pakPiraatToken() {
     if (typeof WAPENS !== 'undefined' && typeof UPGRADE_MAX !== 'undefined') { opslag.upgrades = opslag.upgrades || {}; Object.keys(WAPENS).forEach(w => { opslag.upgrades[w] = UPGRADE_MAX; }); }
     if (!opslag.pas.gekocht) { opslag.pas.gekocht = true; if (typeof pasBeloningen === 'function') pasBeloningen(); }
     bewaar();
-    toonBanner('🏴‍☠️ PIRATE TOKEN!!!', 'THE WHOLE SHOP IS YOURS! (1 IN 10,000)');
+    toonBanner('💎 MYTHIC BOLT!!!', 'THE WHOLE SHOP IS YOURS! (1 IN 10,000)');
     geluid('golf');
     for (let i = 0; i < 6; i++) setTimeout(() => vonken(camera.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 4, 1, (Math.random() - 0.5) * 4)), ['#facc15', '#f472b6', '#22d3ee'][i % 3], 30, 8), i * 250);
     if (typeof tekenLobbyBalk === 'function') tekenLobbyBalk();
@@ -336,7 +336,7 @@ function dagShopHtml() {
         else plaatje = `<div class="dagIcoon">${KILL_FX[it.id].icoon}</div>`;
         return `<div class="skinKaart dagKaart ${it.soort === 'vorm' ? 'episch' : ''}"><small>${SOORT_LABEL[it.soort]}</small>${plaatje}<b>${it.naam}</b>
             ${heb ? '<button class="skinKnop kies" disabled>✅ OWNED</button>' : `<button class="skinKnop koop" data-dagkoop="${it.soort}:${it.id}" ${geld < it.prijs ? 'disabled' : ''}>${teken} ${it.prijs}</button>`}</div>`;
-    }).join('') + feestKaarten() + `</div><div style="color:#94a3b8;font-size:13px;margin-top:8px">🏴‍☠️ Rumor says some robots drop a golden PIRATE TOKEN (1 in 10,000)... and then the WHOLE shop is free! Bolts and tokens are in-game only, never real money.</div></div>`;
+    }).join('') + feestKaarten() + `</div><div style="color:#94a3b8;font-size:13px;margin-top:8px">💎 Rumor says some robots drop a MYTHIC BOLT (1 in 10,000)... and then the WHOLE shop is free! Bolts are in-game only, never real money.</div></div>`;
 }
 /** 🎄 gratis feestdagskins (alleen tijdens het feest) staan er als extra kaarten bij */
 function feestKaarten() {
