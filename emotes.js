@@ -191,5 +191,20 @@ emoteStijl.textContent = `
     #lobbyEmoteLijst.verborgen { display: none; }
     #lobbyEmoteLijst button { font-size: 24px; height: 44px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; cursor: pointer; }
     #lobbyEmoteLijst button:hover { background: #581c87; transform: scale(1.1); }
-    @media (max-width: 900px), (max-height: 560px) { #lobbyEmote { bottom: 96px; left: 16px; } }`;
+    #tEmote { left: calc(50% + 34px); top: 64px; width: 44px; height: 44px; font-size: 20px; border-color: #a855f7; }
+    @media (max-width: 900px), (max-height: 560px) {
+        #lobbyEmote { bottom: 112px; left: 16px; } #lobbyEmoteKnop { font-size: 11px; padding: 6px 10px; }
+        #lobbyEmoteLijst { grid-template-columns: repeat(4, 38px); } #lobbyEmoteLijst button { height: 38px; font-size: 20px; }
+        #tEmote { top: 52px; width: 38px; height: 38px; font-size: 17px; left: calc(50% + 28px); } }`;
 document.head.appendChild(emoteStijl);
+
+// 📱 op de telefoon: een 🕺-knop (je hebt daar geen J-toets). Tik = het dans-wiel open, tik op een dansje = dansen
+(() => {
+    const ui = document.getElementById('touchUI'); if (!ui) return;
+    const k = document.createElement('div'); k.className = 'tKnop'; k.id = 'tEmote'; k.textContent = '🕺';
+    ui.appendChild(k);
+    k.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); if (wielOpen()) sluitWiel(); else openWiel('dans'); });
+    // naast het wiel tikken = dicht (zonder te dansen)
+    const vak = document.getElementById('wielVak');
+    if (vak) vak.addEventListener('touchstart', e => { if (e.target === vak && wielOpen()) { e.preventDefault(); wiel.gekozen = -1; sluitWiel(); } });
+})();

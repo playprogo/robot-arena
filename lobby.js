@@ -307,5 +307,6 @@ lobbyStijl.textContent = `
         .lobbyNav button { font-size: 0; padding: 14px 8px; } .lobbyNav button span { font-size: 18px; }
         #lobbyLinks { width: 220px; top: 66px; bottom: 12px; } .lobbyModus small { display: none; } .lobbyModus { padding: 6px 10px; }
         #lobbyPlayKnop { font-size: 24px; padding: 12px 34px; } .lobbyLogo { font-size: 13px; } #lobbyGeld .geld { font-size: 11px; padding: 4px 7px; }
-        #lobbyNaam { left: 34%; bottom: 14px; } }`;
+        #lobbyNaam { left: 43%; bottom: 6px; } #lobbyNaam b { font-size: 13px; } #lobbyNaam > span { font-size: 10px; }
+        #lobbyPlay { left: 16px; bottom: 14px; } #lobbyGekozen { font-size: 11px; padding: 4px 10px; } }`;
 document.head.appendChild(lobbyStijl);
