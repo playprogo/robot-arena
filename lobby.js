@@ -50,7 +50,10 @@ if (!LOBBY_MODI.some(m => m.id === lobbyKeuze && !m.tab)) lobbyKeuze = 'campaign
         const id = k.dataset.lobbynav;
         if (id === 'arcade') { document.getElementById('arcadeKnop').click(); return; }
         if (id === 'locker') { openLocker(); tekenLobbyNav(); return; }   // 🎒
-        if (id === 'seizoen') { if (typeof openSeizoen === 'function') openSeizoen(); tekenLobbyNav(); return; }   // 🌀 de seizoens-tab
+        if (id === 'seizoen') {   // 🌀 de seizoens-tab
+            try { openSeizoen(); } catch (er) { toonPopup('⚠️ Refresh the page (Ctrl/Cmd + Shift + R) to open the season tab', '#fde047'); if (typeof toonFout === 'function') toonFout(er.message, 'seizoen'); }
+            tekenLobbyNav(); return;
+        }
         const oud = document.querySelector(`.menuTegels [data-tab="${id}"]`);   // de oude knop (die tekent ook het scherm)
         if (oud) oud.click(); else toonTab(id);
         tekenLobbyNav();

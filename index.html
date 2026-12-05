@@ -1,6 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>
+// 🐞 FOUTMELDER: gaat er iets mis in de code, dan zie je linksonder een rood vakje met de fout (stuur die naar Claude!)
+function toonFout(tekst, waar) {
+    try {
+        let v = document.getElementById('foutVak');
+        if (!v) { v = document.createElement('div'); v.id = 'foutVak'; v.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99999;max-width:min(460px,90vw);background:rgba(127,29,29,.95);color:#fff;font:12px monospace;padding:8px 10px;border-radius:8px;border:1px solid #f87171;cursor:pointer'; v.title = 'click to hide'; v.onclick = () => v.remove(); document.body.appendChild(v); }
+        v.textContent = `🐞 ERROR (send to Claude): ${tekst}${waar ? ' @ ' + waar : ''}`;
+    } catch (e) { /* */ }
+}
+window.addEventListener('error', e => toonFout(e.message, (e.filename || '').split('/').pop() + ':' + e.lineno));
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Robot Arena</title>
