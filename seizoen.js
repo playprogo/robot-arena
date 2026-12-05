@@ -38,7 +38,7 @@ SPELER_SKINS.riftmaster = { naam: 'Rift Master', rift: true, metaal: '#2e1065', 
 
 // (Season 1 loopt door tot en met 2 januari 2027: dan is de finale, NA oud en nieuw)
 const seizoenNuId = () => { if (typeof livePreview === 'function' && livePreview()) return livePreview(); const d = new Date(); if (d.getFullYear() === 2027 && d.getMonth() === 0 && d.getDate() <= 2) return '2026-12'; return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
-const seizoenSpel = () => (typeof vroegeToegang !== 'function' || vroegeToegang()) ? SEIZOEN_SPEL[seizoenNuId()] || null : null;
+const seizoenSpel = () => (typeof vroegeToegang !== 'function' || vroegeToegang() || opslag.dev) ? SEIZOEN_SPEL[seizoenNuId()] || null : null;
 const vandaagStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const roadmapAan = nr => { const s = seizoenSpel(); return !!(s && s.roadmap[nr] && vandaagStr() >= s.roadmap[nr].datum); };
 

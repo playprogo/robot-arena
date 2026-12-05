@@ -321,3 +321,37 @@ if (typeof devAlles === 'function') {
 
 // de knop bovenin opnieuw een naam geven (nu ook de seizoenen van Chapter 2 bestaan)
 (() => { const s = SEIZOEN_SPEL[seizoenNuId()], k = document.querySelector('[data-lobbynav="seizoen"]'); if (k && s) k.innerHTML = `<span>${s.icoon}</span>${s.naam}`; })();
+
+// ---------------------------------------------------------------------
+// ❄️👽👑 CHAPTER 1 SEIZOEN 2-4 krijgen ook gameplay (met de rifts, maar in hun eigen thema)
+// ---------------------------------------------------------------------
+const c1Seizoen = (naam, icoon, munt, muntNaam, logNaam, logs, finale, eindSkin) => ({ naam, icoon, munt, muntNaam, perTier: 15, mechaniek: 'rift', logNaam,
+    uitleg: 'Rifts still open in your matches: stand in them to close them!',
+    tiers: [{ bolts: 150 }, { bolts: 200 }, { emote: 7 }, { bolts: 250 }, { wapen: 'ijs' }, { bolts: 300 }, { emote: 9 }, { bolts: 400 }, { bolts: 500 }, { speler: eindSkin }],
+    logs: c2Logs(logNaam.replace(' LOGS', ' LOG'), logs), roadmap: [{ datum: '0000-00-00', tekst: '🌀 Rifts in every match' }, { datum: '9999-12-31', tekst: `🎬 SEASON FINALE: ${finale}` }] });
+Object.assign(SEIZOEN_SPEL, {
+    '2027-01': c1Seizoen('THE FROZEN CORE', '❄️', '❄️', 'Frost Shards', 'FROST LOGS', ['It is snowing in the Arena. That never happens.', 'The rifts are covered in ice now.', 'Rift Hunter: "Something cold is hiding behind the cracks."', 'The Kingdom\'s river froze solid.', 'A giant crystal was seen in the clouds.', 'Bob: "I think somebody is INSIDE it..."', 'The robots from the rifts have frozen armor.', 'The temperature drops every day.', 'Evil Bob\'s laugh echoes in the snowstorm.', 'The core is ready to wake up. 🎬 THE FROZEN CORE'], 'THE FROZEN CORE', 'frostcore'),
+    '2027-02': c1Seizoen('THE MOTHERSHIP', '👽', '🛸', 'Alien Tech', 'SIGNAL LOGS', ['Beep... boop... a signal from space.', 'Strange lights fly over the Arena at night.', 'The rifts now open from ABOVE.', 'Rift Hunter found alien metal in a rift.', 'The signal gets louder every day.', 'Bob decoded one word: "BEAM."', 'Robots disappear in green light.', 'Something HUGE blocks out the stars.', 'Evil Bob: "SURPRISE!"', 'The Mothership arrives. 🎬 THE MOTHERSHIP'], 'THE MOTHERSHIP', 'mothership'),
+    '2027-03': c1Seizoen('THE FINAL BATTLE', '👑', '👑', 'Crown Shards', 'FINAL LOGS', ['The Rift, the Core and the Mothership... all at once?!', 'Both worlds are shaking.', 'Every player from both worlds is getting ready.', 'Rift Hunter: "This is the last fight."', 'Bob calls every friend he ever made.', 'Evil Bob is growing... bigger and bigger.', 'He made himself a crown.', 'The sky is red, gold and purple at the same time.', 'Bob: "Whatever happens: thank you, friend."', 'This is it. 🎬 THE FINAL BATTLE'], 'THE FINAL BATTLE', 'legend')
+});
+
+// ---------------------------------------------------------------------
+// 💻 SETTINGS (alleen met de dev code): kies welk seizoen je speelt
+// ---------------------------------------------------------------------
+(() => {
+    const inst = document.querySelector('#tab-settings .instellingen');
+    if (!inst || !opslag.dev) return;
+    const nu = livePreview();
+    const rij = document.createElement('div'); rij.className = 'instRij';
+    rij.innerHTML = `<b>📅 SEASON (DEV)</b><span style="display:flex;flex-wrap:wrap;gap:3px">${['', ...Object.keys(LIVE_SEASONS)].map(id => {
+        const s = LIVE_SEASONS[id], aan = (id || '') === (nu || '');
+        return `<button class="menuKnop" data-devseizoen="${id}" style="padding:4px 8px;font-size:11px;${aan ? 'border-color:#4ade80;color:#4ade80' : ''}" title="${s ? s.name : 'the real season of today'}">${s ? `C${s.chapter} S${s.season}` : 'NOW'}</button>`;
+    }).join('')}</span><span style="font-size:12px;color:#94a3b8">${nu && LIVE_SEASONS[nu] ? `Playing: ${LIVE_SEASONS[nu].name}` : 'Playing: the real season'}</span>`;
+    inst.appendChild(rij);
+    rij.querySelectorAll('[data-devseizoen]').forEach(b => b.addEventListener('click', e => {
+        e.stopPropagation();
+        try { if (b.dataset.devseizoen) localStorage.setItem('robotarena_preview', b.dataset.devseizoen); else localStorage.removeItem('robotarena_preview'); } catch (er) { /* */ }
+        toonPopup(`📅 Switching to ${b.dataset.devseizoen ? LIVE_SEASONS[b.dataset.devseizoen].name : 'the real season'}...`, '#4ade80');
+        setTimeout(() => location.reload(), 700);
+    }));
+})();

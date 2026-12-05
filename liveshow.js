@@ -219,7 +219,7 @@ Object.assign(LIVE_SEASONS, {
         story: 'The Glitch wants to become the new system of both worlds. Bob has one plan left: a REBOOT. Choose your side, Team Bob or Team Glitch, and get ready for the end of Chapter 2.' }
 });
 /** 🔓 UNRELEASED: met early access kun je een ander seizoen bekijken (alleen in Robot Arena) */
-function livePreview() { try { return (typeof vroegAan !== 'undefined' && vroegAan && localStorage.getItem('robotarena_preview')) || ''; } catch (e) { return ''; } }
+function livePreview() { try { return (((typeof vroegAan !== 'undefined' && vroegAan) || (typeof opslag !== 'undefined' && opslag.dev)) && localStorage.getItem('robotarena_preview')) || ''; } catch (e) { return ''; } }
 function liveSeason(id) {
     if (!id && livePreview()) id = livePreview();
     if (!id) { const d = new Date(); id = (d.getFullYear() === 2027 && d.getMonth() === 0 && d.getDate() <= 2) ? '2026-12' : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }   // (Season 1 loopt tot en met 2 januari)
