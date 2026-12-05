@@ -127,7 +127,7 @@ if (typeof pakPiraatToken === 'function') {
     const oud = pakPiraatToken;
     pakPiraatToken = function () {
         Object.keys(EMOTE_PRIJS).forEach(n => { if (!opslag.emotes.includes(Number(n))) opslag.emotes.push(Number(n)); });
-        if (typeof WAPEN_SKINS !== 'undefined') Object.keys(WAPEN_SKINS).forEach(id => { if (!opslag.wapenSkins.includes(id)) opslag.wapenSkins.push(id); });
+        if (typeof WAPEN_SKINS !== 'undefined') Object.keys(WAPEN_SKINS).forEach(id => { if (WAPEN_SKINS[id].prijs && !opslag.wapenSkins.includes(id)) opslag.wapenSkins.push(id); });   // (alleen wat in de shop zit)
         oud();
     };
 }

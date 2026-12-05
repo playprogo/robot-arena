@@ -265,6 +265,7 @@ function tekenShop() {
             else if (k.colab) knop = `<button class="skinKnop kies" disabled>🏰 WIN KINGDOM ARENA</button>`;
             else if (k.verhaal) knop = `<button class="skinKnop kies" disabled>📖 FINISH STORY MODE</button>`;
             else if (k.cadeau) knop = `<button class="skinKnop kies" disabled>🎁 GIFT CARD ONLY</button>`;
+            else if (k.dev) knop = `<button class="skinKnop kies" disabled>💻 DEV CODE ONLY</button>`;
             else if (k.seizoenPas) knop = `<button class="skinKnop kies" disabled>🎟️ SEASON PASS</button>`;
             else if (k.rift) knop = `<button class="skinKnop kies" disabled>🌀 LIVE EVENT ONLY</button>`;
             else if (k.feest) { const f = feestInfo(k.feest); knop = feestBezig(k.feest) ? `<button class="skinKnop koop" data-feest="${shopTab === 'robot' ? 'speler' : 'bob'}:${id}">${f[2]} FREE! CLAIM</button>` : `<button class="skinKnop kies" disabled>${f[2]} ONLY AT ${f[1].toUpperCase()}</button>`; }
@@ -326,7 +327,7 @@ function koop(id) {
     const lijst = shopTab === 'robot' ? SPELER_SKINS : BOB_SKINS;
     const bezit = shopTab === 'robot' ? opslag.spelerSkins : opslag.bobSkins;
     const k = lijst[id];
-    if (!k || !k.prijs || k.pas || k.colab || k.adminWereld || k.verhaal || k.feest || k.seizoen || k.geheim || k.cadeau || k.rift || k.seizoenPas || bezit.includes(id) || opslag.bolts < k.prijs) return;
+    if (!k || !k.prijs || k.pas || k.colab || k.adminWereld || k.verhaal || k.feest || k.seizoen || k.geheim || k.cadeau || k.rift || k.seizoenPas || k.dev || bezit.includes(id) || opslag.bolts < k.prijs) return;
     opslag.bolts -= k.prijs;
     bezit.push(id);
     bewaar();
