@@ -26,6 +26,7 @@ const SPELER_SKINS = {
     verhaal:   { naam: 'Story Hero', verhaal: true, metaal: '#e2e8f0', donker: '#14532d', accent: '#4ade80', accent2: '#fde047', kleur: '#16a34a', fel: '#86efac' },
     admin:     { naam: 'ADMIN', adminWereld: true, metaal: '#1c1917', donker: '#0c0a09', accent: '#f43f5e', accent2: '#fde047', kleur: '#9f1239', fel: '#fb7185' },
     geheim:    { naam: 'Secret Egg', geheim: true, metaal: '#fef3c7', donker: '#7c2d12', accent: '#f472b6', accent2: '#a78bfa', kleur: '#facc15', fel: '#fde68a' },
+    rift:      { naam: 'Rift Walker', rift: true, metaal: '#1e1b4b', donker: '#0f0a2e', accent: '#a855f7', accent2: '#22d3ee', kleur: '#6d28d9', fel: '#e9d5ff' },   // 🌀 alleen van het live event THE RIFT
     kingdom:   { naam: 'Kingdom Knight', colab: true, metaal: '#d1d5db', donker: '#1e3a8a', accent: '#facc15', accent2: '#22c55e', kleur: '#1d4ed8', fel: '#fde047' }
 };
 // 💚 skins voor Bob
@@ -247,6 +248,7 @@ function tekenShop() {
             else if (k.colab) knop = `<button class="skinKnop kies" disabled>🏰 WIN KINGDOM ARENA</button>`;
             else if (k.verhaal) knop = `<button class="skinKnop kies" disabled>📖 FINISH STORY MODE</button>`;
             else if (k.cadeau) knop = `<button class="skinKnop kies" disabled>🎁 GIFT CARD ONLY</button>`;
+            else if (k.rift) knop = `<button class="skinKnop kies" disabled>🌀 LIVE EVENT ONLY</button>`;
             else if (k.feest) { const f = feestInfo(k.feest); knop = feestBezig(k.feest) ? `<button class="skinKnop koop" data-feest="${shopTab === 'robot' ? 'speler' : 'bob'}:${id}">${f[2]} FREE! CLAIM</button>` : `<button class="skinKnop kies" disabled>${f[2]} ONLY AT ${f[1].toUpperCase()}</button>`; }
             else if (k.seizoen) knop = `<button class="skinKnop kies" disabled>📅 SEASON TIER 10</button>`;
             else if (k.geheim) knop = `<button class="skinKnop kies" disabled>🥚 FIND ALL 5 SECRETS (${typeof geheimenGevonden === 'function' ? geheimenGevonden().length : 0}/5)</button>`;
@@ -305,7 +307,7 @@ function koop(id) {
     const lijst = shopTab === 'robot' ? SPELER_SKINS : BOB_SKINS;
     const bezit = shopTab === 'robot' ? opslag.spelerSkins : opslag.bobSkins;
     const k = lijst[id];
-    if (!k || k.pas || k.colab || k.adminWereld || k.verhaal || k.feest || k.seizoen || k.geheim || bezit.includes(id) || opslag.bolts < k.prijs) return;
+    if (!k || !k.prijs || k.pas || k.colab || k.adminWereld || k.verhaal || k.feest || k.seizoen || k.geheim || k.cadeau || k.rift || bezit.includes(id) || opslag.bolts < k.prijs) return;
     opslag.bolts -= k.prijs;
     bezit.push(id);
     bewaar();
