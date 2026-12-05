@@ -21,7 +21,7 @@
 // ---------------------------------------------------------------------
 const LIVE_EPISODES = {
     rift: {
-        nr: 1, name: 'THE RIFT', icon: '🌀', season: 'December 2026', duration: 185, prop: 'portal',
+        nr: 1, name: 'THE RIFT', icon: '🌀', season: 'December 2026 (finale: 2 January 2027)', duration: 185, prop: 'portal',
         colors: { a: '#c084fc', b: '#22d3ee', evilA: '#ef4444', evilB: '#fb923c', alarm: '239,68,68', sky: '10,0,30', crack: '#e9d5ff', firework: ['#f472b6', '#22d3ee', '#facc15', '#a78bfa'] },
         open: [32, 38], close: [150, 154], evilFrom: 80, evilTo: 150, shockwaves: [32, 36, 150, 153],
         spawn: { ra: ['🟢', '🟢', '🟣', '👑', '🏰', '🐉'], kd: ['🤖', '🤖', '🦾', '⚙️', '🚀', '👾'] },
@@ -120,7 +120,7 @@ const LIVE_EPISODE_ORDER = ['rift', 'frozen', 'mothership', 'finale'];
 
 // 📖 CHAPTER 1: "THE EVIL BOB SAGA" — elk seizoen (een maand) heeft een verhaal en eindigt met een live show
 const LIVE_SEASONS = {
-    '2026-12': { chapter: 1, season: 1, name: 'THE RIFT', episode: 'rift', passSkins: 'Rift Hunter & Evil Bob',
+    '2026-12': { chapter: 1, season: 1, name: 'THE RIFT', episode: 'rift', finale: '2 January 2027', passSkins: 'Rift Hunter & Evil Bob',
         story: 'You beat Evil Bob in Story Mode... but he escaped! Now something is wrong with the sky. Bob noticed strange cracks above the Arena AND the Kingdom. A mysterious hunter, the RIFT HUNTER, arrived to track them. Evil Bob is back, and this time he wants to tear BOTH worlds open.' },
     '2027-01': { chapter: 1, season: 2, name: 'THE FROZEN CORE', episode: 'frozen', passSkins: 'coming soon',
         story: 'The Rift is closed... but it is getting COLD. Evil Bob hid inside a giant crystal of ice and is using it to grow stronger. Snow falls on robots and blobs alike.' },
@@ -131,7 +131,7 @@ const LIVE_SEASONS = {
 };
 /** het seizoen van een maand ("2026-12"), of null */
 function liveSeason(id) {
-    if (!id) { const d = new Date(); id = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }
+    if (!id) { const d = new Date(); id = (d.getFullYear() === 2027 && d.getMonth() === 0 && d.getDate() <= 2) ? '2026-12' : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }   // (Season 1 loopt tot en met 2 januari)
     return LIVE_SEASONS[id] || null;
 }
 /** een stukje HTML: "CHAPTER 1 • SEASON 1: THE RIFT" + het verhaal + het event aan het einde */
@@ -142,7 +142,7 @@ function liveSeasonHtml(id) {
     return `<div style="border:2px solid #a855f7;border-radius:14px;padding:10px 14px;background:linear-gradient(135deg,rgba(76,29,149,.55),rgba(2,6,23,.75));text-align:left;max-width:640px;margin:6px auto">
         <div style="font-family:Orbitron,sans-serif;letter-spacing:3px;color:#facc15;font-weight:900">📖 CHAPTER ${s.chapter} • SEASON ${s.season}: ${s.name}</div>
         <div style="color:#e9d5ff;font-size:14px;margin:4px 0">${s.story}</div>
-        <div style="color:#c084fc;font-size:13px">🎟️ Battle pass skins: <b>${s.passSkins}</b> • 🎬 Season finale: <b>${ep.icon} LIVE EVENT "${ep.name}"</b> at the end of the season</div></div>`;
+        <div style="color:#c084fc;font-size:13px">🎟️ Battle pass skins: <b>${s.passSkins}</b> • 🎬 Season finale: <b>${ep.icon} LIVE EVENT "${ep.name}"</b> ${s.finale ? `on <b>${s.finale}</b>` : 'at the end of the season'}</div></div>`;
 }
 
 // ---------------------------------------------------------------------

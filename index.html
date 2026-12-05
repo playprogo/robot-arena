@@ -2127,7 +2127,7 @@ zetBob(bobAan);
 document.getElementById('dailyInfo').textContent = `📅 Today: ${regelVanVandaag().naam} — ${regelVanVandaag().uitleg}`;
 // 🗂️ TABBLADEN: één tab tegelijk zichtbaar (het menu is ook een "tab")
 function toonTab(naam) {
-    ['menu', 'shop', 'online', 'settings', 'controls', 'enemies', 'attacks', 'awards', 'training', 'story', 'modes', 'stats', 'locker'].forEach(t => document.getElementById('tab-' + t).classList.toggle('verborgen', t !== naam));
+    ['menu', 'shop', 'online', 'settings', 'controls', 'enemies', 'attacks', 'awards', 'training', 'story', 'modes', 'stats', 'locker', 'seizoen'].forEach(t => { const el = document.getElementById('tab-' + t); if (el) el.classList.toggle('verborgen', t !== naam); });
 }
 document.querySelectorAll('[data-tab]').forEach(knop => knop.addEventListener('click', e => { e.stopPropagation(); toonTab(knop.dataset.tab); geluid('raak'); }));
 // 🤖 de vijand-kaartjes maken we uit de lijst ROBOT_SOORTEN (zo kloppen ze altijd met het spel!)
@@ -4032,5 +4032,6 @@ addEventListener('resize', () => {
 <script src="emotes.js"></script>
 <script src="liveshow.js"></script>
 <script src="rift.js"></script>
+<script src="seizoen.js"></script>
 </body>
 </html>
