@@ -8,6 +8,16 @@
 //   (onder de motorkap is het gewoon de online-kamer uit online.js)
 // =====================================================================
 const inParty = () => !!kamerCode && !versus && !coop;
+// 🎮 ALLE PARTY-MODI: de 4 echte online-modi + 4 varianten die bovenop versus of co-op draaien
+const PARTY_MODI = [
+    ...VERSUS_MODI.map(m => ({ id: m.id, basis: m.id, variant: '', naam: m.naam, uitleg: m.uitleg })),
+    { id: 'oneshot', basis: 'ffa', variant: 'oneshot', naam: '💀 ONE SHOT', uitleg: 'Free for all, but ONE hit is enough! First to 10 kills wins.' },
+    { id: 'gungame', basis: 'ffa', variant: 'gungame', naam: '🔫 GUN GAME', uitleg: 'Every kill = the next weapon. First to get through all the weapons wins!' },
+    { id: 'endless', basis: 'coop', variant: 'endless', naam: '♾️ ENDLESS CO-OP', uitleg: 'Robot waves that never stop. How far does your party get?' },
+    { id: 'daily', basis: 'coop', variant: 'daily', naam: '📅 DAILY CO-OP', uitleg: 'Today\'s daily challenge rule, together against the robots!' }
+];
+let partyVariant = '';
+const partyModusNu = () => PARTY_MODI.find(m => m.basis === versusModus && m.variant === partyVariant) || PARTY_MODI.find(m => m.id === versusModus);
 const partyLeden = () => Object.keys(typeof laatsteSpelers !== 'undefined' ? laatsteSpelers : {}).length;
 let partyGestart = false;   // heeft de leider op PLAY gedrukt?
 
@@ -105,14 +115,16 @@ let laatsteMeta = null;
         const lijst = document.getElementById('lobbyModiLijst');
         const n = partyLeden();
         lijst.innerHTML = `<div class="partyKop">🎉 PARTY ${isHost ? '• YOU ARE THE LEADER 👑' : '• the leader picks the mode'}<br><small>${n} / 4 players ${n < 2 ? '• invite a friend with ➕' : ''}</small></div>`
-            + VERSUS_MODI.map(m => `<button class="lobbyModus ${versusModus === m.id ? 'aan' : ''}" data-partymodus="${m.id}" ${isHost ? '' : 'disabled'}><span class="ic">${m.naam.split(' ')[0]}</span><span><b>${m.naam.split(' ').slice(1).join(' ') || m.naam}</b><small>${m.uitleg}</small></span></button>`).join('')
+            + PARTY_MODI.map(m => `<button class="lobbyModus ${partyModusNu() && partyModusNu().id === m.id ? 'aan' : ''}" data-partymodus="${m.id}" ${isHost ? '' : 'disabled'}><span class="ic">${m.naam.split(' ')[0]}</span><span><b>${m.naam.split(' ').slice(1).join(' ') || m.naam}</b><small>${m.uitleg}</small></span></button>`).join('')
             + `<button class="lobbyModus" id="partyWeg" style="border-color:#7f1d1d"><span class="ic">🚪</span><span><b>LEAVE PARTY</b><small>Back to playing alone</small></span></button>`;
         lijst.querySelectorAll('[data-partymodus]').forEach(k => k.addEventListener('click', e => {
             e.stopPropagation(); if (!isHost) return;
-            versusModus = k.dataset.partymodus; stuur('modus', { a: VERSUS_MODI.findIndex(m => m.id === versusModus) }); geluid('raak'); tekenLobbyModi();
+            const pm = PARTY_MODI.find(m => m.id === k.dataset.partymodus); if (!pm) return;
+            versusModus = pm.basis; partyVariant = pm.variant;
+            stuur('modus', { a: VERSUS_MODI.findIndex(m => m.id === versusModus) }); stuur('variant', { v: partyVariant }); geluid('raak'); tekenLobbyModi();
         }));
         lijst.querySelector('#partyWeg').addEventListener('click', e => { e.stopPropagation(); partyVerlaat(); });
-        const m = VERSUS_MODI.find(x => x.id === versusModus);
+        const m = partyModusNu();
         document.getElementById('lobbyGekozen').innerHTML = `🎉 PARTY • ${m ? m.naam : ''}`;
         const k = document.getElementById('lobbyPlayKnop');
         if (k) { k.dataset.party = '1'; k.textContent = isHost ? (n < 2 ? '⏳ WAITING...' : '▶ PLAY') : (partyGestart ? '⚔ FIGHT!' : '⏳ LEADER...'); }
@@ -133,7 +145,16 @@ let laatsteMeta = null;
 // de modus-keuze van de leider komt binnen → de lobby bijwerken
 {
     const oud = gebeurtenis;
-    gebeurtenis = function (e) { const r = oud(e); if (e && e.type === 'modus' && inParty()) tekenLobbyModi(); return r; };
+    gebeurtenis = function (e) {
+        if (e && e.type === 'variant' && e.from !== mijnId) {   // 🎮 de leider koos een variant (One Shot, Gun Game, Endless, Daily)
+            partyVariant = ['', 'oneshot', 'gungame', 'endless', 'daily'].includes(e.v) ? e.v : '';
+            if (inParty()) tekenLobbyModi(); return;
+        }
+        const r = oud(e);
+        if (e && e.type === 'modus' && e.from !== mijnId) { partyVariant = ''; if (inParty()) tekenLobbyModi(); }
+        if (e && e.type === 'dood' && e.to === mijnId && versus && partyVariant === 'gungame') gunGameVolgende();   // 🔫 een kill: volgend wapen
+        return r;
+    };
 }
 // na een potje: weer terug in de party-lobby (klaar voor het volgende potje)
 setInterval(() => { if (inParty() && partyGestart && !gestart && laatsteMeta && laatsteMeta.state !== 'play') { partyGestart = false; tekenLobbyModi(); } }, 1000);
@@ -184,3 +205,37 @@ addEventListener('beforeunload', () => {
         if (kamerCode) { toonPopup('🎉 Back in your party!', '#4ade80'); tekenLobbyModi(); }
     } catch (e) { /* */ }
 })();
+
+
+// ---------------------------------------------------------------------
+// 💀 ONE SHOT, 🔫 GUN GAME, ♾️ ENDLESS CO-OP, 📅 DAILY CO-OP
+// ---------------------------------------------------------------------
+{
+    const oud = hostStart;
+    hostStart = function () { if (isHost) stuur('variant', { v: partyVariant }); oud(); };   // (nog één keer, voor de zekerheid)
+    const oudRaak = raakMij;
+    raakMij = function (schade, van) { return oudRaak(versus && partyVariant === 'oneshot' ? 9999 : schade, van); };   // 💀 één treffer = af
+    const oudCoop = startCoop;
+    startCoop = function () {
+        oudCoop();
+        if (partyVariant === 'endless') { modus = 'endless'; toonBanner('♾️ ENDLESS CO-OP', 'THE WAVES NEVER STOP • HOW FAR DO YOU GET?'); }
+        if (partyVariant === 'daily') { modus = 'daily'; const r = typeof regelVanVandaag === 'function' ? regelVanVandaag() : null; toonBanner('📅 DAILY CO-OP', r ? String(r.naam || r.tekst || '').toUpperCase() : 'TODAY\'S RULE FOR EVERYONE'); }
+    };
+    const oudVersus = startVersus;
+    startVersus = function () {
+        oudVersus();
+        if (!versus) return;
+        if (partyVariant === 'oneshot') setTimeout(() => toonBanner('💀 ONE SHOT', 'ONE HIT IS ENOUGH • FIRST TO 10 KILLS'), 1200);
+        if (partyVariant === 'gungame') { gunStap = 0; kiesWapen(GUNGAME_WAPENS[0]); setTimeout(() => toonBanner('🔫 GUN GAME', `EVERY KILL = NEXT WEAPON • ${GUNGAME_WAPENS.length} WEAPONS`), 1200); }
+    };
+}
+let gunStap = 0;
+function gunGameVolgende() {
+    gunStap++;
+    if (gunStap >= GUNGAME_WAPENS.length) { if (kamerRef) kamerRef.child('meta').update({ state: 'end', winner: mijnNummer }); return; }   // 🏆 alle wapens gehad!
+    kiesWapen(GUNGAME_WAPENS[gunStap]);
+    toonPopup(`🔫 NEXT WEAPON ${gunStap + 1}/${GUNGAME_WAPENS.length}: ${(WAPENS[GUNGAME_WAPENS[gunStap]] || {}).naam || GUNGAME_WAPENS[gunStap]}`, '#fde047');
+}
+setInterval(() => {   // 🔫 in Gun Game kun je niet zelf van wapen wisselen
+    if (versus && partyVariant === 'gungame' && GUNGAME_WAPENS[gunStap] && actiefWapen !== GUNGAME_WAPENS[gunStap]) kiesWapen(GUNGAME_WAPENS[gunStap]);
+}, 300);
