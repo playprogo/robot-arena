@@ -7,7 +7,7 @@
 //   Met UNRELEASED aan zie je ook wat er nog NIET uit is (de volgende versie).
 // =====================================================================
 const RA_VERSIE = { nr: '3.0.3', naam: 'THE RIFT UPDATE', datum: '6 Dec 2026' };
-const RA_VERSIE_NIEUW = { nr: '3.2.0', naam: 'CHAPTER 3: BOB.EXE', datum: 'August 2027' };   // (alleen met UNRELEASED aan)
+const RA_VERSIE_NIEUW = { nr: '3.3.0', naam: 'CHAPTER 4: THE RED EYE', datum: 'December 2027' };   // (alleen met UNRELEASED aan)
 const RA_NIEUWS = [
     { versie: '3.0.3', titel: '👤 M&M ACCOUNT + SHARED FRIENDS', datum: '6 Dec 2026', items: [
         ['👤', 'M&M Account', 'Make your account on m-m-studios.vercel.app: one code for ALL our games, with your own name and emoji. Type it in SETTINGS → Cloud Save.'],
@@ -42,6 +42,14 @@ const RA_NIEUWS_VOORUIT = { versie: '3.1.0', titel: '👾 CHAPTER 2: THE GLITCH 
     ['🎬', '4 new live events', 'The Glitch Awakens, System Crash, The Code Wave and The Reboot.']
 ] };
 
+const RA_NIEUWS_VOORUIT_C4 = { versie: '3.3.0', titel: '👁️ CHAPTER 4: THE RED EYE (UNRELEASED)', datum: 'December 2027', items: [
+    ['👁️', 'IRIS', 'The old security system wakes up and thinks every robot is a bug. But is she really evil?'],
+    ['🗺️', 'New map: SERVER CORE', 'Server racks, blinking lights and a giant red eye that follows you.'],
+    ['🎮', 'A new gameplay every season', 'Dodge the SCAN, escape DELETE circles, jump over FIREWALLS and call in an IRIS STRIKE (L).'],
+    ['🎟️', '8 pass skins + 4 sidekicks', 'Red Eye, Scanner Bot, Deleter, Void Bob, Firewall Knight, Server Guardian, Blue Iris, Bob Ultimate.'],
+    ['🎬', '4 live events + 8 story missions', 'Iris Awakens, Delete Mode, The Server Core and the finale REBOOT IRIS.'],
+    ['🎛️', 'Custom rules, vehicles, broken walls, crossover', 'Pick the rules with friends, ride a hoverboard or mini mech, blow up walls, and do challenges in Robot Arena AND Kingdom Defense!']
+] };
 const RA_NIEUWS_VOORUIT_C3 = { versie: '3.2.0', titel: '🟡 CHAPTER 3: BOB.EXE (UNRELEASED)', datum: 'August 2027', items: [
     ['😱', 'The big plot twist', 'Bob acts weird, the Rift Hunter takes off his hood... and who made all the villains? Play the story to find out!'],
     ['🗺️', 'New map: TIME CITADEL', 'Giant clock towers, flying golden gears and a spinning hourglass.'],
@@ -59,7 +67,7 @@ try { nieuwGezien = localStorage.getItem('robotarena_nieuws') || ''; } catch (e)
 function toonNieuws() {
     let vak = document.getElementById('nieuwsVak');
     if (!vak) { vak = document.createElement('div'); vak.id = 'nieuwsVak'; document.body.appendChild(vak); vak.addEventListener('click', e => { e.stopPropagation(); if (e.target === vak) sluitNieuws(); }); }
-    const lijst = (typeof vroegAan !== 'undefined' && vroegAan) ? [RA_NIEUWS_VOORUIT_C3, RA_NIEUWS_VOORUIT, ...RA_NIEUWS] : RA_NIEUWS;
+    const lijst = (typeof vroegAan !== 'undefined' && vroegAan) ? [RA_NIEUWS_VOORUIT_C4, RA_NIEUWS_VOORUIT_C3, RA_NIEUWS_VOORUIT, ...RA_NIEUWS] : RA_NIEUWS;
     vak.innerHTML = `<div class="nieuwsKaart"><h2>📰 WHAT'S NEW</h2><div class="nieuwsVersie">📦 ${raVersieTekst()}</div>
         ${lijst.map(u => `<div class="nieuwsUpdate"><div class="nieuwsTitel">${u.titel} <small>v${u.versie} • ${u.datum}</small></div>
             ${u.items.map(([ic, kop, tekst]) => `<div class="nieuwsItem"><span>${ic}</span><div><b>${kop}</b><br>${tekst}</div></div>`).join('')}</div>`).join('')}

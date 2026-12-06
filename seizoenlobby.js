@@ -18,7 +18,11 @@ const SEIZOEN_LOBBY = {
     '2027-08': { lucht: ['#000000', '#422006', '#000000'], vloer: '#0c0a03', ring: ['#facc15', '#22c55e'], deeltjes: ['#facc15', 'zweef'], decor: 'ogen' },
     '2027-09': { lucht: ['#0a1628', '#0369a1', '#020617'], vloer: '#172033', ring: ['#38bdf8', '#facc15'], deeltjes: ['#bae6fd', 'zweef'], decor: 'klokken', sterren: true },
     '2027-10': { lucht: ['#0b1120', '#3730a3', '#020617'], vloer: '#111827', ring: ['#22d3ee', '#c084fc'], deeltjes: ['#c084fc', 'zweef'], decor: 'masker' },
-    '2027-11': { lucht: ['#140b02', '#b45309', '#050301'], vloer: '#1c1404', ring: ['#facc15', '#ef4444'], deeltjes: ['#fde047', 'op'], decor: 'omega' }
+    '2027-11': { lucht: ['#140b02', '#b45309', '#050301'], vloer: '#1c1404', ring: ['#facc15', '#ef4444'], deeltjes: ['#fde047', 'op'], decor: 'omega' },
+    '2027-12': { lucht: ['#000000', '#450a0a', '#000000'], vloer: '#0c0a09', ring: ['#ef4444', '#f8fafc'], deeltjes: ['#ef4444', 'zweef'], decor: 'iris' },
+    '2028-01': { lucht: ['#000000', '#1f2937', '#000000'], vloer: '#111827', ring: ['#ef4444', '#64748b'], deeltjes: ['#9ca3af', 'op'], decor: 'wissen' },
+    '2028-02': { lucht: ['#020617', '#0e7490', '#020617'], vloer: '#0f172a', ring: ['#22d3ee', '#ef4444'], deeltjes: ['#22d3ee', 'op'], decor: 'servers' },
+    '2028-03': { lucht: ['#0b1120', '#2563eb', '#020617'], vloer: '#172554', ring: ['#3b82f6', '#f8fafc'], deeltjes: ['#93c5fd', 'zweef'], decor: 'irisblauw', sterren: true }
 };
 
 // ---------------------------------------------------------------------
@@ -184,6 +188,37 @@ const LOBBY_DECOR = {
             void kegel;
             an(t => { lamp.rotation.z = Math.sin(t * 0.6 + i * 2) * 0.45 + (i ? 0.35 : -0.35); });
         });
+    },
+    iris(g, an) {   // 👁️ THE RED EYE: een reuzenoog dat je volgt, met een rode zoekstraal
+        const oog = new THREE.Group(); oog.position.set(1.5, 4.5, -7.5); g.add(oog);
+        lDeel(oog, new THREE.SphereGeometry(2, 28, 20), lGloei('#64748b'), 0, 0, 0);
+        const iris = lDeel(oog, new THREE.SphereGeometry(1.3, 24, 16), lGloei('#b91c1c'), 0, 0, 0.9);
+        lDeel(oog, new THREE.SphereGeometry(0.5, 16, 12), lGloei('#000'), 0, 0, 1.8);
+        const straal = lDeel(g, new THREE.ConeGeometry(2.5, 12, 24, 1, true), lGloei('#ef4444', { transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false }), 1.5, 4.5, -4);
+        an(t => { oog.lookAt(camera.position); iris.scale.setScalar(1 + Math.sin(t * 2) * 0.08); straal.rotation.z = Math.PI / 2 + Math.sin(t * 0.8) * 0.6; straal.rotation.x = 0.3; });
+    },
+    wissen(g, an) {   // 🗑️ DELETE MODE: blokken die verdwijnen en terugkomen
+        for (let i = 0; i < 30; i++) {
+            const b = lDeel(g, new THREE.BoxGeometry(0.8, 0.8, 0.8), lMat(['#22c55e', '#78716c', '#8b5a2b', '#f8fafc'][i % 4]), (Math.random() - 0.5) * 14, 0.5 + Math.random() * 6, -2 - Math.random() * 6);
+            const fase = Math.random() * 10;
+            an(t => { const v = (Math.sin(t * 0.8 + fase) + 1) / 2; b.scale.setScalar(Math.max(0.01, v)); b.material.emissive && b.material.emissive.set(v < 0.3 ? '#7f1d1d' : '#000'); });
+        }
+        const tekst = lTekst('DELETING... 97%', '#ef4444', 0.55); tekst.position.set(1.5, 6.5, -7); g.add(tekst);
+    },
+    servers(g, an) {   // 🖥️ SERVER CORE: serverkasten met knipperende lampjes en datastromen
+        [-5, -3, 4, 6].forEach((x, i) => {
+            lDeel(g, new THREE.BoxGeometry(1.6, 5, 1.2), lMat('#1e293b'), x, 2.5, -6);
+            for (let l = 0; l < 10; l++) { const lamp = lDeel(g, new THREE.BoxGeometry(0.25, 0.1, 0.02), lGloei(l % 3 ? '#22c55e' : '#ef4444'), x - 0.4 + (l % 3) * 0.4, 0.6 + Math.floor(l / 3) * 1.1, -5.39); an(t => { lamp.visible = Math.sin(t * (2 + l) + i + l) > -0.2; }); }
+        });
+        for (let i = 0; i < 12; i++) { const d = lDeel(g, new THREE.BoxGeometry(0.08, 0.6, 0.08), lGloei('#22d3ee'), -2 + (i % 4), 0, -6.5); an(t => { d.position.y = ((t * 3 + i * 0.7) % 8); }); }
+    },
+    irisblauw(g, an) {   // 💙 REBOOT IRIS: het oog is blauw geworden, met hartjes
+        const oog = new THREE.Group(); oog.position.set(1.5, 4.5, -7.5); g.add(oog);
+        lDeel(oog, new THREE.SphereGeometry(2, 28, 20), lGloei('#64748b'), 0, 0, 0);
+        lDeel(oog, new THREE.SphereGeometry(1.3, 24, 16), lGloei('#1d4ed8'), 0, 0, 0.9);
+        lDeel(oog, new THREE.SphereGeometry(0.5, 16, 12), lGloei('#0b1120'), 0, 0, 1.8);
+        an(t => { oog.lookAt(camera.position); oog.position.y = 4.5 + Math.sin(t) * 0.2; });
+        for (let i = 0; i < 8; i++) { const h = lTekst('💙', '#93c5fd', 0.7); h.position.set((Math.random() - 0.5) * 12, 1, -3 - Math.random() * 4); g.add(h); const fase = Math.random() * 10; an(t => { h.position.y = 1 + ((t * 0.6 + fase) % 7); }); }
     },
     omega(g, an) {   // 👑 OMEGA BOB: een gouden Ω met een rood oog, een kroon en stralen
         const om = new THREE.Group(); om.position.set(1.5, 4.3, -7.5); g.add(om);

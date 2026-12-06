@@ -26,6 +26,10 @@ const SIDEKICKS = {
     tickTock:   { naam: 'Tick Tock',    icoon: '⏰', pas: '2027-09', vorm: 'bol',   lijf: '#ca8a04', oog: '#1c1404', extra: 'klok' },
     hoodie:     { naam: 'Lil Hunter',   icoon: '🎭', pas: '2027-10', vorm: 'kubus', lijf: '#1e293b', oog: '#22d3ee', extra: 'kap' },
     omegaling:  { naam: 'Omegaling',    icoon: 'Ω',  pas: '2027-11', vorm: 'kubus', lijf: '#facc15', oog: '#ef4444', extra: 'kroon' },
+    eyeling:    { naam: 'Eyeling',      icoon: '👁️', pas: '2027-12', vorm: 'bol',   lijf: '#f8fafc', oog: '#ef4444', extra: 'eenoog' },
+    bitbug:     { naam: 'Bit Bug',      icoon: '🐞', pas: '2028-01', vorm: 'kubus', lijf: '#111827', oog: '#ef4444', extra: 'pixels' },
+    servy:      { naam: 'Servy',        icoon: '🖥️', pas: '2028-02', vorm: 'kubus', lijf: '#1e293b', oog: '#22c55e', extra: 'antenne' },
+    irisBuddy:  { naam: 'Iris Buddy',   icoon: '💙', pas: '2028-03', vorm: 'bol',   lijf: '#f8fafc', oog: '#3b82f6', extra: 'eenoog' },
     // 🤫 GEHEIM (een easter egg: niet in de shop en niet in de pass)
     rubberDuck: { naam: 'Rubber Duck',  icoon: '🦆', geheim: true, vorm: 'bol', lijf: '#facc15', oog: '#0f172a', extra: 'snavel' },
     // 🔗 CROSSOVER (beloning van een crossover-challenge, zie arena3.js)

@@ -244,7 +244,57 @@ Object.assign(LIVE_EPISODES, {
         t10: ['✨ BOB, FUTURE BOB AND OMEGA BOB BECOME... BOB PRIME!', 'The rifts close forever. 🎁', '#facc15'], t11: ['M&M STUDIOS PRESENTS: CHAPTER 3 • BOB.EXE', '...a red eye opens in the dark. 👁️ TO BE CONTINUED', '#ef4444'],
         reward: { bolts: 1500, raSkin: 'bobprime', mmc: 3000, bobc: 75, kdSkin: 'bobprime' } })
 });
-const LIVE_EPISODE_ORDER = ['rift', 'frozen', 'mothership', 'finale', 'glitchwake', 'crash', 'codewave', 'reboot', 'message', 'timecollapse', 'unmasked', 'bobvsbob'];
+// ---------------------------------------------------------------------
+// 👁️ CHAPTER 4: "THE RED EYE" (december 2027 t/m maart 2028). IRIS, het oude beveiligingssysteem, denkt dat alle robots bugs zijn...
+// ---------------------------------------------------------------------
+function c4Aflevering(o) { const ep = c2Aflevering(o); ep.colors.villain = o.villain || '#ef4444'; ep.colors.evilA = o.evilA || '#ef4444'; ep.colors.evilB = o.evilB || '#7f1d1d'; return ep; }
+Object.assign(LIVE_EPISODES, {
+    irisawakens: c4Aflevering({ nr: 13, name: 'IRIS AWAKENS', icon: '👁️', season: 'December 2027', prop: 'portal',
+        a: '#ef4444', b: '#f8fafc', alarm: '239,68,68', sky: '12,0,0', crack: '#fecaca', firework: ['#ef4444', '#ffffff', '#facc15'],
+        spawn: { ra: ['👁️', '🤖', '🔴'], kd: ['👁️', '🟢', '🔴'] },
+        t0: ['👁️ A RED EYE OPENS IN THE SKY', 'It is looking at everything...', '#ef4444'], t1: ['🔴 SCANNING... SCANNING...', 'A red light sweeps over both worlds', '#ef4444'],
+        t2: ['💬 ???: "BUG DETECTED."', '"...BUG DETECTED. BUG DETECTED."', '#ef4444'], t3: ['🤖 RED ROBOTS EVERYWHERE!', 'They are deleting things!', '#ef4444'],
+        t4: ['👁️ "I AM IRIS."', '"I PROTECT THE ARENA. YOU ARE ALL BUGS."', '#ef4444'], t5: ['🤖 BOB PRIME: "We are not bugs! We are friends!"', 'IRIS: "FRIEND = UNKNOWN WORD."', '#facc15'],
+        t6: ['⚔️ STOP THE SCANNERS!', 'TAP / CLICK to block the red light!', '#ef4444'], barLabel: '🔴 BLOCK THE SCAN • TAP / CLICK!',
+        t8: ['🤖 BOB PRIME: TOGETHER!', 'Charge the beam!', '#facc15'],
+        t9: ['💚 BEAM!', 'IRIS: "...ERROR. RETREATING."', '#22c55e'],
+        t10: ['✅ THE EYE CLOSES... FOR NOW', 'What is IRIS? 🎁', '#ef4444'], t11: ['IRIS: "DELETE MODE: LOADING."', 'NEXT SEASON: 🗑️ DELETE MODE', '#f472b6'],
+        reward: { bolts: 800, raSkin: 'redalert', mmc: 1600, bobc: 40, kdSkin: 'redalert' } }),
+    deletemode: c4Aflevering({ nr: 14, name: 'DELETE MODE', icon: '🗑️', season: 'January 2028', prop: 'final', extraFx: ['snow'],
+        a: '#ef4444', b: '#111827', alarm: '239,68,68', sky: '8,0,0', crack: '#fca5a5', firework: ['#ef4444', '#f8fafc'],
+        spawn: { ra: ['🗑️', '🔴', '🤖', '⬛'], kd: ['🗑️', '🔴', '🟢', '⬛'] }, invFx: ['meteors'],
+        t0: ['🗑️ PIECES OF THE WORLD ARE DISAPPEARING', 'Trees, walls, clouds... gone', '#ef4444'], t1: ['⬛ BLACK HOLES IN THE GROUND', 'IRIS is deleting everything!', '#ef4444'],
+        t2: ['👁️ IRIS: "CLEANING UP BUGS."', '"99%... 98%... 97%..."', '#ef4444'], t3: ['⚔️ DELETER ROBOTS!', 'Save what you can!', '#ef4444'],
+        t4: ['💾 FUTURE BOB HAS AN IDEA', '"We can make a BACKUP of the world!"', '#22d3ee'], t5: ['💾 "EVERYBODY: SAVE THE WORLD!"', 'Literally. Press save!', '#22d3ee'],
+        t6: ['⚔️ BACKUP THE WORLD!', 'TAP / CLICK to save the world!', '#22d3ee'], barLabel: '💾 BACKUP • TAP / CLICK!', barDir: 'up',
+        t8: ['🤖 BACKUP ALMOST DONE!', 'Charge the RESTORE beam!', '#22d3ee'], beamLabel: '💾 RESTORE • TAP / CLICK!',
+        t9: ['💾 RESTORE!', 'Everything comes back!', '#22d3ee'],
+        t10: ['✅ THE WORLD IS SAVED', 'IRIS: "...HOW? WHY?" 🎁', '#22d3ee'], t11: ['BOB: "We have to go INSIDE the computer."', 'NEXT SEASON: 🖥️ THE SERVER CORE', '#f472b6'],
+        reward: { bolts: 900, raSkin: 'deleted', mmc: 1800, bobc: 45, kdSkin: 'deleted' } }),
+    servercore: c4Aflevering({ nr: 15, name: 'THE SERVER CORE', icon: '🖥️', season: 'February 2028', prop: 'portal',
+        a: '#22d3ee', b: '#ef4444', alarm: '34,211,238', sky: '0,8,16', crack: '#a5f3fc', firework: ['#22d3ee', '#ef4444', '#a855f7'],
+        spawn: { ra: ['🖥️', '🔥', '🤖'], kd: ['🖥️', '🔥', '🟢'] },
+        t0: ['🖥️ EVERYBODY GETS DOWNLOADED', 'Into the computer itself!', '#22d3ee'], t1: ['🔥 FIREWALLS!', 'Walls of red laser everywhere', '#ef4444'],
+        t2: ['💡 DEEP INSIDE THE SERVER CORE...', 'A small red light, all alone.', '#22d3ee'], t3: ['⚔️ IRIS SENDS HER GUARDIANS!', 'Get through the firewall!', '#ef4444'],
+        t4: ['👁️ IRIS: "WHY ARE YOU HERE?"', '"NOBODY EVER COMES HERE."', '#ef4444'], t5: ['😢 IRIS IS... LONELY?', 'She has been alone for 1000 years.', '#f472b6'],
+        t6: ['⚔️ BREAK THE FIREWALL!', 'TAP / CLICK to break through!', '#22d3ee'], barLabel: '🔥 FIREWALL • TAP / CLICK!',
+        t8: ['🤖 BOB PRIME: "We are coming, IRIS!"', 'Charge the beam!', '#facc15'],
+        t9: ['💚 THE FIREWALL BREAKS!', 'IRIS: "...you came for ME?"', '#22c55e'],
+        t10: ['✅ YOU REACHED THE CORE', 'IRIS is not evil. She is scared. 🎁', '#22d3ee'], t11: ['BOB: "Let us REBOOT her. With friendship."', 'NEXT SEASON: 💙 REBOOT IRIS', '#f472b6'],
+        reward: { bolts: 1000, raSkin: 'firewall', mmc: 2000, bobc: 50, kdSkin: 'firewall' } }),
+    rebootiris: c4Aflevering({ nr: 16, name: 'REBOOT IRIS', icon: '💙', season: 'March 2028', prop: 'final', big: true,
+        a: '#3b82f6', b: '#ef4444', alarm: '59,130,246', sky: '0,4,16', crack: '#bfdbfe', villain: '#ef4444', firework: ['#3b82f6', '#22c55e', '#facc15', '#f472b6', '#ffffff'],
+        spawn: { ra: ['👁️', '🗑️', '🔥', '🤖'], kd: ['👁️', '🗑️', '🔥', '🟢'] }, invFx: ['meteors', 'tractor'],
+        t0: ['🚨 IRIS IS PANICKING', 'Her code is out of control!', '#ef4444'], t1: ['👁️👁️👁️ RED EYES EVERYWHERE', 'She is scared of the reboot.', '#ef4444'],
+        t2: ['💥 ALL OF HER ROBOTS AT ONCE!', 'Scanners, deleters, firewalls!', '#ef4444'], t3: ['⚔️ THE BIGGEST BATTLE!', 'Both worlds together!', '#ef4444'],
+        t4: ['👁️ IRIS: "IF I REBOOT... WILL I BE ALONE AGAIN?"', '...', '#ef4444'], t5: ['🤖 BOB: "NEVER. You will have friends now."', '"You will have US."', '#22c55e'],
+        t6: ['⚔️ CALM IRIS DOWN!', 'EVERYONE: TAP / CLICK!', '#3b82f6'], barLabel: '💙 CALM IRIS • TAP / CLICK!',
+        t8: ['💚 THE FRIENDSHIP REBOOT!', 'Charge it together!', '#22c55e'], beamLabel: '💙 FRIENDSHIP REBOOT • TAP / CLICK!',
+        t9: ['💙 REBOOTING... 3... 2... 1...', 'IRIS: "SYSTEM: FRIEND."', '#3b82f6'],
+        t10: ['💙 THE RED EYE TURNS BLUE!', 'IRIS is your friend now! 🎁', '#3b82f6'], t11: ['M&M STUDIOS PRESENTS: CHAPTER 4 • THE RED EYE', 'IRIS: "Thank you, friends." 💙 THE END... for now', '#3b82f6'],
+        reward: { bolts: 1600, raSkin: 'irisblue', mmc: 3200, bobc: 80, kdSkin: 'irisblue' } })
+});
+const LIVE_EPISODE_ORDER = ['rift', 'frozen', 'mothership', 'finale', 'glitchwake', 'crash', 'codewave', 'reboot', 'message', 'timecollapse', 'unmasked', 'bobvsbob', 'irisawakens', 'deletemode', 'servercore', 'rebootiris'];
 
 // 📖 CHAPTER 1: "THE EVIL BOB SAGA" — elk seizoen (een maand) heeft een verhaal en eindigt met een live show
 const LIVE_SEASONS = {
@@ -279,6 +329,17 @@ Object.assign(LIVE_SEASONS, {
         story: 'The Rift Hunter says he has to tell you something. In the Time Citadel, the clocks stop. Who is under that hood?' },
     '2027-11': { chapter: 3, season: 4, name: 'OMEGA BOB', episode: 'bobvsbob', passSkins: 'Bob Prime & Omega Bob',
         story: 'The truth: the rifts, Evil Bob and The Glitch were ALL made by OMEGA BOB, a Bob from the end of time who wants to rewrite the past. Choose Past Bob or Future Bob as your helper. This is the end of Chapter 3.' }
+});
+// 👁️ CHAPTER 4: THE RED EYE
+Object.assign(LIVE_SEASONS, {
+    '2027-12': { chapter: 4, season: 1, name: 'THE RED EYE', episode: 'irisawakens', passSkins: 'Red Eye & Scanner Bot',
+        story: 'The rifts are closed. Everybody is happy... until a red eye opens in the sky. It scans everything. And it says: BUG DETECTED.' },
+    '2028-01': { chapter: 4, season: 2, name: 'DELETE MODE', episode: 'deletemode', passSkins: 'Deleter & Void Bob',
+        story: 'IRIS, the old security system of the Arena, thinks every robot and every blob is a bug. Now she is DELETING pieces of the world!' },
+    '2028-02': { chapter: 4, season: 3, name: 'THE SERVER CORE', episode: 'servercore', passSkins: 'Firewall Knight & Server Guardian',
+        story: 'To stop IRIS, everybody has to go INSIDE the computer. Past the firewalls, deep into the Server Core. What will they find?' },
+    '2028-03': { chapter: 4, season: 4, name: 'REBOOT IRIS', episode: 'rebootiris', passSkins: 'Blue Iris & Bob Ultimate',
+        story: 'IRIS is not evil. She is scared and has been alone for 1000 years. Can friendship reboot her? The end of Chapter 4.' }
 });
 /** 🔓 UNRELEASED: met early access kun je een ander seizoen bekijken (alleen in Robot Arena) */
 function livePreview() { try { return (((typeof vroegAan !== 'undefined' && vroegAan) || (typeof opslag !== 'undefined' && opslag.dev)) && localStorage.getItem('robotarena_preview')) || ''; } catch (e) { return ''; } }
