@@ -119,6 +119,9 @@ try {
     if (oud && typeof oud === 'object') opslag = { ...opslag, ...oud, gekozen: { ...opslag.gekozen, ...(oud.gekozen || {}) }, pas: { ...opslag.pas, ...(oud.pas || {}) }, fx: { ...opslag.fx, ...(oud.fx || {}) } };
 } catch (e) { /* geen opslag beschikbaar */ }
 function bewaar() { try { localStorage.setItem('robotarena_shop', JSON.stringify(opslag)); } catch (e) { /* */ } }
+// 📸 een kopie van je opgeslagen keuzes zoals ze bij het opstarten waren (opslagherstel.js zet ze aan het einde terug,
+//    want sommige skins bestaan pas in latere bestanden en werden anders te vroeg teruggezet naar standaard)
+const opslagBijStart = JSON.parse(JSON.stringify(opslag));
 
 /** 🔄 is er een nieuwe maand begonnen? Dan een nieuwe pass (oude spelers zonder seizoen houden hun voortgang deze maand) */
 function pasSeizoenCheck() {

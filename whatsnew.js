@@ -6,9 +6,12 @@
 //   Spelers die de nieuwste update nog niet zagen, krijgen hem 1 keer vanzelf te zien (en een NEW-bolletje op de knop).
 //   Met UNRELEASED aan zie je ook wat er nog NIET uit is (de volgende versie).
 // =====================================================================
-const RA_VERSIE = { nr: '3.0.0', naam: 'THE RIFT UPDATE', datum: '6 Dec 2026' };
+const RA_VERSIE = { nr: '3.0.1', naam: 'THE RIFT UPDATE', datum: '6 Dec 2026' };
 const RA_VERSIE_NIEUW = { nr: '3.1.0', naam: 'CHAPTER 2: THE GLITCH', datum: 'April 2027' };   // (alleen met UNRELEASED aan)
 const RA_NIEUWS = [
+    { versie: '3.0.1', titel: '🔧 BUG FIX', datum: '6 Dec 2026', items: [
+        ['💾', 'Your skins stay on', 'Some skins, emotes and weapon skins were reset to default when you refreshed the page. Fixed!']
+    ] },
     { versie: '3.0.0', titel: '🌀 THE RIFT UPDATE • CHAPTER 1 SEASON 1', datum: '6 Dec 2026', items: [
         ['🏠', 'A brand new LOBBY', 'Your robot on a podium, your friends next to you, all game modes on the right and a big PLAY button. Tap ➕ on an empty circle to invite a friend!'],
         ['🌀', 'Season 1: THE RIFT', 'Rifts open in your matches: walk in for a RIFT JUMP and land with a RIFT SLAM! Check the new THE RIFT tab for your progression, the story logs and what is coming.'],
