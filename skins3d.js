@@ -344,6 +344,7 @@ function heeftItem(it) {
     if (it.soort === 'laser') return opslag.fx.lasers.includes(it.id);
     if (it.soort === 'wapen') return (opslag.wapenSkins || []).includes(it.id);
     if (it.soort === 'emote') return (opslag.emotes || []).includes(Number(it.id));
+    if (it.soort === 'sidekick') return (opslag.sidekicks || []).includes(it.id);   // 🐾
     return false;
 }
 function koopItem(soort, id) {
@@ -357,6 +358,7 @@ function koopItem(soort, id) {
     if (soort === 'kill') opslag.fx.kills.push(id);
     if (soort === 'laser') opslag.fx.lasers.push(id);
     if (soort === 'wapen') opslag.wapenSkins.push(id);
+    if (soort === 'sidekick') { opslag.sidekicks.push(id); if (!opslag.gekozen.sidekick) opslag.gekozen.sidekick = id; }   // 🐾 (en meteen mee als je er nog geen had)
     if (soort === 'emote') { opslag.emotes.push(Number(id)); if (opslag.gekozen.emotes.length < MAX_IN_WIEL) opslag.gekozen.emotes.push(Number(id)); }   // 🕺 (en meteen in je wiel als er plek is)
     bewaar(); geluid('powerup');
     toonPopup(`✅ ${it.naam.toUpperCase()} IS YOURS! Equip it in the 🎒 LOCKER`, '#4ade80');
@@ -378,6 +380,7 @@ function dagShopHtml() {
         else if (it.soort === 'laser') plaatje = `<div class="skinVoorbeeld" style="background:#020617;display:flex;align-items:center;justify-content:center"><i style="position:static;width:80%;height:6px;background:${LASER_KLEUREN[it.id].voorbeeld};box-shadow:0 0 10px ${LASER_KLEUREN[it.id].kleur === 'regenboog' ? '#fff' : LASER_KLEUREN[it.id].kleur}"></i></div>`;
         else if (it.soort === 'wapen') plaatje = wapenVoorbeeld(it.id);
         else if (it.soort === 'emote') plaatje = `<div class="dagIcoon">${EMOTES[it.id]}</div>`;
+        else if (it.soort === 'sidekick') plaatje = `<div class="dagIcoon">${SIDEKICKS[it.id].icoon}</div>`;   // 🐾
         else plaatje = `<div class="dagIcoon">${KILL_FX[it.id].icoon}</div>`;
         return `<div class="skinKaart dagKaart ${it.soort === 'vorm' ? 'episch' : ''}"><small>${SOORT_LABEL[it.soort]}</small>${plaatje}<b>${it.naam}</b>
             ${heb ? '<button class="skinKnop kies" disabled>✅ OWNED</button>' : `<button class="skinKnop koop" data-dagkoop="${it.soort}:${it.id}" ${geld < it.prijs ? 'disabled' : ''}>${teken} ${it.prijs}</button>`}</div>`;
