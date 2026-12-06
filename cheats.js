@@ -2,6 +2,7 @@
 // =====================================================================
 // 🛠️ ADMIN CHEAT PANEL (alleen als je DEV bent: dev code of je M&M dev-account)
 //   Openen: de 🛠️-knop rechtsonder, of de toets - (min).
+//   🛡️ GOD MODE = geen schade + insta-kill (elk schot sloopt een robot) + oneindige jetpack.
 //   In online potjes met vrienden (versus/co-op) werken de cheats NIET: dat zou oneerlijk zijn.
 // =====================================================================
 let cheatGod = false;
@@ -9,12 +10,20 @@ let cheatGod = false;
     const oud = auw;
     auw = function (schade, bron) { if (cheatGod && !versus && !coop) return; return oud(schade, bron); };
 }
+{   // 💀 insta-kill: met god mode is elke treffer genoeg
+    const oud = raakRobot;
+    raakRobot = function (robot, schade = 1) { if (cheatGod && !versus && !coop) schade = 99999; return oud(robot, schade); };
+}
+{   // 🚀 oneindige jetpack: met god mode is je tank elke frame weer vol
+    const oud = updateGeheimen;
+    updateGeheimen = function (dt) { oud(dt); if (cheatGod && !versus && !coop) brandstof = JET_BRANDSTOF; };
+}
 const inPotje = () => gestart && !dood && !gewonnen;   // (ook als het spel op pauze staat: het paneel laat je muis los, en dan pauzeert het spel)
 const eerlijk = () => !versus && !coop;
 const CHEATS = [
     ['💰', '+1000 BOLTS', 'altijd', () => { opslag.bolts += 1000; bewaar(); if (typeof tekenLobbyBalk === 'function') tekenLobbyBalk(); return '+1000 ⚙️'; }],
     ['⭐', '+50 SEASON XP', 'altijd', () => { if (typeof seizoenScherven === 'function') seizoenScherven(50); return '+50 ⭐'; }],
-    ['🛡️', 'GOD MODE', 'altijd', () => { cheatGod = !cheatGod; return cheatGod ? 'GOD MODE ON: no damage' : 'GOD MODE OFF'; }],
+    ['🛡️', 'GOD MODE (+ insta-kill, ∞ jetpack)', 'altijd', () => { cheatGod = !cheatGod; return cheatGod ? 'GOD MODE ON: no damage, insta-kill, infinite jetpack!' : 'GOD MODE OFF'; }],
     ['❤️', 'FULL HEALTH', 'potje', () => { leven = maxLeven(); toonLeven(); return 'Full health'; }],
     ['💥', 'DESTROY ALL ROBOTS', 'potje', () => { const n = vijanden.length; vijanden.slice().forEach(r => raakRobot(r, 99999)); return `${n} robots destroyed`; }],
     ['⏭️', 'SKIP WAVE', 'potje', () => { spawnRij = []; vijanden.slice().forEach(r => raakRobot(r, 99999)); return 'Wave skipped'; }],
