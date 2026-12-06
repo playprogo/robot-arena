@@ -139,9 +139,60 @@ const BOB_VRIEND_ZINNEN = ['Beep boop! Hi developer! 💚', 'Did you fix all the
         if (!opslag.dev || !p || !vr.profiel) return;
         const lijst = p.querySelector('.vriendRij') ? p.querySelector('.vriendRij').parentNode : p.lastElementChild;
         const rij = document.createElement('div'); rij.className = 'vriendRij';
-        rij.innerHTML = '<span class="stip aan"></span><span>💚</span><span class="naam">Bob <small style="color:#4ade80">(Dev Buddy)</small></span><small style="color:#4ade80">always online</small><button class="klein" id="zwaaiBob">👋 WAVE</button>';
+        rij.innerHTML = `<span class="stip aan"></span><span>💚</span><span class="naam">Bob <small style="color:#4ade80">(Dev Buddy)</small></span><small style="color:#4ade80">${bobInSquad ? '✅ in your squad' : 'always online'}</small><button class="klein" id="uitnodigBob">${bobInSquad ? '❌ LEAVE SQUAD' : '📨 INVITE'}</button><button class="klein" id="zwaaiBob">👋</button>`;
         lijst.insertBefore(rij, lijst.firstChild);
         const leeg = [...lijst.children].find(d => /No friends yet/.test(d.textContent)); if (leeg) leeg.remove();
+        rij.querySelector('#uitnodigBob').addEventListener('click', e => { e.stopPropagation(); zetBobSquad(!bobInSquad); tekenVrienden(); });
         rij.querySelector('#zwaaiBob').addEventListener('click', e => { e.stopPropagation(); geluid('powerup'); toonPopup(`💚 Bob: ${BOB_VRIEND_ZINNEN[Math.floor(Math.random() * BOB_VRIEND_ZINNEN.length)]}`, '#4ade80'); });
     };
 }
+
+// 📨 BOB IN JE SQUAD: hij staat naast je in de lobby en speelt mee (sterker: hij schiet 3x zo snel)
+let bobInSquad = false;
+try { bobInSquad = localStorage.getItem('robotarena_bobsquad') === '1'; } catch (e) { /* */ }
+function zetBobSquad(aan) {
+    bobInSquad = aan;
+    try { localStorage.setItem('robotarena_bobsquad', aan ? '1' : '0'); } catch (e) { /* */ }
+    if (aan && typeof zetBob === 'function') zetBob(true);   // Bob moet natuurlijk aan staan
+    geluid('powerup');
+    toonPopup(aan ? '💚 Bob: "YES! Let\'s go, squad!" Bob joins your squad!' : '💚 Bob: "OK, see you later, friend!"', '#4ade80');
+}
+// in het uitnodig-menuutje van de lobby (de ➕ cirkels) staat Bob ook
+if (typeof openUitnodigKeuze === 'function') {
+    const oud = openUitnodigKeuze;
+    openUitnodigKeuze = function () {
+        oud();
+        const vak = document.getElementById('uitnodigKeuze');
+        if (!opslag.dev || !vak || vak.querySelector('#uitnodigBobLobby')) return;
+        const k = document.createElement('button'); k.className = 'uitKnop'; k.id = 'uitnodigBobLobby'; k.style.cssText = 'display:block;margin:6px auto;border-color:#22c55e';
+        k.textContent = bobInSquad ? '💚 Bob is in your squad (❌ leave)' : '💚 Invite Bob (Dev Buddy)';
+        k.addEventListener('click', e => { e.stopPropagation(); zetBobSquad(!bobInSquad); vak.classList.add('verborgen'); });
+        const h = vak.querySelector('h3'); if (h) h.after(k); else vak.prepend(k);
+    };
+}
+// 🏠 in de lobby: Bob staat op de laatste vriendencirkel
+let squadBobModel = null;
+{
+    const oud = lobbyFrame;
+    lobbyFrame = function (dt) {
+        oud(dt);
+        const aan = opslag.dev && bobInSquad && document.body.classList.contains('lobby');
+        if (aan && !squadBobModel) {
+            squadBobModel = bob.clone(); squadBobModel.scale.setScalar(0.9);
+            const bord = naamSprite('💚 Bob (squad)', '#86efac'); bord.position.y = 2.0; squadBobModel.add(bord);
+            scene.add(squadBobModel);
+        }
+        if (!squadBobModel) return;
+        squadBobModel.visible = aan;
+        if (!aan) return;
+        const [x, z] = VRIEND_PLEKKEN[VRIEND_PLEKKEN.length - 1], t = performance.now() / 1000;
+        squadBobModel.position.set(LOBBY_PODIUM.x + x, 0.5 + Math.sin(t * 2.5) * 0.1, LOBBY_PODIUM.z + z);
+        squadBobModel.rotation.set(0, Math.PI + Math.sin(t * 0.7) * 0.4, 0);
+    };
+}
+// ⚔️ in een potje: Bob vecht mee en schiet 3x zo snel (we gebruiken de "Bob Army"-boost)
+setInterval(() => {
+    if (!opslag.dev || !bobInSquad || !gestart) return;
+    if (!bobAan && typeof zetBob === 'function') zetBob(true);
+    if (typeof bobLegerTot !== 'undefined') bobLegerTot = Math.max(bobLegerTot, Date.now() + 600);
+}, 250);
