@@ -2,56 +2,82 @@
 // =====================================================================
 // 🛠️ ADMIN CHEAT PANEL (alleen als je DEV bent: dev code of je M&M dev-account)
 //   Openen: de 🛠️-knop rechtsonder, of de toets - (min).
-//   🛡️ GOD MODE = geen schade + insta-kill (elk schot sloopt een robot) + oneindige jetpack + super aim assist + teleport (I)
-//                + geen oplaadtijd voor vaardigheden + altijd rapid fire/dubbele schade + super snel + minigun meteen warm.
+//   🛡️ GOD MODE met OPTIES (elk los aan/uit): geen schade, insta-kill, oneindige jetpack, super aim assist, autofire,
+//                teleport (I), geen oplaadtijd, rapid fire + dubbele schade (+ minigun meteen warm), super snel.
 //   In online potjes met vrienden (versus/co-op) werken de cheats NIET: dat zou oneerlijk zijn.
 // =====================================================================
 let cheatGod = false;
-{   // 🛡️ god mode: we "pakken" de schade-functie in
+// 🛡️ GOD MODE-OPTIES: elke kracht kun je los aan/uit zetten (wordt bewaard)
+const GOD_OPTIES = {
+    schade:    ['🛡️', 'NO DAMAGE'],
+    instakill: ['💀', 'INSTA-KILL'],
+    jetpack:   ['🚀', '∞ JETPACK'],
+    aim:       ['🎯', 'AIM ASSIST'],
+    autofire:  ['🔫', 'AUTOFIRE'],
+    tp:        ['🌀', 'TELEPORT (I)'],
+    cooldowns: ['⏱️', 'NO COOLDOWNS'],
+    buffs:     ['⚡', 'RAPID + 2x DAMAGE'],
+    speed:     ['🏃', 'SUPER SPEED']
+};
+opslag.godOpties = opslag.godOpties && typeof opslag.godOpties === 'object' ? opslag.godOpties : {};
+/** staat god mode aan, mag het (niet online) en staat deze optie aan? */
+const god = optie => cheatGod && !versus && !coop && opslag.godOpties[optie] !== false;
+{   // 🛡️ geen schade: we "pakken" de schade-functie in
     const oud = auw;
-    auw = function (schade, bron) { if (cheatGod && !versus && !coop) return; return oud(schade, bron); };
+    auw = function (schade, bron) { if (god('schade')) return; return oud(schade, bron); };
 }
-{   // 💀 insta-kill: met god mode is elke treffer genoeg
+{   // 💀 insta-kill: elke treffer is genoeg
     const oud = raakRobot;
-    raakRobot = function (robot, schade = 1) { if (cheatGod && !versus && !coop) schade = 99999; return oud(robot, schade); };
+    raakRobot = function (robot, schade = 1) { if (god('instakill')) schade = 99999; return oud(robot, schade); };
 }
-{   // 🚀 oneindige jetpack: met god mode is je tank elke frame weer vol
+{   // 🔁 elke frame
     const oud = updateGeheimen;
     updateGeheimen = function (dt) {
         oud(dt);
         if (!cheatGod || versus || coop) return;
-        brandstof = JET_BRANDSTOF;                                  // 🚀 oneindige jetpack
-        cheatAim(dt || 1 / 60);                                     // 🎯 super aim
-        Object.keys(opladen).forEach(k => { opladen[k] = 0; });     // ⏱️ alle vaardigheden (E Q F G V C Z X B H) meteen weer klaar
-        buffs.snel = Math.max(buffs.snel, 0.5); buffs.kracht = Math.max(buffs.kracht, 0.5);   // ⚡💪 altijd rapid fire + dubbele schade
-        if (actiefWapen === 'minigun' && muisIngedrukt) wapenWarm = 1;   // 🌀 minigun meteen op volle snelheid
+        if (god('jetpack')) brandstof = JET_BRANDSTOF;                                   // 🚀 oneindige jetpack
+        if (god('aim')) cheatAim(dt || 1 / 60);                                          // 🎯 super aim
+        if (god('autofire')) cheatAutofire();                                            // 🔫 vanzelf schieten
+        if (god('cooldowns')) Object.keys(opladen).forEach(k => { opladen[k] = 0; });    // ⏱️ alle vaardigheden meteen weer klaar
+        if (god('buffs')) { buffs.snel = Math.max(buffs.snel, 0.5); buffs.kracht = Math.max(buffs.kracht, 0.5); if (actiefWapen === 'minigun') wapenWarm = 1; }   // ⚡💪🌀
     };
 }
-{   // 🏃 super snel lopen (god mode)
+{   // 🏃 super snel lopen
     const oud = pilootSnelheid;
-    pilootSnelheid = function () { return oud() * (cheatGod && !versus && !coop ? 1.7 : 1); };
+    pilootSnelheid = function () { return oud() * (god('speed') ? 1.7 : 1); };
 }
-// 🎯 SUPER AIM ASSIST (god mode): je camera draait razendsnel naar de robot die het dichtst bij je vizier staat
-function cheatAim(dt) {
-    if (!spelBezig || dood || (typeof wielOpen === 'function' && wielOpen())) return;
+/** de robot die het dichtst bij je vizier staat (binnen maxHoek), en hoe ver hij ernaast zit */
+function robotInVizier(maxHoek) {
     const voor = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
-    let beste = null, besteHoek = 1.22;   // 1.22 radialen = 70 graden: robots daarbuiten laten we met rust
+    let beste = null, besteHoek = maxHoek;
     vijanden.forEach(r => {
         if (!r.visible) return;
         const doel = r.position.clone(); doel.y += 1.0 * (r.scale.y || 1);
         const naar = doel.sub(camera.position), hoek = voor.angleTo(naar);
         if (hoek < besteHoek && naar.length() < 60) { besteHoek = hoek; beste = naar; }
     });
-    if (!beste) return;
-    const wilDraai = Math.atan2(-beste.x, -beste.z), wilKantel = Math.atan2(beste.y, Math.hypot(beste.x, beste.z));
+    return beste ? { naar: beste, hoek: besteHoek } : null;
+}
+// 🎯 SUPER AIM ASSIST: je camera draait razendsnel naar de robot die het dichtst bij je vizier staat
+function cheatAim(dt) {
+    if (!spelBezig || dood || (typeof wielOpen === 'function' && wielOpen())) return;
+    const doel = robotInVizier(1.22);   // 1.22 radialen = 70 graden: robots daarbuiten laten we met rust
+    if (!doel) return;
+    const wilDraai = Math.atan2(-doel.naar.x, -doel.naar.z), wilKantel = Math.atan2(doel.naar.y, Math.hypot(doel.naar.x, doel.naar.z));
     let verschil = wilDraai - draaiing; verschil = Math.atan2(Math.sin(verschil), Math.cos(verschil));   // (de korte kant om draaien)
     const snel = Math.min(1, dt * 18);   // heeeeel sterk
     draaiing += verschil * snel;
     kanteling = Math.max(-1.3, Math.min(1.3, kanteling + (wilKantel - kanteling) * snel));
 }
-// 🌀 TELEPORT (god mode, toets I): naar de plek waar je naar kijkt
+// 🔫 AUTOFIRE: staat er een robot (bijna) in je vizier? dan schiet je vanzelf
+function cheatAutofire() {
+    if (!spelBezig || dood || vuurTimer > 0 || (typeof wielOpen === 'function' && wielOpen())) return;
+    if (!robotInVizier(0.09)) return;   // 0.09 radialen = ongeveer 5 graden
+    schieten(); vuurTimer = vuurTijd();
+}
+// 🌀 TELEPORT (toets I): naar de plek waar je naar kijkt
 function cheatTeleport() {
-    if (!cheatGod || !eerlijk() || !inPotje()) return false;
+    if (!god('tp') || !inPotje()) return false;
     const voor = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
     let afstand = 30;
     if (voor.y < -0.05) afstand = Math.min(30, camera.position.y / -voor.y);   // waar je blik de vloer raakt (hoogte ÷ hoe schuin je naar beneden kijkt)
@@ -69,7 +95,7 @@ const eerlijk = () => !versus && !coop;
 const CHEATS = [
     ['💰', '+1000 BOLTS', 'altijd', () => { opslag.bolts += 1000; bewaar(); if (typeof tekenLobbyBalk === 'function') tekenLobbyBalk(); return '+1000 ⚙️'; }],
     ['⭐', '+50 SEASON XP', 'altijd', () => { if (typeof seizoenScherven === 'function') seizoenScherven(50); return '+50 ⭐'; }],
-    ['🛡️', 'GOD MODE (everything!)', 'altijd', () => { cheatGod = !cheatGod; if (cheatGod) toonBanner('🛡️ GOD MODE', 'NO DAMAGE • INSTA-KILL • ∞ JETPACK • AIM • TP (I) • NO COOLDOWNS • SPEED'); return cheatGod ? 'GOD MODE ON!' : 'GOD MODE OFF'; }],
+    ['🛡️', 'GOD MODE (options below)', 'altijd', () => { cheatGod = !cheatGod; if (cheatGod) toonBanner('🛡️ GOD MODE', Object.keys(GOD_OPTIES).filter(k => opslag.godOpties[k] !== false).map(k => GOD_OPTIES[k][1]).join(' • ')); return cheatGod ? 'GOD MODE ON!' : 'GOD MODE OFF'; }],
     ['❤️', 'FULL HEALTH', 'potje', () => { leven = maxLeven(); toonLeven(); return 'Full health'; }],
     ['💥', 'DESTROY ALL ROBOTS', 'potje', () => { const n = vijanden.length; vijanden.slice().forEach(r => raakRobot(r, 99999)); return `${n} robots destroyed`; }],
     ['⏭️', 'SKIP WAVE', 'potje', () => { spawnRij = []; vijanden.slice().forEach(r => raakRobot(r, 99999)); return 'Wave skipped'; }],
@@ -78,7 +104,7 @@ const CHEATS = [
     ['⚡', 'RAPID FIRE (30s)', 'potje', () => { buffs.snel = 30; return 'Rapid fire!'; }],
     ['💪', 'DOUBLE DAMAGE (30s)', 'potje', () => { buffs.kracht = 30; return 'Double damage!'; }],
     ['🌙', 'LOW GRAVITY (30s)', 'potje', () => { if (typeof maanTot === 'undefined') return 'Not in this version'; maanTot = Date.now() + 30000; return 'Moon jump!'; }],
-    ['🌀', 'TELEPORT (god mode, I)', 'potje', () => cheatTeleport() ? 'Teleported to where you look' : 'Turn on GOD MODE first'],
+    ['🌀', 'TELEPORT (god mode, I)', 'potje', () => cheatTeleport() ? 'Teleported to where you look' : 'Turn on GOD MODE + the TELEPORT option first'],
     ['🔫', 'SEASON POWER READY', 'potje', () => { if (typeof bobBeamLading !== 'undefined') bobBeamLading = 99; if (typeof terugPauze !== 'undefined') terugPauze = 0; if (typeof tijdStopPauze !== 'undefined') tijdStopPauze = 0; if (typeof glitchDashPauze !== 'undefined') glitchDashPauze = 0; if (typeof torenEnergie !== 'undefined') torenEnergie = 3; return 'Season power charged'; }]
 ];
 function cheat(i) {
@@ -96,8 +122,18 @@ function tekenCheats() {
     vak.innerHTML = `<div class="cheatKop">🛠️ ADMIN CHEATS ${!eerlijk() ? '<small>(off in online matches)</small>' : ''}</div><div class="cheatRaster">${CHEATS.map(([ic, naam, wanneer], i) => {
         const uit = !eerlijk() || (wanneer === 'potje' && !inPotje()), aan = i === 2 && cheatGod;
         return `<button class="cheatKnop ${uit ? 'uit' : ''} ${aan ? 'aan' : ''}" data-cheat="${i}"><span>${ic}</span>${naam}</button>`;
-    }).join('')}</div>${inPotje() ? '<button class="cheatKnop cheatVerder" data-verder="1">▶ RESUME PLAYING</button>' : ''}<small class="cheatTip">Tip: press - to open/close (closing = back in the game)</small>`;
+    }).join('')}</div>
+        <div class="cheatKop" style="margin-top:10px">🛡️ GOD MODE OPTIONS ${cheatGod ? '' : '<small style="color:#94a3b8">(turn on GOD MODE to use them)</small>'}</div>
+        <div class="cheatRaster">${Object.entries(GOD_OPTIES).map(([k, [ic, naam]]) => {
+            const aan = opslag.godOpties[k] !== false;
+            return `<button class="cheatKnop godOptie ${aan ? 'aan' : ''} ${cheatGod ? '' : 'uit'}" data-godoptie="${k}"><span>${ic}</span>${naam}<b>${aan ? 'ON' : 'OFF'}</b></button>`;
+        }).join('')}</div>${inPotje() ? '<button class="cheatKnop cheatVerder" data-verder="1">▶ RESUME PLAYING</button>' : ''}<small class="cheatTip">Tip: press - to open/close (closing = back in the game)</small>`;
     vak.querySelectorAll('[data-cheat]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); cheat(Number(b.dataset.cheat)); }));
+    vak.querySelectorAll('[data-godoptie]').forEach(b => b.addEventListener('click', e => {
+        e.stopPropagation();
+        const k = b.dataset.godoptie; opslag.godOpties[k] = opslag.godOpties[k] === false; bewaar(); geluid('powerup');
+        toonPopup(`🛡️ ${GOD_OPTIES[k][0]} ${GOD_OPTIES[k][1]}: ${opslag.godOpties[k] ? 'ON' : 'OFF'}`, '#4ade80'); tekenCheats();
+    }));
     const verder = vak.querySelector('[data-verder]'); if (verder) verder.addEventListener('click', e => { e.stopPropagation(); wisselCheats(); });
 }
 function wisselCheats() {
@@ -127,6 +163,7 @@ function wisselCheats() {
         .cheatKnop { display: flex; gap: 6px; align-items: center; text-align: left; font-family: inherit; font-size: 10px; letter-spacing: 1px; padding: 7px 8px; border-radius: 9px; cursor: pointer;
             background: #052e16; color: #dcfce7; border: 1px solid #166534; } .cheatKnop span { font-size: 16px; }
         .cheatKnop:hover { border-color: #4ade80; } .cheatKnop.uit { opacity: 0.4; } .cheatKnop.aan { background: #166534; border-color: #4ade80; box-shadow: 0 0 10px #22c55e88; }
+        .godOptie b { margin-left: auto; font-size: 9px; color: #f87171; } .godOptie.aan b { color: #4ade80; }
         .cheatVerder { width: 100%; justify-content: center; margin-top: 6px; font-size: 12px; background: #166534; border-color: #4ade80; }
         .cheatTip { display: block; margin-top: 6px; color: #64748b; font-size: 10px; }`;
     document.head.appendChild(st);
