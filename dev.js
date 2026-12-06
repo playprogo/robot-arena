@@ -128,3 +128,20 @@ setTimeout(checkMMDev, 2500); setInterval(checkMMDev, 5000);
         setTimeout(() => location.reload(), 700);
     });
 })();
+
+// 💚 DEVELOPERS HEBBEN BOB IN HUN VRIENDENLIJST (een nep-vriend: hij bestaat alleen in jouw spel, niet op de vriendenserver)
+const BOB_VRIEND_ZINNEN = ['Beep boop! Hi developer! 💚', 'Did you fix all the bugs yet? 🐛', 'I tested the new update. It is AWESOME!', 'Friend! Let\'s smash some robots!', 'Psst... try the cheat panel with the - key 🛠️', 'I am always online. Robots don\'t sleep! 🤖', 'Thank you for making me! 💚'];
+{
+    const oud = tekenVrienden;
+    tekenVrienden = function () {
+        oud();
+        const p = document.getElementById('vriendenPaneel');
+        if (!opslag.dev || !p || !vr.profiel) return;
+        const lijst = p.querySelector('.vriendRij') ? p.querySelector('.vriendRij').parentNode : p.lastElementChild;
+        const rij = document.createElement('div'); rij.className = 'vriendRij';
+        rij.innerHTML = '<span class="stip aan"></span><span>💚</span><span class="naam">Bob <small style="color:#4ade80">(Dev Buddy)</small></span><small style="color:#4ade80">always online</small><button class="klein" id="zwaaiBob">👋 WAVE</button>';
+        lijst.insertBefore(rij, lijst.firstChild);
+        const leeg = [...lijst.children].find(d => /No friends yet/.test(d.textContent)); if (leeg) leeg.remove();
+        rij.querySelector('#zwaaiBob').addEventListener('click', e => { e.stopPropagation(); geluid('powerup'); toonPopup(`💚 Bob: ${BOB_VRIEND_ZINNEN[Math.floor(Math.random() * BOB_VRIEND_ZINNEN.length)]}`, '#4ade80'); });
+    };
+}
