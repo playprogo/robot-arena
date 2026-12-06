@@ -7,7 +7,7 @@
 //   Met UNRELEASED aan zie je ook wat er nog NIET uit is (de volgende versie).
 // =====================================================================
 const RA_VERSIE = { nr: '3.0.3', naam: 'THE RIFT UPDATE', datum: '6 Dec 2026' };
-const RA_VERSIE_NIEUW = { nr: '3.1.0', naam: 'CHAPTER 2: THE GLITCH', datum: 'April 2027' };   // (alleen met UNRELEASED aan)
+const RA_VERSIE_NIEUW = { nr: '3.2.0', naam: 'CHAPTER 3: BOB.EXE', datum: 'August 2027' };   // (alleen met UNRELEASED aan)
 const RA_NIEUWS = [
     { versie: '3.0.3', titel: '👤 M&M ACCOUNT + SHARED FRIENDS', datum: '6 Dec 2026', items: [
         ['👤', 'M&M Account', 'Make your account on m-m-studios.vercel.app: one code for ALL our games, with your own name and emoji. Type it in SETTINGS → Cloud Save.'],
@@ -42,6 +42,14 @@ const RA_NIEUWS_VOORUIT = { versie: '3.1.0', titel: '👾 CHAPTER 2: THE GLITCH 
     ['🎬', '4 new live events', 'The Glitch Awakens, System Crash, The Code Wave and The Reboot.']
 ] };
 
+const RA_NIEUWS_VOORUIT_C3 = { versie: '3.2.0', titel: '🟡 CHAPTER 3: BOB.EXE (UNRELEASED)', datum: 'August 2027', items: [
+    ['😱', 'The big plot twist', 'Bob acts weird, the Rift Hunter takes off his hood... and who made all the villains? Play the story to find out!'],
+    ['🗺️', 'New map: TIME CITADEL', 'Giant clock towers, flying golden gears and a spinning hourglass.'],
+    ['🎮', 'A new gameplay every season', 'Golden Bob helper, Time Rifts (old seasons come back!), REWIND (U) and Choose your Bob (Past or Future + TIME STOP).'],
+    ['🎟️', '8 new pass skins', 'Glitched Bob, Golden Eye, Time Knight, Clockwork Bot, Rift Hunter Unmasked, Future Bob, Bob Prime and Omega Bob.'],
+    ['🎬', '4 new live events + 8 story missions', 'The Message, Time Collapse, Unmasked and the chapter finale BOB VS BOB.'],
+    ['🏠', 'A unique lobby every season', 'Rifts, ice crystals, a mothership, castles, glitch city, a code ocean, clocks, a theater... the lobby changes with every season!']
+] };
 const raVersieTekst = () => (typeof vroegAan !== 'undefined' && vroegAan) ? `v${RA_VERSIE_NIEUW.nr} • ${RA_VERSIE_NIEUW.naam} (UNRELEASED)` : `v${RA_VERSIE.nr} • ${RA_VERSIE.naam}`;
 let nieuwGezien = '';
 try { nieuwGezien = localStorage.getItem('robotarena_nieuws') || ''; } catch (e) { /* */ }
@@ -49,7 +57,7 @@ try { nieuwGezien = localStorage.getItem('robotarena_nieuws') || ''; } catch (e)
 function toonNieuws() {
     let vak = document.getElementById('nieuwsVak');
     if (!vak) { vak = document.createElement('div'); vak.id = 'nieuwsVak'; document.body.appendChild(vak); vak.addEventListener('click', e => { e.stopPropagation(); if (e.target === vak) sluitNieuws(); }); }
-    const lijst = (typeof vroegAan !== 'undefined' && vroegAan) ? [RA_NIEUWS_VOORUIT, ...RA_NIEUWS] : RA_NIEUWS;
+    const lijst = (typeof vroegAan !== 'undefined' && vroegAan) ? [RA_NIEUWS_VOORUIT_C3, RA_NIEUWS_VOORUIT, ...RA_NIEUWS] : RA_NIEUWS;
     vak.innerHTML = `<div class="nieuwsKaart"><h2>📰 WHAT'S NEW</h2><div class="nieuwsVersie">📦 ${raVersieTekst()}</div>
         ${lijst.map(u => `<div class="nieuwsUpdate"><div class="nieuwsTitel">${u.titel} <small>v${u.versie} • ${u.datum}</small></div>
             ${u.items.map(([ic, kop, tekst]) => `<div class="nieuwsItem"><span>${ic}</span><div><b>${kop}</b><br>${tekst}</div></div>`).join('')}</div>`).join('')}

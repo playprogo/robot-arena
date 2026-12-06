@@ -193,7 +193,58 @@ Object.assign(LIVE_EPISODES, {
         t10: ['🔄 THE REBOOT IS COMPLETE!', 'Both worlds are fresh and free! 🎁', '#facc15'], t11: ['M&M STUDIOS PRESENTS: CHAPTER 2 • THE GLITCH', 'Thank you for playing! CHAPTER 3 COMING SOON 💜', '#f472b6'],
         reward: { bolts: 1200, raSkin: 'rebooted', mmc: 2500, bobc: 60, kdSkin: 'rebooted' } })
 });
-const LIVE_EPISODE_ORDER = ['rift', 'frozen', 'mothership', 'finale', 'glitchwake', 'crash', 'codewave', 'reboot'];
+// ---------------------------------------------------------------------
+// 📖 CHAPTER 3: "BOB.EXE" (augustus t/m november 2027). Bob doet raar... en alle schurken waren eigenlijk BOB.
+// (Ook met het recept c2Aflevering. De schurk krijgt goud in plaats van groen: Omega Bob.)
+// ---------------------------------------------------------------------
+function c3Aflevering(o) { const ep = c2Aflevering(o); ep.colors.villain = o.villain || '#facc15'; ep.colors.evilA = o.evilA || '#facc15'; ep.colors.evilB = o.evilB || '#f97316'; return ep; }
+Object.assign(LIVE_EPISODES, {
+    message: c3Aflevering({ nr: 9, name: 'THE MESSAGE', icon: '📡', season: 'August 2027', prop: 'portal',
+        a: '#facc15', b: '#22d3ee', alarm: '250,204,21', sky: '14,10,0', crack: '#fef9c3', firework: ['#facc15', '#22d3ee', '#ffffff'],
+        spawn: { ra: ['📡', '⏳', '🤖', '✉️'], kd: ['📡', '⏳', '🟢', '✉️'] },
+        t0: ['📡 INCOMING SIGNAL... FROM THE FUTURE?!', 'Bob\'s eyes flicker gold...', '#facc15'], t1: ['⏳ TIME IS CRACKING', 'The date on every clock is WRONG...', '#facc15'],
+        t2: ['📡 A MESSAGE IN THE SKY', 'Golden letters appear between the stars...', '#facc15'], t3: ['🤖 GOLDEN ROBOTS FROM THE FUTURE!', 'They are looking for someone...', '#facc15'],
+        t4: ['✉️ THE MESSAGE SAYS:', '"D O N \' T   T R U S T   B O B"', '#ef4444'], t5: ['🤖 BOB: W-what? Why would anyone say that?', '...why are my eyes GOLDEN?', '#22d3ee'],
+        t6: ['⚔️ STOP THE FUTURE ROBOTS!', 'TAP / CLICK to jam the signal!', '#facc15'], barLabel: '📡 JAM THE SIGNAL • TAP / CLICK!',
+        t8: ['🎯 RIFT HUNTER: I\'LL HELP. FOR NOW.', 'Charge the beam together!', '#22d3ee'], helper: 'Rift Hunter watches Bob very closely...',
+        t9: ['🔫 BEAM: FIRE!', '📡 SIGNAL... LOST...', '#22d3ee'],
+        t10: ['✅ THE SIGNAL IS GONE', 'But who sent it? And why? 🎁', '#facc15'], t11: ['TO BE CONTINUED...', 'NEXT SEASON: ⏳ TIME COLLAPSE', '#f472b6'],
+        reward: { bolts: 700, raSkin: 'futuresignal', mmc: 1400, bobc: 35, kdSkin: 'futuresignal' } }),
+    timecollapse: c3Aflevering({ nr: 10, name: 'TIME COLLAPSE', icon: '⏳', season: 'September 2027', prop: 'final', extraFx: ['snow'],
+        a: '#38bdf8', b: '#facc15', alarm: '56,189,248', sky: '2,8,20', crack: '#e0f2fe', firework: ['#38bdf8', '#facc15', '#a855f7', '#22c55e'],
+        spawn: { ra: ['🌀', '❄️', '🛸', '👾', '⏳'], kd: ['🌀', '❄️', '🛸', '👾', '⏳'] }, invFx: ['meteors', 'tractor'],
+        t0: ['⏳ TIME IS BREAKING APART', 'Yesterday, today and tomorrow... all at once', '#38bdf8'], t1: ['🌀❄️🛸👾 THE PAST IS BACK!', 'The Rift, the Core, the Mothership AND the Glitch?!', '#38bdf8'],
+        t2: ['⏳ A TIME VORTEX!', 'Every season of every chapter, crashing together!', '#38bdf8'], t3: ['⚔️ ENEMIES FROM ALL OF HISTORY!', 'Fight the past AND the future!', '#38bdf8'],
+        t4: ['🌑 A SHADOW IN THE VORTEX...', 'It looks... a bit like Bob?', '#facc15'], t5: ['🌑 ???: THE PAST CAN BE REWRITTEN.', 'AND I WILL REWRITE ALL OF IT.', '#facc15'],
+        t6: ['⚔️ HOLD THE TIMELINE TOGETHER!', 'TAP / CLICK to fix time!', '#38bdf8'], barLabel: '⏳ TIMELINE STABILITY • TAP / CLICK!', barDir: 'up',
+        t8: ['🤖 BOB: TOGETHER, WE CAN FIX TIME!', 'Charge the TIME BEAM!', '#22d3ee'], beamLabel: '⏳ TIME BEAM CHARGE • TAP / CLICK!',
+        t9: ['⏳ TIME BEAM!', '🌑 ???: THIS IS NOT OVER...', '#22d3ee'],
+        t10: ['✅ TIME IS STABLE AGAIN', 'For now... 🎁', '#38bdf8'], t11: ['RIFT HUNTER: "I HAVE TO TELL YOU SOMETHING."', 'NEXT SEASON: 🎭 UNMASKED', '#f472b6'],
+        reward: { bolts: 800, raSkin: 'timeshard', mmc: 1600, bobc: 40, kdSkin: 'timeshard' } }),
+    unmasked: c3Aflevering({ nr: 11, name: 'UNMASKED', icon: '🎭', season: 'October 2027', prop: 'portal',
+        a: '#22d3ee', b: '#c084fc', alarm: '34,211,238', sky: '4,8,18', crack: '#cffafe', firework: ['#22d3ee', '#c084fc', '#facc15'],
+        spawn: { ra: ['🎭', '⏳', '🤖'], kd: ['🎭', '⏳', '🟢'] },
+        t0: ['🎭 THE RIFT HUNTER WANTS TO TALK', 'Everyone is gathering in the Time Citadel...', '#22d3ee'], t1: ['⏳ THE CLOCKS STOP', 'Total silence...', '#22d3ee'],
+        t2: ['🎯 RIFT HUNTER: "IT IS TIME YOU KNOW THE TRUTH."', 'He reaches for his hood...', '#22d3ee'], t3: ['⚔️ FUTURE ROBOTS ATTACK!', 'Someone does NOT want the truth to come out!', '#22d3ee'],
+        t4: ['🎭 THE HOOD COMES OFF...', '...', '#facc15'], t5: ['😱 THE RIFT HUNTER... IS BOB!', 'FUTURE BOB: "I came from the future to warn you."', '#facc15'],
+        t6: ['⚔️ PROTECT FUTURE BOB!', 'TAP / CLICK to keep the future robots away!', '#22d3ee'], barLabel: '🛡️ PROTECT FUTURE BOB • TAP / CLICK!', barDir: 'up',
+        t8: ['🤖 BOB + FUTURE BOB: TOGETHER!', 'TWO Bobs, ONE beam!', '#22d3ee'], beamLabel: '💚 DOUBLE BOB BEAM • TAP / CLICK!',
+        t9: ['💚💚 DOUBLE BOB BEAM!', 'FUTURE BOB: "The real enemy is still coming..."', '#22d3ee'],
+        t10: ['✅ THE TRUTH IS OUT', 'Rift Hunter = Future Bob! 🎁', '#22d3ee'], t11: ['FUTURE BOB: "HE IS COMING. OMEGA BOB."', 'NEXT SEASON: 👑 OMEGA BOB', '#f472b6'],
+        reward: { bolts: 900, raSkin: 'unmasked', mmc: 1800, bobc: 45, kdSkin: 'unmasked' } }),
+    bobvsbob: c3Aflevering({ nr: 12, name: 'BOB VS BOB', icon: '👑', season: 'November 2027', prop: 'final', big: true, extraFx: ['snow'],
+        a: '#facc15', b: '#22d3ee', alarm: '250,204,21', sky: '16,10,0', crack: '#fef08a', villain: '#facc15', evilA: '#facc15', evilB: '#ef4444', firework: ['#facc15', '#22d3ee', '#22c55e', '#f472b6', '#ffffff'],
+        spawn: { ra: ['👑', '🌀', '❄️', '🛸', '👾', '⏳'], kd: ['👑', '🌀', '❄️', '🛸', '👾', '⏳'] }, invFx: ['meteors', 'tractor'],
+        t0: ['🚨 ALL OF TIME IS SHAKING', 'This is the final battle of Chapter 3.', '#facc15'], t1: ['👑 A GOLDEN CROWN IN THE SKY', 'He is here.', '#facc15'],
+        t2: ['💥 THE OMEGA PORTAL OPENS', 'Every enemy from every chapter pours out!', '#facc15'], t3: ['⚔️ THE BIGGEST BATTLE IN HISTORY!', 'Bob, Future Bob, Rift Hunter... and YOU!', '#facc15'],
+        t4: ['👑👑👑', 'OMEGA BOB... IS GIANT', '#facc15'], t5: ['👑 OMEGA BOB: I MADE THE RIFTS. I MADE EVIL BOB. I MADE THE GLITCH.', 'BECAUSE I AM BOB. FROM THE END OF TIME.', '#facc15'],
+        t6: ['⚔️ FINAL BOSS: OMEGA BOB!', 'EVERYONE: TAP / CLICK AND FIGHT!', '#facc15'], barLabel: '👑 OMEGA BOB • TAP / CLICK!',
+        t8: ['🤖 BOB: "I DON\'T WANT TO FIGHT YOU. I WANT TO HELP YOU."', 'Charge the FRIENDSHIP BEAM!', '#22d3ee'], beamLabel: '💚 FRIENDSHIP BEAM • TAP / CLICK!', helper: 'Bob reaches out his hand...',
+        t9: ['💚 THE FRIENDSHIP BEAM!', '👑 OMEGA BOB: "...you... still believe in me?"', '#22c55e'],
+        t10: ['✨ BOB, FUTURE BOB AND OMEGA BOB BECOME... BOB PRIME!', 'The rifts close forever. 🎁', '#facc15'], t11: ['M&M STUDIOS PRESENTS: CHAPTER 3 • BOB.EXE', '...a red eye opens in the dark. 👁️ TO BE CONTINUED', '#ef4444'],
+        reward: { bolts: 1500, raSkin: 'bobprime', mmc: 3000, bobc: 75, kdSkin: 'bobprime' } })
+});
+const LIVE_EPISODE_ORDER = ['rift', 'frozen', 'mothership', 'finale', 'glitchwake', 'crash', 'codewave', 'reboot', 'message', 'timecollapse', 'unmasked', 'bobvsbob'];
 
 // 📖 CHAPTER 1: "THE EVIL BOB SAGA" — elk seizoen (een maand) heeft een verhaal en eindigt met een live show
 const LIVE_SEASONS = {
@@ -217,6 +268,17 @@ Object.assign(LIVE_SEASONS, {
         story: 'The Glitch escaped into the sea and turned it into an OCEAN OF CODE. Grab a code surfboard: something huge is growing under the water.' },
     '2027-07': { chapter: 2, season: 4, name: 'THE REBOOT', episode: 'reboot', passSkins: 'Reboot Bob & The Glitch',
         story: 'The Glitch wants to become the new system of both worlds. Bob has one plan left: a REBOOT. Choose your side, Team Bob or Team Glitch, and get ready for the end of Chapter 2.' }
+});
+// 📖 CHAPTER 3: BOB.EXE
+Object.assign(LIVE_SEASONS, {
+    '2027-08': { chapter: 3, season: 1, name: 'SOMETHING\'S WRONG WITH BOB', episode: 'message', passSkins: 'Glitched Bob & Golden Eye',
+        story: 'After The Reboot everything is calm... but Bob acts strange. Sometimes his eyes flicker GOLD. He knows things that have not happened yet. And the Rift Hunter keeps watching him...' },
+    '2027-09': { chapter: 3, season: 2, name: 'TIME RIFTS', episode: 'timecollapse', passSkins: 'Time Knight & Clockwork Bot',
+        story: 'Time is breaking. Old seasons come back for a moment: snow from the Frozen Core, beams from the Mothership, glitches from Chapter 2. Somebody is messing with the past.' },
+    '2027-10': { chapter: 3, season: 3, name: 'UNMASKED', episode: 'unmasked', passSkins: 'Rift Hunter Unmasked & Future Bob',
+        story: 'The Rift Hunter says he has to tell you something. In the Time Citadel, the clocks stop. Who is under that hood?' },
+    '2027-11': { chapter: 3, season: 4, name: 'OMEGA BOB', episode: 'bobvsbob', passSkins: 'Bob Prime & Omega Bob',
+        story: 'The truth: the rifts, Evil Bob and The Glitch were ALL made by OMEGA BOB, a Bob from the end of time who wants to rewrite the past. Choose Past Bob or Future Bob as your helper. This is the end of Chapter 3.' }
 });
 /** 🔓 UNRELEASED: met early access kun je een ander seizoen bekijken (alleen in Robot Arena) */
 function livePreview() { try { return (((typeof vroegAan !== 'undefined' && vroegAan) || (typeof opslag !== 'undefined' && opslag.dev)) && localStorage.getItem('robotarena_preview')) || ''; } catch (e) { return ''; } }
