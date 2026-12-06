@@ -112,6 +112,7 @@ async function cloudLaden() {
         if (r.status === 200) { cloudSamen(r.json.data); cloudMelding('✅ Loaded from the cloud'); }
         else if (r.status === 404) { cloudMelding('☁️ New code: saving your stuff now...'); await cloudOpslaan(); }
         else cloudMelding(`❌ ${r.json.error || 'Could not load'}`);
+        haalMMProfiel(cloudCode);   // 👤 (heb je op de website je M&M-profiel veranderd? dan hier ook)
     } catch (e) { cloudMelding('❌ No connection'); }
     tekenCloud();
 }
@@ -150,8 +151,26 @@ document.getElementById('cloudLaad').addEventListener('click', e => {
 // ---------------------------------------------------------------------
 const KD_NAAR_RA_ICOON = ['👑', '💚', '🤖', '🐉', '🦄', '🐱', '🐶', '🦊', '🐼', '🐸', '🦁', '🐧',      // 🏰→👑 🟢→💚
     '👑', '🎯', '🛡️', '🎯', '💥', '❄️', '🔥', '⚡', '🌈', '🌟', '🚀', '🌟', '🎮', '🌟', '🕷️', '👻', '🎃', '🛸'];   // ⚔️→🎯 🏹→🎯 💣→💥 🍕→🌟 🧙→🌟 🥷→🕷️ 🌌→🛸
+/** 👤 M&M ACCOUNT: de bijnaam + emoji die je op onze website koos (zelfde code) worden je profiel hier. */
+async function haalMMProfiel(code) {
+    if (typeof vr === 'undefined' || !code) return false;
+    try {
+        const antwoord = await fetch(CLOUD_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'load', code, game: 'mm' }) });
+        if (antwoord.status !== 200) return false;
+        const p = (await antwoord.json()).data, ra = p ? RA_ICONEN.indexOf(p.icon) : -1;
+        if (ra < 0 || !geldigeBijnaam(p.nick)) return false;
+        if (vr.profiel && vr.profiel.n === p.nick && vr.profiel.i === ra + ICOON_START) return true;
+        vr.profiel = { n: p.nick, i: ra + ICOON_START };
+        bewaarVrienden();
+        if (typeof tekenVrienden === 'function') tekenVrienden();
+        if (typeof vriendenKlaar !== 'undefined' && vriendenKlaar && typeof ping === 'function') ping(); else if (typeof startVrienden === 'function') startVrienden();
+        cloudMelding(`👤 M&M account: you are ${p.icon} ${bijnaam(p.nick)}!`);
+        return true;
+    } catch (e) { return false; }
+}
 async function haalKdProfiel(code) {
     if (typeof vr === 'undefined') return;
+    if (await haalMMProfiel(code)) return;   // 👤 een M&M-account gaat voor
     try {
         const r = await cloudVraag('profile', undefined, code);
         if (r.status !== 200 || !r.json.profile) return;

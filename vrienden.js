@@ -23,7 +23,8 @@ const MAX_VRIENDEN = 30, PING_MS = 45000, ONLINE_MS = 100000, UITNODIGING_MS = 5
 const bijnaam = n => { const [a, b, c] = String(n || '').split('.'); return BIJNAAM_1[a] && BIJNAAM_2[b] && /^\d{1,2}$/.test(c || '') ? `${BIJNAAM_1[a]}${BIJNAAM_2[b]}${c === '00' ? '' : Number(c)}` : 'Mystery Robot'; };
 const geldigeBijnaam = n => /^\d{1,2}\.\d{1,2}\.\d{1,2}$/.test(String(n || '')) && bijnaam(n) !== 'Mystery Robot';
 const mooi = c => c ? `${c.slice(0, 4)}-${c.slice(4)}` : '';
-const icoonVan = i => RA_ICONEN[i - ICOON_START] || '🤖';
+const KD_ICONEN = ['🏰', '🟢', '🤖', '🐉', '🦄', '🐱', '🐶', '🦊', '🐼', '🐸', '🦁', '🐧', '👑', '⚔️', '🛡️', '🏹', '💣', '❄️', '🔥', '⚡', '🌈', '🍕', '🚀', '🌟', '🎮', '🧙', '🥷', '👻', '🎃', '🌌'];   // (Kingdom Defense: 0-29)
+const icoonVan = i => (i < ICOON_START ? KD_ICONEN[i] : RA_ICONEN[i - ICOON_START]) || '🤖';
 
 let vr = { profiel: null, lijst: [] };   // profiel = { n: "12.7.42", i: 30 }
 try { vr = { ...vr, ...(JSON.parse(localStorage.getItem('robotarena_vrienden') || 'null') || {}) }; } catch (e) { /* */ }
@@ -64,7 +65,7 @@ function ping() {
 function kijkNaarVriend(code) {
     db.ref(`fc/${code}`).on('value', s => {
         const v = s.val(), f = vr.lijst.find(x => x.c === code);
-        if (v && f) { if (geldigeBijnaam(v.n)) f.n = v.n; if (v.i >= ICOON_START && v.i < 60) f.i = v.i; }
+        if (v && f) { if (geldigeBijnaam(v.n)) f.n = v.n; if (v.i >= 0 && v.i < 60) { f.i = v.i; f.kd = v.i < ICOON_START; } }   // 🏰 0-29 = een Kingdom Defense-speler
         vstatus[code] = { gezien: v ? Number(v.t) || 0 : 0 };
         tekenVrienden();
     }, () => {});
@@ -80,8 +81,7 @@ async function voegVriendToe(tekst) {
     let v = null;
     try { v = (await db.ref(`fc/${code}`).once('value')).val(); } catch (e) { return '📡 The server did not answer.'; }
     if (!v) return '❓ Nobody has that code (yet). Ask your friend to open 👥 FRIENDS once.';
-    if (!(v.i >= ICOON_START)) return '🏰 That is a Kingdom Defense code! Ask for their ROBOT ARENA friend code.';
-    vr.lijst.push({ c: code, n: v.n, i: v.i });
+    vr.lijst.push({ c: code, n: v.n, i: v.i, kd: v.i < ICOON_START });   // 🏰 Kingdom Defense-vrienden mogen nu ook (je ziet dan dat ze KD spelen)
     bewaarVrienden(); kijkNaarVriend(code);
     return `🎉 ${bijnaam(v.n)} is now your friend! Ask them to add your code too.`;
 }
@@ -98,7 +98,7 @@ async function nodigUit(code) {
     } catch (e) { vriendMelding('❌ The invite could not be sent.'); }
 }
 function krijgUitnodiging(van, v) {
-    const vriend = vr.lijst.find(f => f.c === van);
+    const vriend = vr.lijst.find(f => f.c === van && !f.kd);   // (een uitnodiging uit Kingdom Defense is voor een KD-kamer: die negeren we)
     const oud = !v || Date.now() + tijdVerschil - (Number(v.t) || 0) > UITNODIGING_MS;
     if (oud || !vriend || !/^[A-Z]{4}$/.test(v.r || '')) { db.ref(`inv/${mijnVriendcode()}/${van}`).remove().catch(() => {}); return; }
     uitnodigingen = uitnodigingen.filter(u => u.van !== van).concat([{ van, kamer: v.r, n: v.n, i: v.i }]);
@@ -167,7 +167,7 @@ function tekenVrienden() {
         <div><input id="vriendInvoer" maxlength="9" placeholder="FRIEND CODE" autocomplete="off" spellcheck="false"> <button class="klein" id="vriendToevoegen">➕ ADD</button></div>
         <div id="vriendMelding">${vriendenKlaar ? '' : '📡 connecting...'}</div>
         <div>${vr.lijst.length ? vr.lijst.map(f => `<div class="vriendRij"><span class="stip ${isOnline(f.c) ? 'aan' : ''}"></span><span>${icoonVan(f.i)}</span><span class="naam">${bijnaam(f.n)}</span>
-            ${isOnline(f.c) ? `<button class="klein" data-uitnodig="${f.c}">📨 INVITE</button>` : '<small style="color:#64748b">offline</small>'}<button class="klein" data-wegvriend="${f.c}">🗑️</button></div>`).join('')
+            ${isOnline(f.c) ? (f.kd || f.i < ICOON_START ? '<small style="color:#fde047">🏰 playing Kingdom Defense</small>' : `<button class="klein" data-uitnodig="${f.c}">📨 INVITE</button>`) : '<small style="color:#64748b">offline</small>'}<button class="klein" data-wegvriend="${f.c}">🗑️</button></div>`).join('')
             : '<div style="color:#64748b;font-size:14px">No friends yet. Give your code to a friend, and add theirs!</div>'}</div>`;
     const inv = document.getElementById('vriendInvoer');
     inv.addEventListener('click', e => e.stopPropagation());

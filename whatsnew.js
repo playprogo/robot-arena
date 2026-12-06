@@ -6,9 +6,13 @@
 //   Spelers die de nieuwste update nog niet zagen, krijgen hem 1 keer vanzelf te zien (en een NEW-bolletje op de knop).
 //   Met UNRELEASED aan zie je ook wat er nog NIET uit is (de volgende versie).
 // =====================================================================
-const RA_VERSIE = { nr: '3.0.2', naam: 'THE RIFT UPDATE', datum: '6 Dec 2026' };
+const RA_VERSIE = { nr: '3.0.3', naam: 'THE RIFT UPDATE', datum: '6 Dec 2026' };
 const RA_VERSIE_NIEUW = { nr: '3.1.0', naam: 'CHAPTER 2: THE GLITCH', datum: 'April 2027' };   // (alleen met UNRELEASED aan)
 const RA_NIEUWS = [
+    { versie: '3.0.3', titel: '👤 M&M ACCOUNT + SHARED FRIENDS', datum: '6 Dec 2026', items: [
+        ['👤', 'M&M Account', 'Make your account on m-m-studios.vercel.app: one code for ALL our games, with your own name and emoji. Type it in SETTINGS → Cloud Save.'],
+        ['👥', 'Friends from Kingdom Defense', 'You can now add Kingdom Defense friend codes too. You see when they are playing Kingdom Defense!']
+    ] },
     { versie: '3.0.2', titel: '✨ SKIN STYLES + 🎵 LOBBY MUSIC', datum: '6 Dec 2026', items: [
         ['✨', 'Skin styles', 'Every robot skin now has 4 styles: NORMAL, GOLD, SHADOW and NEON (the neon one changes color!). Pick them in the 🎒 LOCKER under your skins.'],
         ['🎵', 'Lobby music', 'Choose the music in the lobby: Chill Circuit, Boss Mode, 8-Bit Hero, Rift Echo, Glitch Beats or Kingdom March (🎒 LOCKER → MUSIC).']
