@@ -61,13 +61,12 @@ function robotInVizier(maxHoek) {
 // 🎯 SUPER AIM ASSIST: je camera draait razendsnel naar de robot die het dichtst bij je vizier staat
 function cheatAim(dt) {
     if (!spelBezig || dood || (typeof wielOpen === 'function' && wielOpen())) return;
-    const doel = robotInVizier(1.22);   // 1.22 radialen = 70 graden: robots daarbuiten laten we met rust
+    const doel = robotInVizier(2.1);   // 2.1 radialen = 120 graden: bijna alles wat je ziet (alleen robots achter je laten we met rust)
     if (!doel) return;
     const wilDraai = Math.atan2(-doel.naar.x, -doel.naar.z), wilKantel = Math.atan2(doel.naar.y, Math.hypot(doel.naar.x, doel.naar.z));
     let verschil = wilDraai - draaiing; verschil = Math.atan2(Math.sin(verschil), Math.cos(verschil));   // (de korte kant om draaien)
-    const snel = Math.min(1, dt * 18);   // heeeeel sterk
-    draaiing += verschil * snel;
-    kanteling = Math.max(-1.3, Math.min(1.3, kanteling + (wilKantel - kanteling) * snel));
+    draaiing += verschil;   // 🔒 LOCK-ON: meteen precies op de robot (niet meer langzaam ernaartoe draaien)
+    kanteling = Math.max(-1.3, Math.min(1.3, wilKantel));
 }
 // 🔫 AUTOFIRE: staat er een robot (bijna) in je vizier? dan schiet je vanzelf
 function cheatAutofire() {
