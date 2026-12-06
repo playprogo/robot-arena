@@ -35,7 +35,7 @@ const seizoenSpeelt = () => typeof kanSeizoensSpel === 'function' && kanSeizoens
     statsKill = function (robot) { oud(robot); if (seizoenSpeelt() && mech() !== 'team' && !(robot && robot.userData.doorToren)) seizoenScherven(1); };
 }
 /** een schokgolf: robots in de buurt krijgen schade en vliegen weg */
-function schokgolf(plek, straal, schade, kleur) {
+function seizoenSchok(plek, straal, schade, kleur) {
     if (typeof ontploffingsEffect === 'function') ontploffingsEffect(plek.clone().add(new THREE.Vector3(0, 0.5, 0)), straal * 0.7, kleur);
     vonken(plek.clone().add(new THREE.Vector3(0, 0.5, 0)), kleur, 30, 9);
     geluid('ontploffing');
@@ -71,7 +71,7 @@ function updateRiftJump(dt) {
         const doel = vijanden.length ? vijanden[Math.floor(Math.random() * vijanden.length)].position : new THREE.Vector3((Math.random() - 0.5) * half, 0, (Math.random() - 0.5) * half);
         camera.position.x = Math.max(-half + 1, Math.min(half - 1, doel.x + 2.5));
         camera.position.z = Math.max(-half + 1, Math.min(half - 1, doel.z + 2.5));
-        schokgolf(new THREE.Vector3(camera.position.x, 0, camera.position.z), 5.5, 3, '#a855f7');
+        seizoenSchok(new THREE.Vector3(camera.position.x, 0, camera.position.z), 5.5, 3, '#a855f7');
         toonPopup('🌀 RIFT SLAM! +2 ⭐', '#c084fc');
         seizoenScherven(2);
     });
@@ -187,7 +187,7 @@ const GLITCHES = [
     ['🦖 GIANT ROBOTS (but slow)', () => vijanden.forEach(r => { r.scale.setScalar(1.6); r.userData.glitchSchaal = true; r.userData.bevroren = 1; })],
     ['⚡ SUPER SPEED', () => { buffs.snel = 10; }],
     ['🔀 POSITION SWAP', () => { const r = vijanden[Math.floor(Math.random() * vijanden.length)]; if (!r) return; const x = camera.position.x, z = camera.position.z; camera.position.x = r.position.x; camera.position.z = r.position.z; r.position.x = x; r.position.z = z; vonken(camera.position.clone(), '#22c55e', 20, 7); }],
-    ['💥 GLITCH BLAST', () => schokgolf(new THREE.Vector3(camera.position.x, 0, camera.position.z), 7, 2, '#22c55e')]
+    ['💥 GLITCH BLAST', () => seizoenSchok(new THREE.Vector3(camera.position.x, 0, camera.position.z), 7, 2, '#22c55e')]
 ];
 function updateGlitchEvents(dt) {
     glitchTimer -= dt;

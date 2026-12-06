@@ -2,7 +2,8 @@
 // =====================================================================
 // 🛠️ ADMIN CHEAT PANEL (alleen als je DEV bent: dev code of je M&M dev-account)
 //   Openen: de 🛠️-knop rechtsonder, of de toets - (min).
-//   🛡️ GOD MODE = geen schade + insta-kill (elk schot sloopt een robot) + oneindige jetpack + super aim assist + teleport (I).
+//   🛡️ GOD MODE = geen schade + insta-kill (elk schot sloopt een robot) + oneindige jetpack + super aim assist + teleport (I)
+//                + geen oplaadtijd voor vaardigheden + altijd rapid fire/dubbele schade + super snel + minigun meteen warm.
 //   In online potjes met vrienden (versus/co-op) werken de cheats NIET: dat zou oneerlijk zijn.
 // =====================================================================
 let cheatGod = false;
@@ -16,7 +17,19 @@ let cheatGod = false;
 }
 {   // 🚀 oneindige jetpack: met god mode is je tank elke frame weer vol
     const oud = updateGeheimen;
-    updateGeheimen = function (dt) { oud(dt); if (cheatGod && !versus && !coop) { brandstof = JET_BRANDSTOF; cheatAim(dt || 1 / 60); } };
+    updateGeheimen = function (dt) {
+        oud(dt);
+        if (!cheatGod || versus || coop) return;
+        brandstof = JET_BRANDSTOF;                                  // 🚀 oneindige jetpack
+        cheatAim(dt || 1 / 60);                                     // 🎯 super aim
+        Object.keys(opladen).forEach(k => { opladen[k] = 0; });     // ⏱️ alle vaardigheden (E Q F G V C Z X B H) meteen weer klaar
+        buffs.snel = Math.max(buffs.snel, 0.5); buffs.kracht = Math.max(buffs.kracht, 0.5);   // ⚡💪 altijd rapid fire + dubbele schade
+        if (actiefWapen === 'minigun' && muisIngedrukt) wapenWarm = 1;   // 🌀 minigun meteen op volle snelheid
+    };
+}
+{   // 🏃 super snel lopen (god mode)
+    const oud = pilootSnelheid;
+    pilootSnelheid = function () { return oud() * (cheatGod && !versus && !coop ? 1.7 : 1); };
 }
 // 🎯 SUPER AIM ASSIST (god mode): je camera draait razendsnel naar de robot die het dichtst bij je vizier staat
 function cheatAim(dt) {
@@ -56,7 +69,7 @@ const eerlijk = () => !versus && !coop;
 const CHEATS = [
     ['💰', '+1000 BOLTS', 'altijd', () => { opslag.bolts += 1000; bewaar(); if (typeof tekenLobbyBalk === 'function') tekenLobbyBalk(); return '+1000 ⚙️'; }],
     ['⭐', '+50 SEASON XP', 'altijd', () => { if (typeof seizoenScherven === 'function') seizoenScherven(50); return '+50 ⭐'; }],
-    ['🛡️', 'GOD MODE (insta-kill, ∞ jetpack, aim, TP = I)', 'altijd', () => { cheatGod = !cheatGod; return cheatGod ? 'GOD MODE ON: no damage, insta-kill, infinite jetpack, super aim, teleport with I!' : 'GOD MODE OFF'; }],
+    ['🛡️', 'GOD MODE (everything!)', 'altijd', () => { cheatGod = !cheatGod; if (cheatGod) toonBanner('🛡️ GOD MODE', 'NO DAMAGE • INSTA-KILL • ∞ JETPACK • AIM • TP (I) • NO COOLDOWNS • SPEED'); return cheatGod ? 'GOD MODE ON!' : 'GOD MODE OFF'; }],
     ['❤️', 'FULL HEALTH', 'potje', () => { leven = maxLeven(); toonLeven(); return 'Full health'; }],
     ['💥', 'DESTROY ALL ROBOTS', 'potje', () => { const n = vijanden.length; vijanden.slice().forEach(r => raakRobot(r, 99999)); return `${n} robots destroyed`; }],
     ['⏭️', 'SKIP WAVE', 'potje', () => { spawnRij = []; vijanden.slice().forEach(r => raakRobot(r, 99999)); return 'Wave skipped'; }],

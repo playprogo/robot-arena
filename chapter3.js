@@ -312,7 +312,7 @@ function spoelTerug() {
     if (p.leven > leven) { leven = Math.min(maxLeven(), p.leven); if (typeof toonLeven === 'function') toonLeven(); }
     laserStraal(van, camera.position.clone(), '#22d3ee', 0.08, 0.4);
     vonken(camera.position.clone(), '#22d3ee', 24, 6); geluid('powerup');
-    if (roadmapAan(2)) schokgolf(new THREE.Vector3(camera.position.x, 0, camera.position.z), 4, 1, '#22d3ee');
+    if (roadmapAan(2)) seizoenSchok(new THREE.Vector3(camera.position.x, 0, camera.position.z), 4, 1, '#22d3ee');
     terugGeschiedenis = []; terugPauze = roadmapAan(1) ? 8 : 12;
     toonPopup('⏪ REWIND! +1 ⭐', '#22d3ee'); seizoenScherven(1);
     return true;
