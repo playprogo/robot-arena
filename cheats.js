@@ -1,0 +1,74 @@
+'use strict';
+// =====================================================================
+// 🛠️ ADMIN CHEAT PANEL (alleen als je DEV bent: dev code of je M&M dev-account)
+//   Openen: de 🛠️-knop rechtsonder, of de toets ` (links van de 1).
+//   In online potjes met vrienden (versus/co-op) werken de cheats NIET: dat zou oneerlijk zijn.
+// =====================================================================
+let cheatGod = false;
+{   // 🛡️ god mode: we "pakken" de schade-functie in
+    const oud = auw;
+    auw = function (schade, bron) { if (cheatGod && !versus && !coop) return; return oud(schade, bron); };
+}
+const inPotje = () => gestart && spelBezig && !dood;
+const eerlijk = () => !versus && !coop;
+const CHEATS = [
+    ['💰', '+1000 BOLTS', 'altijd', () => { opslag.bolts += 1000; bewaar(); if (typeof tekenLobbyBalk === 'function') tekenLobbyBalk(); return '+1000 ⚙️'; }],
+    ['⭐', '+50 SEASON XP', 'altijd', () => { if (typeof seizoenScherven === 'function') seizoenScherven(50); return '+50 ⭐'; }],
+    ['🛡️', 'GOD MODE', 'altijd', () => { cheatGod = !cheatGod; return cheatGod ? 'GOD MODE ON: no damage' : 'GOD MODE OFF'; }],
+    ['❤️', 'FULL HEALTH', 'potje', () => { leven = maxLeven(); toonLeven(); return 'Full health'; }],
+    ['💥', 'DESTROY ALL ROBOTS', 'potje', () => { const n = vijanden.length; vijanden.slice().forEach(r => raakRobot(r, 99999)); return `${n} robots destroyed`; }],
+    ['⏭️', 'SKIP WAVE', 'potje', () => { spawnRij = []; vijanden.slice().forEach(r => raakRobot(r, 99999)); return 'Wave skipped'; }],
+    ['👑', 'SPAWN A BOSS', 'potje', () => { spawnRobot('baas', 0, -half * 0.6); updateInfo(); return 'A boss appeared!'; }],
+    ['❄️', 'FREEZE ROBOTS (10s)', 'potje', () => { vijanden.forEach(r => { r.userData.bevroren = 10; }); return 'Everything frozen'; }],
+    ['⚡', 'RAPID FIRE (30s)', 'potje', () => { buffs.snel = 30; return 'Rapid fire!'; }],
+    ['💪', 'DOUBLE DAMAGE (30s)', 'potje', () => { buffs.kracht = 30; return 'Double damage!'; }],
+    ['🌙', 'LOW GRAVITY (30s)', 'potje', () => { if (typeof maanTot === 'undefined') return 'Not in this version'; maanTot = Date.now() + 30000; return 'Moon jump!'; }],
+    ['🔫', 'SEASON POWER READY', 'potje', () => { if (typeof bobBeamLading !== 'undefined') bobBeamLading = 99; if (typeof terugPauze !== 'undefined') terugPauze = 0; if (typeof tijdStopPauze !== 'undefined') tijdStopPauze = 0; if (typeof glitchDashPauze !== 'undefined') glitchDashPauze = 0; if (typeof torenEnergie !== 'undefined') torenEnergie = 3; return 'Season power charged'; }]
+];
+function cheat(i) {
+    const [icoon, naam, wanneer, doe] = CHEATS[i];
+    if (!opslag.dev) return;
+    if (!eerlijk()) { toonPopup('🚫 No cheats in online matches with friends!', '#f87171'); return; }
+    if (wanneer === 'potje' && !inPotje()) { toonPopup(`${icoon} ${naam}: start a match first!`, '#94a3b8'); return; }
+    const tekst = doe();
+    geluid('powerup');
+    toonPopup(`🛠️ ${icoon} ${tekst}`, '#4ade80');
+    tekenCheats();
+}
+function tekenCheats() {
+    const vak = document.getElementById('cheatVak'); if (!vak) return;
+    vak.innerHTML = `<div class="cheatKop">🛠️ ADMIN CHEATS ${!eerlijk() ? '<small>(off in online matches)</small>' : ''}</div><div class="cheatRaster">${CHEATS.map(([ic, naam, wanneer], i) => {
+        const uit = !eerlijk() || (wanneer === 'potje' && !inPotje()), aan = i === 2 && cheatGod;
+        return `<button class="cheatKnop ${uit ? 'uit' : ''} ${aan ? 'aan' : ''}" data-cheat="${i}"><span>${ic}</span>${naam}</button>`;
+    }).join('')}</div><small class="cheatTip">Tip: press \` to open/close</small>`;
+    vak.querySelectorAll('[data-cheat]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); cheat(Number(b.dataset.cheat)); }));
+}
+function wisselCheats() {
+    if (!opslag.dev) return;
+    const vak = document.getElementById('cheatVak');
+    vak.classList.toggle('verborgen');
+    if (!vak.classList.contains('verborgen')) { tekenCheats(); if (document.pointerLockElement) document.exitPointerLock(); }
+}
+(() => {
+    if (!opslag.dev) return;   // geen dev? dan bestaat het paneel niet eens
+    const knop = document.createElement('button'); knop.id = 'cheatKnop'; knop.textContent = '🛠️'; knop.title = 'Admin cheats ( ` )';
+    knop.addEventListener('click', e => { e.stopPropagation(); wisselCheats(); });
+    const vak = document.createElement('div'); vak.id = 'cheatVak'; vak.className = 'verborgen';
+    vak.addEventListener('click', e => e.stopPropagation());
+    document.body.append(knop, vak);
+    addEventListener('keydown', e => { if (e.code === 'Backquote' && !e.repeat && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName)) wisselCheats(); });
+    setInterval(() => { if (!vak.classList.contains('verborgen')) tekenCheats(); }, 1000);
+    const st = document.createElement('style');
+    st.textContent = `
+        #cheatKnop { position: fixed; right: 10px; bottom: 10px; z-index: 70; width: 42px; height: 42px; border-radius: 12px; border: 2px solid #22c55e; background: rgba(2, 20, 8, 0.85); font-size: 20px; cursor: pointer; }
+        #cheatVak { position: fixed; right: 10px; bottom: 60px; z-index: 70; width: min(420px, calc(100vw - 20px)); max-height: 70vh; overflow-y: auto; box-sizing: border-box;
+            background: rgba(2, 12, 6, 0.95); border: 2px solid #22c55e; border-radius: 14px; padding: 10px; font-family: Orbitron, sans-serif; color: #bbf7d0; }
+        #cheatVak.verborgen { display: none; }
+        .cheatKop { font-size: 13px; letter-spacing: 3px; color: #4ade80; margin-bottom: 8px; } .cheatKop small { color: #f87171; font-size: 10px; }
+        .cheatRaster { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+        .cheatKnop { display: flex; gap: 6px; align-items: center; text-align: left; font-family: inherit; font-size: 10px; letter-spacing: 1px; padding: 7px 8px; border-radius: 9px; cursor: pointer;
+            background: #052e16; color: #dcfce7; border: 1px solid #166534; } .cheatKnop span { font-size: 16px; }
+        .cheatKnop:hover { border-color: #4ade80; } .cheatKnop.uit { opacity: 0.4; } .cheatKnop.aan { background: #166534; border-color: #4ade80; box-shadow: 0 0 10px #22c55e88; }
+        .cheatTip { display: block; margin-top: 6px; color: #64748b; font-size: 10px; }`;
+    document.head.appendChild(st);
+})();
