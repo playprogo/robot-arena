@@ -27,7 +27,9 @@ const SIDEKICKS = {
     hoodie:     { naam: 'Lil Hunter',   icoon: '🎭', pas: '2027-10', vorm: 'kubus', lijf: '#1e293b', oog: '#22d3ee', extra: 'kap' },
     omegaling:  { naam: 'Omegaling',    icoon: 'Ω',  pas: '2027-11', vorm: 'kubus', lijf: '#facc15', oog: '#ef4444', extra: 'kroon' },
     // 🤫 GEHEIM (een easter egg: niet in de shop en niet in de pass)
-    rubberDuck: { naam: 'Rubber Duck',  icoon: '🦆', geheim: true, vorm: 'bol', lijf: '#facc15', oog: '#0f172a', extra: 'snavel' }
+    rubberDuck: { naam: 'Rubber Duck',  icoon: '🦆', geheim: true, vorm: 'bol', lijf: '#facc15', oog: '#0f172a', extra: 'snavel' },
+    // 🔗 CROSSOVER (beloning van een crossover-challenge, zie arena3.js)
+    blobby:     { naam: 'Blobby',       icoon: '🟢', crossover: true, vorm: 'bol', lijf: '#22c55e', oog: '#0f172a', extra: 'kroon' }
 };
 opslag.sidekicks = Array.isArray(opslag.sidekicks) ? opslag.sidekicks.filter(id => SIDEKICKS[id]) : [];
 if (opslag.gekozen.sidekick && !opslag.sidekicks.includes(opslag.gekozen.sidekick)) opslag.gekozen.sidekick = '';
@@ -151,7 +153,7 @@ LOCKER_TABS.splice(LOCKER_TABS.length - 1, 0, ['sidekick', '🐾 SIDEKICKS']);
         const lijst = document.querySelector('#tab-locker .tabInhoud .kaartjes'); if (!lijst) return;
         const kaart = (id, s) => {
             const heb = opslag.sidekicks.includes(id), aan = opslag.gekozen.sidekick === id;
-            const knop = !heb ? `<button class="skinKnop kies" disabled>${s.pas ? `🎟️ ${(typeof LIVE_SEASONS !== 'undefined' && LIVE_SEASONS[s.pas]) ? `C${LIVE_SEASONS[s.pas].chapter} S${LIVE_SEASONS[s.pas].season}` : ''} PASS (LVL 15)` : '🔄 IN THE DAILY SHOP'}</button>`
+            const knop = !heb ? `<button class="skinKnop kies" disabled>${s.crossover ? '🔗 CROSSOVER CHALLENGE' : s.pas ? `🎟️ ${(typeof LIVE_SEASONS !== 'undefined' && LIVE_SEASONS[s.pas]) ? `C${LIVE_SEASONS[s.pas].chapter} S${LIVE_SEASONS[s.pas].season}` : ''} PASS (LVL 15)` : '🔄 IN THE DAILY SHOP'}</button>`
                 : aan ? '<button class="skinKnop kies" disabled>✅ WITH YOU</button>' : `<button class="skinKnop kies" data-sidekick="${id}">🐾 TAKE ALONG</button>`;
             if (s.geheim && !heb) return `<div class="skinKaart opslot" style="opacity:0.55"><div class="dagIcoon">❓</div><b>???</b><button class="skinKnop kies" disabled>🤫 SECRET</button></div>`;
             return `<div class="skinKaart ${aan ? 'gekozen' : ''} ${heb ? '' : 'opslot'}" style="${heb ? '' : 'opacity:0.55'}"><div class="dagIcoon">${s.icoon}</div><b>${s.naam}</b>${knop}</div>`;
