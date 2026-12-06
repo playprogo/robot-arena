@@ -88,6 +88,25 @@ if (opslag.dev) setTimeout(devAlles, 1500);
     };
 }
 
+// 👤💻 het M&M DEV-ACCOUNT: staat die cloud-code in je Cloud Save? dan word je vanzelf dev
+async function isMMDev(code) {   // 💻 is dit het DEV-account? (alleen de hash staat hier, nooit de code zelf)
+    try {
+        const c = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (c.length !== 12 || !(window.crypto && crypto.subtle)) return false;
+        const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('MMDEV:' + c));
+        return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join('') === 'f686f089a9b947e4881dc691c71b44b3c0d0469601cf370d8c76cb45abe473ce';
+    } catch (e) { return false; }
+}
+async function checkMMDev() {
+    if (opslag.dev || !cloudCode || !(await isMMDev(cloudCode))) return;
+    devAlles();
+    try { localStorage.setItem('robotarena_early', '1'); localStorage.setItem('robotarena_ontgrendeld', '1'); } catch (e) { /* */ }
+    toonBanner('💻 M&M DEV ACCOUNT!', 'DEV MODE UNLOCKED • THE WHOLE SHOP • EARLY ACCESS');
+    if (typeof cloudOpslaan === 'function') setTimeout(cloudOpslaan, 500);
+    setTimeout(() => location.reload(), 2500);
+}
+setTimeout(checkMMDev, 2500); setInterval(checkMMDev, 5000);
+
 // 🔓 de knop UNRELEASED UPDATES in SETTINGS
 (() => {
     let ontgrendeld = false;
