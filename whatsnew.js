@@ -48,6 +48,8 @@ const RA_NIEUWS_VOORUIT_C3 = { versie: '3.2.0', titel: '🟡 CHAPTER 3: BOB.EXE 
     ['🎮', 'A new gameplay every season', 'Golden Bob helper, Time Rifts (old seasons come back!), REWIND (U) and Choose your Bob (Past or Future + TIME STOP).'],
     ['🎟️', '8 new pass skins', 'Glitched Bob, Golden Eye, Time Knight, Clockwork Bot, Rift Hunter Unmasked, Future Bob, Bob Prime and Omega Bob.'],
     ['🎬', '4 new live events + 8 story missions', 'The Message, Time Collapse, Unmasked and the chapter finale BOB VS BOB.'],
+    ['🐾', 'Sidekicks', 'A little robot buddy floats next to you in the lobby and dances along! 6 in the daily shop, 1 in every season pass (level 15)... and 1 secret one. 🦆'],
+    ['🎨', 'Theme weeks', 'Snow week, neon week, gold week, retro week: in ALL our games at the same time!'],
     ['🏠', 'A unique lobby every season', 'Rifts, ice crystals, a mothership, castles, glitch city, a code ocean, clocks, a theater... the lobby changes with every season!']
 ] };
 const raVersieTekst = () => (typeof vroegAan !== 'undefined' && vroegAan) ? `v${RA_VERSIE_NIEUW.nr} • ${RA_VERSIE_NIEUW.naam} (UNRELEASED)` : `v${RA_VERSIE.nr} • ${RA_VERSIE.naam}`;
