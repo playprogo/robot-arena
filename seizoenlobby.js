@@ -305,5 +305,6 @@ seizoenLobbyCss.textContent = `
         background: rgba(2, 6, 23, 0.72); border: 2px solid #a855f7; border-radius: 12px; font-family: Orbitron, sans-serif; color: #e2e8f0; }
     #seizoenBadge span { font-size: 26px; } #seizoenBadge small { display: block; font-size: 9px; letter-spacing: 2px; color: #94a3b8; }
     #seizoenBadge b { font-size: 13px; letter-spacing: 2px; } #seizoenBadge:hover { transform: scale(1.04); }
+    body:not(.lobby) #mmThemaLabel { display: none; }   /* 🎨 het thema-week-label alleen in de lobby (in een potje zit het in de weg) */
     @media (max-width: 900px), (max-height: 560px) { #seizoenBadge { top: 62px; left: 10px; padding: 4px 10px 4px 8px; } #seizoenBadge span { font-size: 18px; } #seizoenBadge b { font-size: 10px; } }`;
 document.head.appendChild(seizoenLobbyCss);
