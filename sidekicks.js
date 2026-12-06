@@ -25,7 +25,9 @@ const SIDEKICKS = {
     goldEye:    { naam: 'Lil Gold Eye', icoon: '👁️', pas: '2027-08', vorm: 'bol',   lijf: '#1c1917', oog: '#facc15', extra: 'eenoog' },
     tickTock:   { naam: 'Tick Tock',    icoon: '⏰', pas: '2027-09', vorm: 'bol',   lijf: '#ca8a04', oog: '#1c1404', extra: 'klok' },
     hoodie:     { naam: 'Lil Hunter',   icoon: '🎭', pas: '2027-10', vorm: 'kubus', lijf: '#1e293b', oog: '#22d3ee', extra: 'kap' },
-    omegaling:  { naam: 'Omegaling',    icoon: 'Ω',  pas: '2027-11', vorm: 'kubus', lijf: '#facc15', oog: '#ef4444', extra: 'kroon' }
+    omegaling:  { naam: 'Omegaling',    icoon: 'Ω',  pas: '2027-11', vorm: 'kubus', lijf: '#facc15', oog: '#ef4444', extra: 'kroon' },
+    // 🤫 GEHEIM (een easter egg: niet in de shop en niet in de pass)
+    rubberDuck: { naam: 'Rubber Duck',  icoon: '🦆', geheim: true, vorm: 'bol', lijf: '#facc15', oog: '#0f172a', extra: 'snavel' }
 };
 opslag.sidekicks = Array.isArray(opslag.sidekicks) ? opslag.sidekicks.filter(id => SIDEKICKS[id]) : [];
 if (opslag.gekozen.sidekick && !opslag.sidekicks.includes(opslag.gekozen.sidekick)) opslag.gekozen.sidekick = '';
@@ -64,6 +66,7 @@ function maakSidekick(id) {
     if (e === 'pixels') for (let i = 0; i < 5; i++) { const p = deel(new THREE.BoxGeometry(0.05, 0.05, 0.05), gloei(i % 2 ? '#22c55e' : '#e879f9'), 0, 0, 0); anims.push(t => { if (Math.random() < 0.08) p.position.set((Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4); }); }
     if (e === 'tentakels') [-0.08, 0, 0.08].forEach((x, i) => { const t2 = deel(new THREE.CylinderGeometry(0.015, 0.006, 0.2, 6), gloei('#e879f9'), x, -0.24, 0); anims.push(t => { t2.rotation.z = Math.sin(t * 4 + i) * 0.4; }); });
     if (e === 'klok') { deel(new THREE.CircleGeometry(0.1, 20), gloei('#fef3c7'), 0, 0, -0.175).rotation.y = Math.PI; const w = deel(new THREE.BoxGeometry(0.01, 0.08, 0.005), gloei('#1c1404'), 0, 0, -0.18); w.geometry.translate(0, 0.035, 0); anims.push(t => { w.rotation.z = -t * 3; }); [-0.12, 0.12].forEach(x => deel(new THREE.SphereGeometry(0.045, 10, 8), gloei('#facc15'), x, 0.2, 0)); }
+    if (e === 'snavel') { deel(new THREE.ConeGeometry(0.06, 0.14, 8), gloei('#f97316'), 0, -0.03, -0.22).rotation.x = -Math.PI / 2; deel(new THREE.SphereGeometry(0.12, 14, 10), mat(s.lijf), 0, 0.2, -0.04); }
     if (e === 'kap') deel(new THREE.SphereGeometry(0.22, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: '#0f172a', side: THREE.DoubleSide, roughness: 0.9 }), 0, 0.02, 0.03);
     g.scale.setScalar(1.3);   // (iets groter, dan zie je hem beter naast je robot)
     g.userData.anims = anims;
@@ -150,10 +153,33 @@ LOCKER_TABS.splice(LOCKER_TABS.length - 1, 0, ['sidekick', '🐾 SIDEKICKS']);
             const heb = opslag.sidekicks.includes(id), aan = opslag.gekozen.sidekick === id;
             const knop = !heb ? `<button class="skinKnop kies" disabled>${s.pas ? `🎟️ ${(typeof LIVE_SEASONS !== 'undefined' && LIVE_SEASONS[s.pas]) ? `C${LIVE_SEASONS[s.pas].chapter} S${LIVE_SEASONS[s.pas].season}` : ''} PASS (LVL 15)` : '🔄 IN THE DAILY SHOP'}</button>`
                 : aan ? '<button class="skinKnop kies" disabled>✅ WITH YOU</button>' : `<button class="skinKnop kies" data-sidekick="${id}">🐾 TAKE ALONG</button>`;
+            if (s.geheim && !heb) return `<div class="skinKaart opslot" style="opacity:0.55"><div class="dagIcoon">❓</div><b>???</b><button class="skinKnop kies" disabled>🤫 SECRET</button></div>`;
             return `<div class="skinKaart ${aan ? 'gekozen' : ''} ${heb ? '' : 'opslot'}" style="${heb ? '' : 'opacity:0.55'}"><div class="dagIcoon">${s.icoon}</div><b>${s.naam}</b>${knop}</div>`;
         };
         lijst.innerHTML = `<div class="skinKaart ${!opslag.gekozen.sidekick ? 'gekozen' : ''}"><div class="dagIcoon">🚫</div><b>NO SIDEKICK</b>${opslag.gekozen.sidekick ? '<button class="skinKnop kies" data-sidekick="">CHOOSE</button>' : '<button class="skinKnop kies" disabled>✅</button>'}</div>`
             + Object.entries(SIDEKICKS).map(([id, s]) => kaart(id, s)).join('');
         lijst.querySelectorAll('[data-sidekick]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); opslag.gekozen.sidekick = b.dataset.sidekick; bewaar(); geluid('powerup'); tekenLocker(); }));
     };
+}
+
+// =====================================================================
+// 🥚 EASTER EGG: de Konami-code (↑ ↑ ↓ ↓ ← → ← → B A) → het regent eendjes en je krijgt de geheime Rubber Duck!
+// =====================================================================
+function eendenRegen() {   // 🦆 het regent eendjes!
+    const laag = document.createElement('div'); laag.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:9500;overflow:hidden';
+    for (let i = 0; i < 40; i++) { const d = document.createElement('div'); d.textContent = '🦆'; d.style.cssText = `position:absolute;top:-40px;left:${Math.random() * 100}vw;font-size:${20 + Math.random() * 26}px;transition:transform ${2 + Math.random() * 2}s linear ${Math.random()}s`; laag.appendChild(d); requestAnimationFrame(() => requestAnimationFrame(() => { d.style.transform = `translateY(115vh) rotate(${Math.random() * 720 - 360}deg)`; })); }
+    document.body.appendChild(laag); setTimeout(() => laag.remove(), 5000);
+}
+{
+    const CODE = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'KeyB', 'KeyA'];
+    let stap = 0;
+    addEventListener('keydown', e => {
+        stap = e.code === CODE[stap] ? stap + 1 : (e.code === CODE[0] ? 1 : 0);
+        if (stap < CODE.length) return;
+        stap = 0;
+        eendenRegen(); geluid('powerup');
+        const nieuw = !opslag.sidekicks.includes('rubberDuck');
+        if (nieuw) { opslag.sidekicks.push('rubberDuck'); opslag.gekozen.sidekick = 'rubberDuck'; bewaar(); }
+        toonBanner('🦆 QUACK! YOU FOUND THE SECRET!', nieuw ? 'SECRET SIDEKICK UNLOCKED: RUBBER DUCK 🐾' : 'THE DUCKS SAY HI AGAIN');
+    });
 }
