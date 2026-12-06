@@ -2,7 +2,7 @@
 // =====================================================================
 // 🛠️ ADMIN CHEAT PANEL (alleen als je DEV bent: dev code of je M&M dev-account)
 //   Openen: de 🛠️-knop rechtsonder, of de toets - (min).
-//   🛡️ GOD MODE = geen schade + insta-kill (elk schot sloopt een robot) + oneindige jetpack.
+//   🛡️ GOD MODE = geen schade + insta-kill (elk schot sloopt een robot) + oneindige jetpack + super aim assist + teleport (I).
 //   In online potjes met vrienden (versus/co-op) werken de cheats NIET: dat zou oneerlijk zijn.
 // =====================================================================
 let cheatGod = false;
@@ -16,14 +16,47 @@ let cheatGod = false;
 }
 {   // 🚀 oneindige jetpack: met god mode is je tank elke frame weer vol
     const oud = updateGeheimen;
-    updateGeheimen = function (dt) { oud(dt); if (cheatGod && !versus && !coop) brandstof = JET_BRANDSTOF; };
+    updateGeheimen = function (dt) { oud(dt); if (cheatGod && !versus && !coop) { brandstof = JET_BRANDSTOF; cheatAim(dt || 1 / 60); } };
 }
+// 🎯 SUPER AIM ASSIST (god mode): je camera draait razendsnel naar de robot die het dichtst bij je vizier staat
+function cheatAim(dt) {
+    if (!spelBezig || dood || (typeof wielOpen === 'function' && wielOpen())) return;
+    const voor = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+    let beste = null, besteHoek = 1.22;   // 1.22 radialen = 70 graden: robots daarbuiten laten we met rust
+    vijanden.forEach(r => {
+        if (!r.visible) return;
+        const doel = r.position.clone(); doel.y += 1.0 * (r.scale.y || 1);
+        const naar = doel.sub(camera.position), hoek = voor.angleTo(naar);
+        if (hoek < besteHoek && naar.length() < 60) { besteHoek = hoek; beste = naar; }
+    });
+    if (!beste) return;
+    const wilDraai = Math.atan2(-beste.x, -beste.z), wilKantel = Math.atan2(beste.y, Math.hypot(beste.x, beste.z));
+    let verschil = wilDraai - draaiing; verschil = Math.atan2(Math.sin(verschil), Math.cos(verschil));   // (de korte kant om draaien)
+    const snel = Math.min(1, dt * 18);   // heeeeel sterk
+    draaiing += verschil * snel;
+    kanteling = Math.max(-1.3, Math.min(1.3, kanteling + (wilKantel - kanteling) * snel));
+}
+// 🌀 TELEPORT (god mode, toets I): naar de plek waar je naar kijkt
+function cheatTeleport() {
+    if (!cheatGod || !eerlijk() || !inPotje()) return false;
+    const voor = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+    let afstand = 30;
+    if (voor.y < -0.05) afstand = Math.min(30, camera.position.y / -voor.y);   // waar je blik de vloer raakt (hoogte ÷ hoe schuin je naar beneden kijkt)
+    const van = camera.position.clone();
+    camera.position.x = Math.max(-half + 1, Math.min(half - 1, camera.position.x + voor.x * afstand));
+    camera.position.z = Math.max(-half + 1, Math.min(half - 1, camera.position.z + voor.z * afstand));
+    laserStraal(van, camera.position.clone(), '#a855f7', 0.1, 0.35);
+    vonken(camera.position.clone(), '#c084fc', 25, 7); geluid('grijp');
+    toonPopup('🌀 TELEPORT!', '#c084fc');
+    return true;
+}
+addEventListener('keydown', e => { if (e.code === 'KeyI' && !e.repeat) cheatTeleport(); });
 const inPotje = () => gestart && !dood && !gewonnen;   // (ook als het spel op pauze staat: het paneel laat je muis los, en dan pauzeert het spel)
 const eerlijk = () => !versus && !coop;
 const CHEATS = [
     ['💰', '+1000 BOLTS', 'altijd', () => { opslag.bolts += 1000; bewaar(); if (typeof tekenLobbyBalk === 'function') tekenLobbyBalk(); return '+1000 ⚙️'; }],
     ['⭐', '+50 SEASON XP', 'altijd', () => { if (typeof seizoenScherven === 'function') seizoenScherven(50); return '+50 ⭐'; }],
-    ['🛡️', 'GOD MODE (+ insta-kill, ∞ jetpack)', 'altijd', () => { cheatGod = !cheatGod; return cheatGod ? 'GOD MODE ON: no damage, insta-kill, infinite jetpack!' : 'GOD MODE OFF'; }],
+    ['🛡️', 'GOD MODE (insta-kill, ∞ jetpack, aim, TP = I)', 'altijd', () => { cheatGod = !cheatGod; return cheatGod ? 'GOD MODE ON: no damage, insta-kill, infinite jetpack, super aim, teleport with I!' : 'GOD MODE OFF'; }],
     ['❤️', 'FULL HEALTH', 'potje', () => { leven = maxLeven(); toonLeven(); return 'Full health'; }],
     ['💥', 'DESTROY ALL ROBOTS', 'potje', () => { const n = vijanden.length; vijanden.slice().forEach(r => raakRobot(r, 99999)); return `${n} robots destroyed`; }],
     ['⏭️', 'SKIP WAVE', 'potje', () => { spawnRij = []; vijanden.slice().forEach(r => raakRobot(r, 99999)); return 'Wave skipped'; }],
@@ -32,6 +65,7 @@ const CHEATS = [
     ['⚡', 'RAPID FIRE (30s)', 'potje', () => { buffs.snel = 30; return 'Rapid fire!'; }],
     ['💪', 'DOUBLE DAMAGE (30s)', 'potje', () => { buffs.kracht = 30; return 'Double damage!'; }],
     ['🌙', 'LOW GRAVITY (30s)', 'potje', () => { if (typeof maanTot === 'undefined') return 'Not in this version'; maanTot = Date.now() + 30000; return 'Moon jump!'; }],
+    ['🌀', 'TELEPORT (god mode, I)', 'potje', () => cheatTeleport() ? 'Teleported to where you look' : 'Turn on GOD MODE first'],
     ['🔫', 'SEASON POWER READY', 'potje', () => { if (typeof bobBeamLading !== 'undefined') bobBeamLading = 99; if (typeof terugPauze !== 'undefined') terugPauze = 0; if (typeof tijdStopPauze !== 'undefined') tijdStopPauze = 0; if (typeof glitchDashPauze !== 'undefined') glitchDashPauze = 0; if (typeof torenEnergie !== 'undefined') torenEnergie = 3; return 'Season power charged'; }]
 ];
 function cheat(i) {
