@@ -252,7 +252,7 @@ function updateDans(dt) {
 }
 addEventListener('keydown', e => {
     const nr = ['Minus', 'Equal'].indexOf(e.code);   // (1-0 zijn wapens; alle dansjes: houd J ingedrukt voor het dans-wiel)
-    if (nr >= 0 && spelBezig) emote(nr);
+    if (nr >= 0 && spelBezig && !(nr === 0 && opslag.dev)) emote(nr);   // (dev: - opent het 🛠️ cheat-paneel)
 });
 /** een emoji als plaatje boven een robot (voor emotes van andere spelers) */
 function emojiBoven(model, emoji, nr = -1) {

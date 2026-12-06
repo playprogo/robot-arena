@@ -1,7 +1,7 @@
 'use strict';
 // =====================================================================
 // 🛠️ ADMIN CHEAT PANEL (alleen als je DEV bent: dev code of je M&M dev-account)
-//   Openen: de 🛠️-knop rechtsonder, of de toets ` (links van de 1).
+//   Openen: de 🛠️-knop rechtsonder, of de toets - (min).
 //   In online potjes met vrienden (versus/co-op) werken de cheats NIET: dat zou oneerlijk zijn.
 // =====================================================================
 let cheatGod = false;
@@ -40,7 +40,7 @@ function tekenCheats() {
     vak.innerHTML = `<div class="cheatKop">🛠️ ADMIN CHEATS ${!eerlijk() ? '<small>(off in online matches)</small>' : ''}</div><div class="cheatRaster">${CHEATS.map(([ic, naam, wanneer], i) => {
         const uit = !eerlijk() || (wanneer === 'potje' && !inPotje()), aan = i === 2 && cheatGod;
         return `<button class="cheatKnop ${uit ? 'uit' : ''} ${aan ? 'aan' : ''}" data-cheat="${i}"><span>${ic}</span>${naam}</button>`;
-    }).join('')}</div>${inPotje() ? '<button class="cheatKnop cheatVerder" data-verder="1">▶ RESUME PLAYING</button>' : ''}<small class="cheatTip">Tip: press \` to open/close (closing = back in the game)</small>`;
+    }).join('')}</div>${inPotje() ? '<button class="cheatKnop cheatVerder" data-verder="1">▶ RESUME PLAYING</button>' : ''}<small class="cheatTip">Tip: press - to open/close (closing = back in the game)</small>`;
     vak.querySelectorAll('[data-cheat]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); cheat(Number(b.dataset.cheat)); }));
     const verder = vak.querySelector('[data-verder]'); if (verder) verder.addEventListener('click', e => { e.stopPropagation(); wisselCheats(); });
 }
@@ -53,12 +53,12 @@ function wisselCheats() {
 }
 (() => {
     if (!opslag.dev) return;   // geen dev? dan bestaat het paneel niet eens
-    const knop = document.createElement('button'); knop.id = 'cheatKnop'; knop.textContent = '🛠️'; knop.title = 'Admin cheats ( ` )';
+    const knop = document.createElement('button'); knop.id = 'cheatKnop'; knop.textContent = '🛠️'; knop.title = 'Admin cheats ( - )';
     knop.addEventListener('click', e => { e.stopPropagation(); wisselCheats(); });
     const vak = document.createElement('div'); vak.id = 'cheatVak'; vak.className = 'verborgen';
     vak.addEventListener('click', e => e.stopPropagation());
     document.body.append(knop, vak);
-    addEventListener('keydown', e => { if (e.code === 'Backquote' && !e.repeat && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName)) wisselCheats(); });
+    addEventListener('keydown', e => { if ((e.code === 'Minus' || e.code === 'NumpadSubtract') && !e.repeat && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName)) wisselCheats(); });
     setInterval(() => { if (!vak.classList.contains('verborgen')) tekenCheats(); }, 1000);
     const st = document.createElement('style');
     st.textContent = `
