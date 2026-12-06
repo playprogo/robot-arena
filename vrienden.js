@@ -65,7 +65,7 @@ function ping() {
 function kijkNaarVriend(code) {
     db.ref(`fc/${code}`).on('value', s => {
         const v = s.val(), f = vr.lijst.find(x => x.c === code);
-        if (v && f) { if (geldigeBijnaam(v.n)) f.n = v.n; if (v.i >= 0 && v.i < 60) { f.i = v.i; f.kd = v.i < ICOON_START; } }   // 🏰 0-29 = een Kingdom Defense-speler
+        if (v && f) { if (typeof v.u === 'string') f.u = v.u; if (geldigeBijnaam(v.n)) f.n = v.n; if (v.i >= 0 && v.i < 60) { f.i = v.i; f.kd = v.i < ICOON_START; } }   // 🏰 0-29 = een Kingdom Defense-speler
         vstatus[code] = { gezien: v ? Number(v.t) || 0 : 0 };
         tekenVrienden();
     }, () => {});
@@ -98,26 +98,28 @@ async function nodigUit(code) {
     } catch (e) { vriendMelding('❌ The invite could not be sent.'); }
 }
 function krijgUitnodiging(van, v) {
-    const vriend = vr.lijst.find(f => f.c === van && !f.kd);   // (een uitnodiging uit Kingdom Defense is voor een KD-kamer: die negeren we)
+    const vriend = vr.lijst.find(f => f.c === van);
     const oud = !v || Date.now() + tijdVerschil - (Number(v.t) || 0) > UITNODIGING_MS;
-    if (oud || !vriend || !/^[A-Z]{4}$/.test(v.r || '')) { db.ref(`inv/${mijnVriendcode()}/${van}`).remove().catch(() => {}); return; }
-    uitnodigingen = uitnodigingen.filter(u => u.van !== van).concat([{ van, kamer: v.r, n: v.n, i: v.i }]);
+    if (oud || (vriend && vriend.kd) || !/^[A-Z]{4}$/.test(v.r || '') || !(Number(v.i) >= ICOON_START)) { db.ref(`inv/${mijnVriendcode()}/${van}`).remove().catch(() => {}); return; }   // (oud, of uit Kingdom Defense: die negeren we)
+    uitnodigingen = uitnodigingen.filter(u => u.van !== van).concat([{ van, kamer: v.r, n: v.n, i: v.i, vriend: !!vriend }]);
     geluid('powerup');
+    if (typeof toonBanner === 'function') toonBanner('📨 PARTY INVITE!', `${bijnaam(v.n)} WANTS TO PLAY WITH YOU`);
     toonUitnodiging();
 }
 function toonUitnodiging() {
     const u = uitnodigingen[uitnodigingen.length - 1], vak = document.getElementById('uitnodigingVak');
     if (!u) { vak.classList.add('verborgen'); return; }
-    vak.innerHTML = `${icoonVan(u.i)} <b>${bijnaam(u.n)}</b> invites you to play! <button id="uitJa">✅ JOIN</button><button id="uitNee">✖</button>`;
+    vak.innerHTML = `${icoonVan(u.i)} <b>${bijnaam(u.n)}</b> invites you to their party! <button id="uitJa">${u.vriend ? '✅ JOIN' : '➕ ADD FRIEND & JOIN'}</button><button id="uitNee">✖</button>`;
     vak.classList.remove('verborgen');
     const weg = () => { db.ref(`inv/${mijnVriendcode()}/${u.van}`).remove().catch(() => {}); uitnodigingen = uitnodigingen.filter(x => x !== u); toonUitnodiging(); };
     document.getElementById('uitNee').addEventListener('click', e => { e.stopPropagation(); weg(); });
     document.getElementById('uitJa').addEventListener('click', e => {
         e.stopPropagation();
         if (gestart) { toonPopup('Finish or LEAVE your game first, then join!', '#fde047'); return; }
-        weg(); toonTab('online');
-        document.getElementById('codeInvoer').value = u.kamer;
-        doeMee();
+        weg();
+        if (!u.vriend) voegVriendToe(u.van).then(() => tekenVrienden());   // ➕ (je kunt hem nu ook uitnodigen)
+        if (typeof partyJoin === 'function') partyJoin(u.kamer, bijnaam(u.n));   // 🎉 je blijft in de lobby (party.js)
+        else { toonTab('online'); document.getElementById('codeInvoer').value = u.kamer; doeMee(); }
     });
 }
 function vriendMelding(t) { const el = document.getElementById('vriendMelding'); if (el) el.textContent = t; }
@@ -138,7 +140,7 @@ function vriendMelding(t) { const el = document.getElementById('vriendMelding');
         #vriendenPaneel button.klein, #uitnodigingVak button { font-family: 'Orbitron'; font-size: 11px; background: #1e293b; color: #f1f5f9; border: 1px solid #475569; border-radius: 8px; padding: 5px 10px; cursor: pointer; }
         #vriendenPaneel select, #vriendenPaneel input { font-family: 'Orbitron'; background: #0f172a; color: #f1f5f9; border: 1px solid #475569; border-radius: 8px; padding: 5px; }
         .icoonKeuze { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; max-width: 440px; } .icoonKeuze span { cursor: pointer; padding: 3px; border-radius: 6px; font-size: 20px; } .icoonKeuze span.aan { background: #7c3aed; }
-        #uitnodigingVak { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 50; background: rgba(2, 6, 23, 0.92); border: 2px solid #a78bfa; border-radius: 14px; padding: 10px 14px; display: flex; gap: 8px; align-items: center; font-family: 'Rajdhani', sans-serif; font-size: 16px; color: #f1f5f9; }
+        #uitnodigingVak { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); z-index: 95; box-shadow: 0 0 30px rgba(167, 139, 250, 0.7); background: rgba(2, 6, 23, 0.92); border: 2px solid #a78bfa; border-radius: 14px; padding: 10px 14px; display: flex; gap: 8px; align-items: center; font-family: 'Rajdhani', sans-serif; font-size: 16px; color: #f1f5f9; }
         #uitnodigingVak.verborgen { display: none; } #vriendMelding { color: #fde047; font-size: 14px; min-height: 18px; }`;
     document.head.appendChild(stijl);
     tekenVrienden();
