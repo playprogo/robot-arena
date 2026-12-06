@@ -9,7 +9,7 @@ let cheatGod = false;
     const oud = auw;
     auw = function (schade, bron) { if (cheatGod && !versus && !coop) return; return oud(schade, bron); };
 }
-const inPotje = () => gestart && spelBezig && !dood;
+const inPotje = () => gestart && !dood && !gewonnen;   // (ook als het spel op pauze staat: het paneel laat je muis los, en dan pauzeert het spel)
 const eerlijk = () => !versus && !coop;
 const CHEATS = [
     ['💰', '+1000 BOLTS', 'altijd', () => { opslag.bolts += 1000; bewaar(); if (typeof tekenLobbyBalk === 'function') tekenLobbyBalk(); return '+1000 ⚙️'; }],
@@ -40,14 +40,16 @@ function tekenCheats() {
     vak.innerHTML = `<div class="cheatKop">🛠️ ADMIN CHEATS ${!eerlijk() ? '<small>(off in online matches)</small>' : ''}</div><div class="cheatRaster">${CHEATS.map(([ic, naam, wanneer], i) => {
         const uit = !eerlijk() || (wanneer === 'potje' && !inPotje()), aan = i === 2 && cheatGod;
         return `<button class="cheatKnop ${uit ? 'uit' : ''} ${aan ? 'aan' : ''}" data-cheat="${i}"><span>${ic}</span>${naam}</button>`;
-    }).join('')}</div><small class="cheatTip">Tip: press \` to open/close</small>`;
+    }).join('')}</div>${inPotje() ? '<button class="cheatKnop cheatVerder" data-verder="1">▶ RESUME PLAYING</button>' : ''}<small class="cheatTip">Tip: press \` to open/close (closing = back in the game)</small>`;
     vak.querySelectorAll('[data-cheat]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); cheat(Number(b.dataset.cheat)); }));
+    const verder = vak.querySelector('[data-verder]'); if (verder) verder.addEventListener('click', e => { e.stopPropagation(); wisselCheats(); });
 }
 function wisselCheats() {
     if (!opslag.dev) return;
     const vak = document.getElementById('cheatVak');
     vak.classList.toggle('verborgen');
-    if (!vak.classList.contains('verborgen')) { tekenCheats(); if (document.pointerLockElement) document.exitPointerLock(); }
+    if (!vak.classList.contains('verborgen')) { tekenCheats(); if (document.pointerLockElement) document.exitPointerLock(); }   // 🖱️ muis los, zodat je kunt klikken
+    else if (inPotje() && !TOUCH && !document.pointerLockElement) renderer.domElement.requestPointerLock();   // dicht = muis weer vast en verder spelen
 }
 (() => {
     if (!opslag.dev) return;   // geen dev? dan bestaat het paneel niet eens
@@ -60,8 +62,8 @@ function wisselCheats() {
     setInterval(() => { if (!vak.classList.contains('verborgen')) tekenCheats(); }, 1000);
     const st = document.createElement('style');
     st.textContent = `
-        #cheatKnop { position: fixed; right: 10px; bottom: 10px; z-index: 70; width: 42px; height: 42px; border-radius: 12px; border: 2px solid #22c55e; background: rgba(2, 20, 8, 0.85); font-size: 20px; cursor: pointer; }
-        #cheatVak { position: fixed; right: 10px; bottom: 60px; z-index: 70; width: min(420px, calc(100vw - 20px)); max-height: 70vh; overflow-y: auto; box-sizing: border-box;
+        #cheatKnop { position: fixed; right: 10px; bottom: 10px; z-index: 300; width: 42px; height: 42px; border-radius: 12px; border: 2px solid #22c55e; background: rgba(2, 20, 8, 0.85); font-size: 20px; cursor: pointer; }
+        #cheatVak { position: fixed; right: 10px; bottom: 60px; z-index: 300; width: min(420px, calc(100vw - 20px)); max-height: 70vh; overflow-y: auto; box-sizing: border-box;
             background: rgba(2, 12, 6, 0.95); border: 2px solid #22c55e; border-radius: 14px; padding: 10px; font-family: Orbitron, sans-serif; color: #bbf7d0; }
         #cheatVak.verborgen { display: none; }
         .cheatKop { font-size: 13px; letter-spacing: 3px; color: #4ade80; margin-bottom: 8px; } .cheatKop small { color: #f87171; font-size: 10px; }
@@ -69,6 +71,7 @@ function wisselCheats() {
         .cheatKnop { display: flex; gap: 6px; align-items: center; text-align: left; font-family: inherit; font-size: 10px; letter-spacing: 1px; padding: 7px 8px; border-radius: 9px; cursor: pointer;
             background: #052e16; color: #dcfce7; border: 1px solid #166534; } .cheatKnop span { font-size: 16px; }
         .cheatKnop:hover { border-color: #4ade80; } .cheatKnop.uit { opacity: 0.4; } .cheatKnop.aan { background: #166534; border-color: #4ade80; box-shadow: 0 0 10px #22c55e88; }
+        .cheatVerder { width: 100%; justify-content: center; margin-top: 6px; font-size: 12px; background: #166534; border-color: #4ade80; }
         .cheatTip { display: block; margin-top: 6px; color: #64748b; font-size: 10px; }`;
     document.head.appendChild(st);
 })();
