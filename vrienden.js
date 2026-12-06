@@ -27,15 +27,15 @@ const KD_ICONEN = ['🏰', '🟢', '🤖', '🐉', '🦄', '🐱', '🐶', '🦊
 const icoonVan = i => (i < ICOON_START ? KD_ICONEN[i] : RA_ICONEN[i - ICOON_START]) || '🤖';
 
 let vr = { profiel: null, lijst: [] };   // profiel = { n: "12.7.42", i: 30 }
-try { vr = { ...vr, ...(JSON.parse(localStorage.getItem('robotarena_vrienden') || 'null') || {}) }; } catch (e) { /* */ }
-function bewaarVrienden() { try { localStorage.setItem('robotarena_vrienden', JSON.stringify(vr)); } catch (e) { /* */ } }
+try { vr = { ...vr, ...(JSON.parse(localStorage.getItem(altSleutel('robotarena_vrienden')) || 'null') || {}) }; } catch (e) { /* */ }
+function bewaarVrienden() { try { localStorage.setItem(altSleutel('robotarena_vrienden'), JSON.stringify(vr)); } catch (e) { /* */ } }
 function mijnVriendcode() {
     let c = '';
-    try { c = localStorage.getItem('robotarena_vriendcode') || ''; } catch (e) { /* */ }
+    try { c = localStorage.getItem(altSleutel('robotarena_vriendcode')) || ''; } catch (e) { /* */ }
     if (!/^[2-9A-HJ-NP-Z]{8}$/.test(c)) {
         const willekeurig = crypto.getRandomValues(new Uint8Array(8));
         c = Array.from(willekeurig, b => VRIEND_LETTERS[b % VRIEND_LETTERS.length]).join('');
-        try { localStorage.setItem('robotarena_vriendcode', c); } catch (e) { /* */ }
+        try { localStorage.setItem(altSleutel('robotarena_vriendcode'), c); } catch (e) { /* */ }
     }
     return c;
 }

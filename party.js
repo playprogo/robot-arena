@@ -239,3 +239,31 @@ function gunGameVolgende() {
 setInterval(() => {   // 🔫 in Gun Game kun je niet zelf van wapen wisselen
     if (versus && partyVariant === 'gungame' && GUNGAME_WAPENS[gunStap] && actiefWapen !== GUNGAME_WAPENS[gunStap]) kiesWapen(GUNGAME_WAPENS[gunStap]);
 }, 300);
+
+
+// ---------------------------------------------------------------------
+// 🧪 ALT-ACCOUNT (?alt=1): een knop in je vriendenlijst om een tweede account te openen (zelfde laptop)
+//    Het alt-account BEWAART GEEN spelvoortgang: anders overschrijven de twee tabbladen elkaars bolts en skins.
+// ---------------------------------------------------------------------
+if (ALT_ACCOUNT) {
+    bewaar = function () { /* 🧪 alt-account: niks opslaan (je echte account blijft veilig) */ };
+    if (typeof cloudOpslaan === 'function') cloudOpslaan = async function () { /* 🧪 */ };
+    const b = document.createElement('div'); b.textContent = `🧪 ALT ACCOUNT ${ALT_ACCOUNT} • progress is not saved`;
+    b.style.cssText = 'position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:96;background:#7c3aed;color:#fff;font:bold 12px Orbitron,sans-serif;letter-spacing:2px;padding:4px 12px;border-radius:10px;pointer-events:none';
+    document.body.appendChild(b);
+    document.title = '🧪 ALT • ' + document.title;
+}
+{
+    const oud = tekenVrienden;
+    tekenVrienden = function () {
+        oud();
+        const p = document.getElementById('vriendenPaneel'); if (!p || !vr.profiel) return;
+        const k = document.createElement('button'); k.className = 'klein'; k.style.marginTop = '6px';
+        k.textContent = ALT_ACCOUNT ? `🧪 You are ALT account ${ALT_ACCOUNT}` : '🧪 OPEN ALT ACCOUNT (new tab)';
+        k.title = 'A second account on this laptop, so you can party with yourself';
+        if (!ALT_ACCOUNT) k.addEventListener('click', e => { e.stopPropagation(); window.open(location.pathname + '?alt=1', '_blank'); toonPopup('🧪 Alt account opened in a new tab! Make a profile there, then add each other\'s friend codes.', '#c4b5fd'); });
+        else k.disabled = true;
+        p.appendChild(k);
+    };
+    if (document.getElementById('vriendenPaneel')) tekenVrienden();
+}

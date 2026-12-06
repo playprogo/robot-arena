@@ -50,6 +50,9 @@ const SPELER_KLEUREN = { 1: '#3b82f6', 2: '#ef4444', 3: '#eab308', 4: '#22c55e' 
 const SPAWNPLEKKEN = [[-11, 11], [11, -11], [11, 11], [-11, -11]];
 const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
+// 🧪 ALT-ACCOUNT: met ?alt=1 achter het adres krijg je in dit tabblad een eigen vriendcode, profiel en online-ID (om met jezelf in een party te kunnen)
+const ALT_ACCOUNT = (new URLSearchParams(location.search).get('alt') || '').replace(/[^1-9]/g, '').slice(0, 1);
+const altSleutel = k => ALT_ACCOUNT ? `${k}_alt${ALT_ACCOUNT}` : k;
 let fb = null, db = null, mijnId = '', kamerCode = '', kamerRef = null, isHost = false, mijnNummer = 0;
 const spelers = {};   // de andere spelers: id -> { n, model, hitbox, doel, hp, k, d }
 let mijnKills = 0, mijnDoden = 0, laatsteAanvaller = '', bevrorenTot = 0, verstuurTimer = 0, aanmeldTijd = 0;
@@ -69,9 +72,11 @@ async function verbind() {
     }
     fb = window.firebase;
     if (!fb.apps.length) fb.initializeApp(FIREBASE_CONFIG);
-    if (!fb.auth().currentUser) await fb.auth().signInAnonymously();
-    mijnId = fb.auth().currentUser.uid;
-    db = fb.database();
+    // 🧪 een alt-account gebruikt een tweede "app": die onthoudt een eigen login, dus je krijgt een ander ID
+    const app = ALT_ACCOUNT ? (fb.apps.find(a => a.name === 'alt' + ALT_ACCOUNT) || fb.initializeApp(FIREBASE_CONFIG, 'alt' + ALT_ACCOUNT)) : fb.app();
+    if (!app.auth().currentUser) await app.auth().signInAnonymously();
+    mijnId = app.auth().currentUser.uid;
+    db = app.database();
 }
 
 function lobbyStatus(tekst) { document.getElementById('lobbyStatus').textContent = tekst; }
