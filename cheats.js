@@ -187,7 +187,7 @@ function wisselCheats() {
 const ADMIN_PRIJS = 25000;
 const ADMIN_MINUTEN = 10;
 /** ligt het admin panel vandaag in de shop? (voor iedereen dezelfde dagen, uitgerekend met het dagnummer) */
-const adminVandaag = () => ((vandaagNr() * 2654435761) >>> 0) % 5 === 0;
+const adminVandaag = () => { const dev = (typeof mmShopVandaag === 'function' ? mmShopVandaag('ra') : null); return dev ? dev.some(i => i.soort === 'admin') : ((vandaagNr() * 2654435761) >>> 0) % 5 === 0; };   // (heeft een dev de shop van vandaag gekozen? dan beslist die)
 SOORT_LABEL.admin = '⏱️ RARE!';
 {
     const oud = dagShop;

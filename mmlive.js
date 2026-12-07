@@ -13,7 +13,13 @@
     const DOORMAN = 'https://kingdom-devense.vercel.app/api/cloud-save';
     const NAMEN = { ra: 'Robot Arena', kd: 'Kingdom Defense', sn: '6 Spooky Nights', ag: 'Arcade Guessing Game', bl: 'Blokkenland' };
     const EVENT_NAMEN = { dubbelXP: '⭐ DOUBLE XP', dubbelBolts: '⚙️ DOUBLE BOLTS', sneeuw: '❄️ SNOW EVENT' };
-    window.MM_LIVE = { events: {}, shop: null, notes: [], message: null, klaar: false };
+    window.MM_LIVE = { events: {}, shop: null, shops: {}, notes: [], message: null, klaar: false };
+    /** 🛍️ hebben de devs voor VANDAAG de shop van dit spel gekozen? Dan krijg je de lijst items, anders null */
+    window.mmShopVandaag = (spel = SPEL) => {
+        const sh = window.MM_LIVE.shops && window.MM_LIVE.shops[spel];
+        const d = new Date(), vandaag = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        return sh && sh.date === vandaag && Array.isArray(sh.items) && sh.items.length ? sh.items : null;
+    };
     const opslag = { lees: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, zet: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* */ } } };
     const sessie = { lees: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, zet: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) { /* */ } } };
     const nogBezig = until => !until || Date.now() < new Date(until).getTime();   // (geen einddatum = blijft aan)
@@ -116,7 +122,7 @@
             if (!r.ok) return;
             const live = (await r.json()).live || {};
             const ev = {}; Object.keys(EVENT_NAMEN).forEach(k => { ev[k] = !!(live.events && live.events[k] && nogBezig(live.events[k].until)); });
-            Object.assign(window.MM_LIVE, { events: ev, shop: live.shop || null, notes: live.notes || [], message: live.message || null, klaar: true });
+            Object.assign(window.MM_LIVE, { events: ev, shop: live.shop || null, shops: live.shops || { ra: live.shop }, notes: live.notes || [], message: live.message || null, klaar: true });
             toonBericht(live.message);
             toonEvents(ev);
             toonOnderhoud(!!(live.maintenance && live.maintenance[SPEL]), live.maintenance && live.maintenance.text);

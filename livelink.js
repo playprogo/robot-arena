@@ -18,10 +18,10 @@ function liveVandaag() { const d = new Date(); return `${d.getFullYear()}-${Stri
 if (typeof dagShop === 'function') {
     const oud = dagShop;
     dagShop = function () {
-        const shop = window.MM_LIVE && window.MM_LIVE.shop;
-        if (shop && shop.date === liveVandaag() && Array.isArray(shop.items) && shop.items.length) {
+        const items = typeof mmShopVandaag === 'function' ? mmShopVandaag('ra') : null;
+        if (items) {
             const pool = typeof shopPool === 'function' ? shopPool() : [];
-            const gekozen = shop.items.map(it => pool.find(p => p.soort === it.soort && String(p.id) === String(it.id))).filter(Boolean);
+            const gekozen = items.filter(it => it.soort !== 'admin').map(it => pool.find(p => p.soort === it.soort && String(p.id) === String(it.id))).filter(Boolean);
             if (gekozen.length) return gekozen;   // (onbekende items slaan we over)
         }
         return oud();
