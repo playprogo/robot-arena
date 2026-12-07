@@ -63,7 +63,7 @@ function holoTargets(ctx, w, h, t) {
     });
     ctx.restore();
     // 📋 info-paneel met een lijntje naar de lens
-    const u = robot.userData, naam = (Object.keys(ROBOT_SOORTEN).find(k => ROBOT_SOORTEN[k] === u.soort) || 'robot').toUpperCase();
+    const u = robot.userData, naam = String(u.soort.naam || Object.keys(ROBOT_SOORTEN).find(k => ROBOT_SOORTEN[k] === u.soort) || 'robot').toUpperCase();
     const bx = Math.min(w - 190, x + R + 40), by = Math.max(70, y - R - 50);
     holoLijn(ctx, [[x + Math.cos(-0.8) * R, y + Math.sin(-0.8) * R], [bx - 12, by + 30], [bx, by + 30]], HOLO.wit, 1);
     holoPaneel(ctx, bx, by, 170, 58, HOLO.wit);
@@ -89,7 +89,7 @@ function holoTargets(ctx, w, h, t) {
 // 📐 LINKS: de kantel-ladder (hoe ver je omhoog/omlaag kijkt) + je hoogte
 // ---------------------------------------------------------------------
 function holoLadder(ctx, w, h) {
-    const x = 70, boven = h * 0.36, onder = h * 0.64, midden = h / 2, graden = kanteling * 180 / Math.PI;
+    const x = 70, boven = Math.max(h * 0.42, 310), onder = Math.max(h * 0.42, 310) + Math.min(200, h * 0.24), midden = h / 2, graden = kanteling * 180 / Math.PI;
     ctx.save(); ctx.beginPath(); ctx.rect(x - 40, boven, 90, onder - boven); ctx.clip();
     for (let g = -90; g <= 90; g += 5) {
         const y = midden - (g - graden) * 6;
@@ -109,7 +109,7 @@ function holoLadder(ctx, w, h) {
 // ⭕ RECHTS: ronde meters (HP buiten, jetpack midden, raket binnen)
 // ---------------------------------------------------------------------
 function holoMeters(ctx, w, h, t) {
-    const x = w - 120, y = Math.max(h * 0.3, 260), start = Math.PI * 0.75, lengte = Math.PI * 1.5;
+    const x = 110, y = h - 105, start = Math.PI * 0.75, lengte = Math.PI * 1.5;
     const hp = Math.max(0, leven / maxLeven()), jet = brandstof / JET_BRANDSTOF, raket = 1 - Math.min(1, (opladen.raket || 0) / RAKET_OPLADEN);
     for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2 - t * 0.3; holoBoog(ctx, x, y, 78, a, a + 0.12, HOLO.zacht, 1); }   // draaiende buitenrand
     [[hp, 64, hp > 0.5 ? '#4ade80' : hp > 0.25 ? HOLO.oranje : HOLO.rood, 'HP'], [jet, 50, HOLO.cyaan, 'JET'], [raket, 36, HOLO.oranje, 'RKT']].forEach(([deel, r, kleur, label], i) => {
@@ -117,7 +117,7 @@ function holoMeters(ctx, w, h, t) {
         ctx.save(); ctx.shadowColor = kleur; ctx.shadowBlur = 6; holoBoog(ctx, x, y, r, start, start + lengte * deel, kleur, 7); ctx.restore();
     });
     [['HP', `${Math.round(hp * 100)}`, '#4ade80'], ['JET', `${Math.round(jet * 100)}%`, HOLO.cyaan], ['RKT', raket >= 1 ? 'READY' : `${Math.round(raket * 100)}%`, HOLO.oranje]].forEach(([label, waarde, kleur], i) => {   // het lijstje naast de meters
-        holoTekst(ctx, label, x - 170, y - 14 + i * 14, kleur, 9); holoTekst(ctx, waarde, x - 90, y - 14 + i * 14, HOLO.wit, 9, 'right');
+        holoTekst(ctx, label, x + 92, y - 14 + i * 14, kleur, 9); holoTekst(ctx, waarde, x + 172, y - 14 + i * 14, HOLO.wit, 9, 'right');
     });
     holoTekst(ctx, `${Math.round(hp * 100)}`, x, y + 6, HOLO.wit, 18, 'center');
     holoTekst(ctx, 'INTEGRITY', x, y + 20, HOLO.zacht, 7, 'center');
@@ -183,6 +183,7 @@ if (HOLO_HUD && typeof tekenDoelen === 'function') {
             holoLadder(doelCtx, w, h);
             holoMeters(doelCtx, w, h, t);
             holoWapen(doelCtx, w);
+            holoRobot(doelCtx, w, h, t);
         } finally { doelCtx.restore(); }
     };
     // 🪟 de helmrand wordt meer "glas": minder donker, zodat je meer ziet (zoals een hologram-vizier)
@@ -190,6 +191,116 @@ if (HOLO_HUD && typeof tekenDoelen === 'function') {
     if (rand) rand.setAttribute('fill-opacity', '0.45');
     // de oude tekstjes die nu dubbel zouden staan (het doel-info en SYS-lijstje) verstoppen we: de holo-HUD laat dat zelf zien
     const st = document.createElement('style');
-    st.textContent = 'body:not(.touch) #doelInfo, body:not(.touch) #systeem { display: none !important; }';
+    st.textContent = 'body:not(.touch) #doelInfo, body:not(.touch) #systeem, body:not(.touch) #leven { display: none !important; }'
+        + ' body:not(.touch) #buffs { top: 222px; left: 24px; }'          /* effecten ONDER het wapenpaneel */
+        + ' body:not(.touch) #radioVak { bottom: 215px; }';               /* Bob-berichten boven de meters */
     document.head.appendChild(st);
 }
+
+// =====================================================================
+// 🤖 JOUW ROBOT (rechts): een 3D-kopie van je robot MET je skin, en welke onderdelen kapot zijn
+// =====================================================================
+const ROBOT_DELEN = { hoofd: 'HEAD', romp: 'CORE', linksArm: 'L ARM', rechtsArm: 'R ARM', benen: 'LEGS' };
+const delenHP = { hoofd: 1, romp: 1, linksArm: 1, rechtsArm: 1, benen: 1 };   // 1 = heel, 0 = kapot
+let vorigLeven = null;
+/** 💥 welk onderdeel krijgt de klap? (kijk waar de schade vandaan kwam) */
+function welkDeel(bron) {
+    if (!bron || !bron.position) return 'benen';   // lava, vallen, stroom: je voeten!
+    const dx = bron.position.x - camera.position.x, dz = bron.position.z - camera.position.z;
+    let hoek = Math.atan2(dx, -dz) + draaiing;   // 0 = recht voor je
+    hoek = Math.atan2(Math.sin(hoek), Math.cos(hoek));
+    if (bron.position.y > camera.position.y + 1.5) return 'hoofd';   // van boven
+    if (hoek < -0.6 && hoek > -2.4) return 'linksArm';
+    if (hoek > 0.6 && hoek < 2.4) return 'rechtsArm';
+    return Math.random() < 0.3 ? 'hoofd' : 'romp';
+}
+{
+    const oud = auw;
+    auw = function (schade, bron = null) {
+        const voor = leven;
+        oud(schade, bron);
+        const verlies = voor - leven;
+        if (verlies > 0) { const d = welkDeel(bron); delenHP[d] = Math.max(0, delenHP[d] - verlies / maxLeven() * 2.5); }
+    };
+}
+function holoDelenBijwerken() {
+    if (vorigLeven === null || !gestart) { vorigLeven = leven; return; }
+    if (leven >= maxLeven() || dood) Object.keys(delenHP).forEach(k => { delenHP[k] = 1; });   // helemaal beter (of opnieuw)
+    else if (leven > vorigLeven) Object.keys(delenHP).forEach(k => { delenHP[k] = Math.min(1, delenHP[k] + (leven - vorigLeven) / maxLeven() * 2); });   // genezen = onderdelen worden ook beter
+    vorigLeven = leven;
+}
+// het kleine 3D-schermpje (een eigen "renderer" met een eigen scene en camera)
+const miniRobot = { renderer: null, scene: null, camera: null, model: null, sleutel: '', delen: [], frame: 0 };
+function maakMiniScherm() {
+    if (miniRobot.renderer || TOUCH) return;
+    try {
+        const r = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.setSize(130, 165);
+        r.domElement.id = 'holoRobot';
+        r.domElement.style.cssText = 'position:fixed;right:30px;top:172px;width:130px;height:165px;pointer-events:none;z-index:2;display:none';   // (width/height ook hier: anders wordt hij 2x zo groot)
+        document.body.appendChild(r.domElement);
+        const sc = new THREE.Scene();
+        sc.add(new THREE.AmbientLight('#ffffff', 0.9));
+        const zon = new THREE.DirectionalLight('#e0f2fe', 1.4); zon.position.set(2, 4, -3); sc.add(zon);
+        const tegen = new THREE.DirectionalLight('#67e8f9', 0.8); tegen.position.set(-3, 2, 3); sc.add(tegen);
+        Object.assign(miniRobot, { renderer: r, scene: sc, camera: new THREE.PerspectiveCamera(30, 130 / 165, 0.1, 50) });
+    } catch (e) { miniRobot.renderer = null; }
+}
+/** een kopie van je robot maken (opnieuw als je een andere skin aantrekt) */
+function bouwMiniRobot() {
+    const g = opslag.gekozen || {}, sleutel = `${g.vorm}|${g.speler}|${spelerRobot.children.length}|${spelerRobot.children.filter(c => c.visible).length}`;
+    if (sleutel === miniRobot.sleutel && miniRobot.model) return;
+    miniRobot.sleutel = sleutel;
+    if (miniRobot.model) { miniRobot.scene.remove(miniRobot.model); miniRobot.delen.forEach(d => d.mat.dispose()); }
+    const kopie = spelerRobot.clone(true);
+    kopie.visible = true; kopie.position.set(0, 0, 0); kopie.rotation.set(0, 0, 0); kopie.scale.set(1, 1, 1);
+    miniRobot.scene.add(kopie); kopie.updateMatrixWorld(true);
+    const doos = new THREE.Box3();
+    kopie.traverse(m => { if (m.isMesh && m.visible) doos.expandByObject(m); });
+    if (doos.isEmpty()) doos.set(new THREE.Vector3(-0.8, 0, -0.4), new THREE.Vector3(0.8, 2.1, 0.4));
+    const H = doos.max.y - doos.min.y, B = Math.max(doos.max.x - doos.min.x, 0.5), mid = doos.getCenter(new THREE.Vector3());
+    // 🧩 elk stukje hoort bij een onderdeel (bovenaan = hoofd, onderaan = benen, opzij = armen, de rest = romp)
+    miniRobot.delen = [];
+    kopie.traverse(m => {
+        if (!m.isMesh || !m.material || Array.isArray(m.material)) return;
+        const c = new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3()), hoogte = (c.y - doos.min.y) / H;
+        const deel = hoogte > 0.78 ? 'hoofd' : hoogte < 0.36 ? 'benen' : Math.abs(c.x - mid.x) > B * 0.3 ? (c.x > mid.x ? 'rechtsArm' : 'linksArm') : 'romp';
+        m.material = m.material.clone();   // eigen verf, zodat je echte robot niet rood wordt
+        miniRobot.delen.push({ mesh: m, deel, mat: m.material, kleur: m.material.color ? m.material.color.clone() : null, gloed: m.material.emissive ? m.material.emissive.clone() : null });
+    });
+    kopie.position.sub(new THREE.Vector3(mid.x, doos.min.y, mid.z));
+    const draai = new THREE.Group(); draai.add(kopie); miniRobot.scene.add(draai);
+    miniRobot.model = draai;
+    miniRobot.camera.position.set(0, H * 0.55, -H * 2.05); miniRobot.camera.lookAt(0, H * 0.5, 0);   // van voren (de voorkant is -z)
+}
+function holoRobot(ctx, w, h, t) {
+    holoDelenBijwerken();
+    maakMiniScherm();
+    const doek = miniRobot.renderer && miniRobot.renderer.domElement;
+    if (!doek) return;
+    doek.style.display = 'block';
+    bouwMiniRobot();
+    // 🔴 kapotte onderdelen kleuren rood (en knipperen als ze bijna kapot zijn)
+    miniRobot.delen.forEach(d => {
+        const hp = delenHP[d.deel], schade = 1 - hp, knipper = hp < 0.3 ? (Math.sin(t * 12) > 0 ? 1 : 0.4) : 1;
+        if (d.kleur) d.mat.color.copy(d.kleur).lerp(new THREE.Color('#ef4444'), Math.min(0.92, schade * 1.4) * knipper);
+        if (d.gloed) d.mat.emissive.copy(d.gloed).lerp(new THREE.Color('#dc2626'), Math.min(1, schade * 1.4) * knipper);
+    });
+    miniRobot.model.rotation.y = Math.sin(t * 0.6) * 0.6;   // langzaam heen en weer draaien
+    if (miniRobot.frame++ % 2 === 0) miniRobot.renderer.render(miniRobot.scene, miniRobot.camera);   // (om de frame: scheelt rekenwerk)
+    // 📋 de rand en de lijst met onderdelen
+    const x = w - 30 - 130, y = 172;
+    holoLijn(ctx, [[x - 6, y + 14], [x - 6, y - 6], [x + 14, y - 6]], HOLO.cyaan, 1.5);
+    holoLijn(ctx, [[x + 136, y + 151], [x + 136, y + 171], [x + 116, y + 171]], HOLO.cyaan, 1.5);
+    holoTekst(ctx, 'SYSTEM DIAGNOSTICS', x + 136, y - 12, HOLO.cyaan, 9, 'right');
+    const lx = x - 150;   // de lijst staat LINKS naast je robot (rechts eronder staat je wapenbalk)
+    Object.entries(ROBOT_DELEN).forEach(([id, naam], i) => {
+        const hp = delenHP[id], kleur = hp > 0.66 ? '#4ade80' : hp > 0.33 ? HOLO.oranje : HOLO.rood, ry = y + 40 + i * 18;
+        holoTekst(ctx, naam, lx, ry, HOLO.zacht, 8);
+        ctx.fillStyle = 'rgba(226, 240, 255, 0.12)'; ctx.fillRect(lx + 44, ry - 6, 60, 5);
+        ctx.fillStyle = kleur; ctx.fillRect(lx + 44, ry - 6, 60 * hp, 5);
+        holoTekst(ctx, hp < 0.05 ? 'BROKEN' : `${Math.round(hp * 100)}%`, lx + 142, ry, kleur, 8, 'right');
+    });
+}
+// 🙈 het schermpje verstoppen als de HUD weg is (lobby, dood, derde persoon...)
+setInterval(() => { const d = document.getElementById('holoRobot'); if (d && !(HOLO_HUD && typeof povMag === 'function' && povMag())) d.style.display = 'none'; }, 150);
