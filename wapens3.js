@@ -31,13 +31,24 @@ Object.entries(NIEUWE_WAPENS).forEach(([id, w]) => { WAPENS[id] = w; DUW_WAPEN[i
 WAPENS.devgun  = { naam: 'DEV DUAL BLASTER', icoon: '💻', vuur: 0.05, schade: 1.5, kogels: 1,  spreiding: 0,    kleur: '#22d3ee', bereik: 95, vsSchade: 12, vorm: 'lang', vormLinks: 'breed' };
 WAPENS.devshot = { naam: 'DEV SHOTGUN',      icoon: '💥', vuur: 0.6,  schade: 2.5, kogels: 10, spreiding: 0.1, kleur: '#f472b6', bereik: 25, vsSchade: 15 };   // (de linkerhand, niet los te kiezen)
 DUW_WAPEN.devgun = 0.6; DUW_WAPEN.devshot = 3;
+WAPENS.devgun.dev = true; WAPENS.devgun.rol = 'PRIMARY';
+// 💻 nog 5 DEV-WAPENEN (samen met de Dual Blaster een complete dev-loadout). Wat ze doen staat in devwapens.js
+Object.assign(WAPENS, {
+    devpierce:  { naam: 'DEV PIERCER',        icoon: '🔱', vuur: 0.16, schade: 3,  kogels: 1, spreiding: 0, kleur: '#a78bfa', bereik: 90, vsSchade: 25, soort: 'rail', laadTijd: 0.01, vorm: 'kort', dev: true, rol: 'SECONDARY' },
+    devjump:    { naam: 'DEV ROCKET JUMPER',  icoon: '🛫', vuur: 0.7,  schade: 6,  kogels: 1, spreiding: 0, kleur: '#fb923c', bereik: 0,  vsSchade: 0,  soort: 'devjump',    vorm: 'dik',  dev: true, rol: 'MOVEMENT' },
+    devheal:    { naam: 'DEV MEDIGUN',        icoon: '🩹', vuur: 0.1,  schade: 0,  kogels: 1, spreiding: 0, kleur: '#4ade80', bereik: 0,  vsSchade: 0,  soort: 'devheal',    vorm: 'ring', dev: true, rol: 'HEAL' },
+    devturret:  { naam: 'DEV TURRET DROPPER', icoon: '🧰', vuur: 0.8,  schade: 1.5, kogels: 1, spreiding: 0, kleur: '#facc15', bereik: 26, vsSchade: 0, soort: 'devturret',  vorm: 'bol',  dev: true, rol: 'GADGET' },
+    devorbital: { naam: 'DEV ORBITAL STRIKE', icoon: '🛰️', vuur: 2.5,  schade: 40, kogels: 1, spreiding: 0, kleur: '#ef4444', bereik: 60, vsSchade: 0,  soort: 'devorbital', vorm: 'lang', dev: true, rol: 'ULTIMATE' }
+});
+Object.assign(DUW_WAPEN, { devpierce: 1.5, devjump: 0, devheal: 0, devturret: 0, devorbital: 0 });
+const DEV_LOADOUT = ['devgun', 'devpierce', 'devjump', 'devheal', 'devturret', 'devorbital'];
 const OUDE_WAPENS = ['kanon', 'sniper', 'shotgun', 'minigun', 'vlam', 'raketwerper', 'rail', 'boem', 'grav', 'zwaard'];   // die heeft iedereen al
 const LOADOUT_MAX = 6;
 const PAS_WAPEN_LEVELS = [2, 6, 12, 16];   // op pass-level 3, 7, 13 en 17 (de lijst begint bij 0)
 
 // 💾 welke wapens heb je, en welke 6 neem je mee?
 opslag.nieuweWapens = Array.isArray(opslag.nieuweWapens) ? opslag.nieuweWapens.filter(id => NIEUWE_WAPENS[id]) : [];
-const hebWapen = id => OUDE_WAPENS.includes(id) || opslag.nieuweWapens.includes(id) || (!!opslag.dev && (!!NIEUWE_WAPENS[id] || id === 'devgun'));   // 💻 dev heeft alles (ook het DEV-wapen)
+const hebWapen = id => OUDE_WAPENS.includes(id) || opslag.nieuweWapens.includes(id) || (!!opslag.dev && (!!NIEUWE_WAPENS[id] || !!(WAPENS[id] && WAPENS[id].dev)));   // 💻 dev heeft alles (ook de DEV-wapens)
 function geldigeLoadout(l) {
     const lijst = (Array.isArray(l) ? l : []).filter((id, i, a) => WAPENS[id] && hebWapen(id) && a.indexOf(id) === i).slice(0, LOADOUT_MAX);
     for (const id of ['kanon', 'shotgun', 'sniper', 'minigun', 'raketwerper', 'rail', 'zwaard']) if (lijst.length < LOADOUT_MAX && !lijst.includes(id)) lijst.push(id);
@@ -124,11 +135,11 @@ function maakNieuwWapenModel(arm, id) {
 {
     const oud = toonWapenModel;
     toonWapenModel = function (id) {
-        armen.forEach(a => { if ((NIEUWE_WAPENS[id] || id === 'devgun') && !a.modellen[id]) maakNieuwWapenModel(a, id); });
+        armen.forEach(a => { if ((NIEUWE_WAPENS[id] || (WAPENS[id] && WAPENS[id].dev)) && !a.modellen[id]) maakNieuwWapenModel(a, id); });
         oud(id);
         armen.forEach(a => {   // ook modellen die NIET in je loadout zitten netjes verstoppen (gun game wisselt naar andere wapens)
             Object.keys(a.modellen).forEach(w => { if (WAPENS[w] && a.modellen[w] && a.modellen[w].isObject3D) a.modellen[w].visible = w === id; });   // (alleen echte wapens! niet de onderdelen zoals de minigun-rotor of het zwaard-lemmet)
-            if (NIEUWE_WAPENS[id] || id === 'devgun') a.flits.position.z = -0.9;
+            if (NIEUWE_WAPENS[id] || (WAPENS[id] && WAPENS[id].dev)) a.flits.position.z = -0.9;
         });
     };
 }
@@ -228,12 +239,14 @@ LOCKER_TABS.splice(1, 0, ['loadout', '🔫 LOADOUT']);
             const knop = !heb ? `<button class="skinKnop kies" disabled>🔒 ${hoe(w)}</button>`
                 : plek >= 0 ? `<button class="skinKnop kies" data-loadweg="${id}">✅ SLOT ${plek + 1} • REMOVE</button>`
                 : `<button class="skinKnop kies" data-loadaan="${id}" ${opslag.loadout.length >= LOADOUT_MAX ? 'title="Remove a weapon first"' : ''}>➕ EQUIP</button>`;
-            return `<div class="skinKaart ${plek >= 0 ? 'gekozen' : ''} ${heb ? '' : 'opslot'}" style="${heb ? '' : 'opacity:0.55'}"><div class="dagIcoon">${w.icoon}</div><b>${w.naam}</b>${nieuw ? '<small style="color:#fde047">NEW</small>' : ''}${knop}</div>`;
+            return `<div class="skinKaart ${plek >= 0 ? 'gekozen' : ''} ${heb ? '' : 'opslot'}" style="${heb ? '' : 'opacity:0.55'}"><div class="dagIcoon">${w.icoon}</div><b>${w.naam}</b>${w.rol ? `<small style="color:#4ade80">💻 ${w.rol}</small>` : nieuw ? '<small style="color:#fde047">NEW</small>' : ''}${knop}</div>`;
         };
         const balk = opslag.loadout.map((id, i) => `<span style="display:inline-block;margin:2px 4px;padding:4px 8px;border:1px solid #22d3ee;border-radius:8px">${i + 1} ${WAPENS[id].icoon}</span>`).join('');
         const aantal = Object.keys(WAPENS).filter(hebWapen).length;
-        lijst.innerHTML = `<div style="grid-column:1/-1;text-align:center;margin-bottom:6px"><b>🎒 YOUR LOADOUT (${opslag.loadout.length}/${LOADOUT_MAX})</b> • keys 1-6<br>${balk}<br><small>${aantal}/${Object.keys(WAPENS).length - 3 + (opslag.dev ? 1 : 0)} weapons unlocked</small></div>`
-            + [...(opslag.dev ? ['devgun'] : []), ...OUDE_WAPENS, ...Object.keys(NIEUWE_WAPENS)].map(kaart).join('');
+        lijst.innerHTML = `<div style="grid-column:1/-1;text-align:center;margin-bottom:6px"><b>🎒 YOUR LOADOUT (${opslag.loadout.length}/${LOADOUT_MAX})</b> • keys 1-6<br>${balk}<br><small>${aantal}/${OUDE_WAPENS.length + Object.keys(NIEUWE_WAPENS).length + (opslag.dev ? DEV_LOADOUT.length : 0)} weapons unlocked</small>${opslag.dev ? '<br><button class="skinKnop koop" data-devloadout="1" style="margin-top:6px">💻 EQUIP DEV LOADOUT (all 6 dev weapons)</button>' : ''}</div>`
+            + [...(opslag.dev ? DEV_LOADOUT : []), ...OUDE_WAPENS, ...Object.keys(NIEUWE_WAPENS)].map(kaart).join('');
+        const devKnop = lijst.querySelector('[data-devloadout]');
+        if (devKnop) devKnop.addEventListener('click', e => { e.stopPropagation(); zetLoadout(DEV_LOADOUT); bewaar(); geluid('powerup'); toonPopup('💻 DEV LOADOUT EQUIPPED!', '#4ade80'); tekenLocker(); });
         lijst.querySelectorAll('[data-loadaan]').forEach(b => b.addEventListener('click', e => {
             e.stopPropagation();
             if (opslag.loadout.length >= LOADOUT_MAX) { if (typeof toonPopup === 'function') toonPopup('🎒 Loadout full! Remove a weapon first', '#fca5a5'); geluid('raak'); return; }
@@ -304,7 +317,7 @@ setInterval(() => { devBoemPauze -= 0.05; }, 50);
 {
     const oud = kiesWapen;
     kiesWapen = function (id) {
-        if (id === 'devgun' && !devMag()) { if (spelBezig) toonPopup('🔒 Developers only', '#f87171'); return; }
+        if (WAPENS[id] && WAPENS[id].dev && !devMag()) { if (spelBezig) toonPopup('🔒 Developers only', '#f87171'); return; }
         oud(id);
     };
 }

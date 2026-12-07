@@ -116,6 +116,28 @@
         doos.append(h, s, t, b); el.appendChild(doos); document.body.appendChild(el);
     }
 
+    // 🌙 AUTOMATISCH ONDERHOUD: na de seizoensfinale (live show om 19:00) gaat het spel om 19:20 in onderhoud,
+    // tot het nieuwe seizoen begint (middernacht). Alleen in spellen met seizoenen (seizoenklok.js: Robot Arena + Kingdom Defense).
+    const AUTO_NA_FINALE = 20 * 60 * 1000;
+    function autoOnderhoud(nu = new Date()) {
+        if (typeof mmSeizoenNr !== 'function' || typeof mmSeizoenFinale !== 'function') return null;
+        const i = mmSeizoenNr(nu); if (i < 0) return null;
+        const id = mmSeizoenIdVanNr(i), van = mmSeizoenFinale(id).getTime() + AUTO_NA_FINALE, tot = mmSeizoenStart(i + 1).getTime();
+        if (nu.getTime() < van || nu.getTime() >= tot) return null;
+        const volgende = typeof LIVE_SEASONS !== 'undefined' && LIVE_SEASONS[mmSeizoenIdVanNr(i + 1)];
+        const naam = volgende ? `CHAPTER ${volgende.chapter} SEASON ${volgende.season}: ${volgende.name}` : 'the next season';
+        return `🌙 The season is over! We're getting ${naam} ready. Come back at midnight: ${new Date(tot).toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.`;
+    }
+    window.mmAutoOnderhoud = autoOnderhoud;   // (handig om te testen)
+    let serverOnderhoud = null;   // wat de devs in de Dev Hub hebben gezet
+    function checkOnderhoud() {
+        const auto = autoOnderhoud();
+        if (serverOnderhoud && serverOnderhoud.aan) toonOnderhoud(true, serverOnderhoud.tekst);
+        else if (auto) toonOnderhoud(true, auto);
+        else toonOnderhoud(false);
+    }
+    setInterval(checkOnderhoud, 30 * 1000);
+
     async function haal() {
         try {
             const r = await fetch(DOORMAN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'live' }) });
@@ -125,11 +147,12 @@
             Object.assign(window.MM_LIVE, { events: ev, shop: live.shop || null, shops: live.shops || { ra: live.shop }, notes: live.notes || [], message: live.message || null, klaar: true });
             toonBericht(live.message);
             toonEvents(ev);
-            toonOnderhoud(!!(live.maintenance && live.maintenance[SPEL]), live.maintenance && live.maintenance.text);
+            serverOnderhoud = { aan: !!(live.maintenance && live.maintenance[SPEL]), tekst: live.maintenance && live.maintenance.text };
+            checkOnderhoud();
             toonNotes(live.notes || []);
             window.dispatchEvent(new CustomEvent('mmlive', { detail: window.MM_LIVE }));
         } catch (e) { /* geen internet: dan gewoon spelen zonder live-dingen */ }
     }
-    const start = () => { haal(); setInterval(haal, 3 * 60 * 1000); };   // elke 3 minuten opnieuw kijken
+    const start = () => { checkOnderhoud(); haal(); setInterval(haal, 3 * 60 * 1000); };   // elke 3 minuten opnieuw kijken
     if (document.body) start(); else addEventListener('DOMContentLoaded', start);
 })();
