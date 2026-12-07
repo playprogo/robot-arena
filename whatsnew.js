@@ -24,7 +24,7 @@ const RA_NIEUWS = [
         ['🏠', 'A brand new LOBBY', 'Your robot on a podium, your friends next to you, all game modes on the right and a big PLAY button. Tap ➕ on an empty circle to invite a friend!'],
         ['🌀', 'Season 1: THE RIFT', 'Rifts open in your matches: walk in for a RIFT JUMP and land with a RIFT SLAM! Check the new THE RIFT tab for your progression, the story logs and what is coming.'],
         ['🎬', 'Season story missions', 'Story Mode has 2 new missions for this season. Meet the RIFT HUNTER!'],
-        ['🎟️', 'New battle pass', '20 levels, a NEW pass every month, and 2 real robot skins: RIFT HUNTER and EVIL BOB (play as the villain!).'],
+        ['🎟️', 'New battle pass', '20 levels, a NEW pass every season (3.5 weeks), and 2 real robot skins: RIFT HUNTER and EVIL BOB (play as the villain!).'],
         ['🛒', 'Daily shop + 🎒 Locker', 'The whole shop changes every day. Equip everything you own in the new LOCKER.'],
         ['✨', 'Better skins', 'All robot skins got glowing auras, floating particles and moving parts (a parrot, a radar, a swinging tail...). And COLORS now work on every skin!'],
         ['🕺', '14 emotes', 'Dance in the lobby and in matches (hold J). New emotes are in the daily shop.'],

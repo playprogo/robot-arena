@@ -296,7 +296,7 @@ function tekenShop() {
         const lijst = pasLijst();
         const level = Math.min(lijst.length, Math.floor(opslag.pas.xp / PAS_XP));
         const binnenLevel = level >= lijst.length ? 1 : (opslag.pas.xp % PAS_XP) / PAS_XP;
-        const nu = new Date(), dagen = Math.ceil((new Date(nu.getFullYear(), nu.getMonth() + 1, 1) - nu) / 86400000);
+        const nu = new Date(), dagen = Math.max(1, Math.ceil((mmSeizoenStart(mmSeizoenNr(nu) + 1) - nu) / 86400000));   // 🗓️ tot het volgende seizoen (3,5 week)
         inhoud = `<div class="tabInhoud" style="display:flex;flex-direction:column;align-items:center;gap:12px">
             ${typeof liveSeasonHtml === 'function' ? liveSeasonHtml(opslag.pas.seizoen) : ''}
             <div style="font-family:Orbitron;letter-spacing:3px;color:#fde047">🎟️ ${pasSeizoenNaam(opslag.pas.seizoen)} PASS • 🔄 NEW PASS IN ${dagen} DAY${dagen === 1 ? '' : 'S'}</div>
@@ -305,7 +305,7 @@ function tekenShop() {
             ${opslag.pas.gekocht ? '<div style="color:#86efac">✅ You own the Arena Pass! Rewards come in automatically while you play.</div>'
                 : `<button class="knop" data-koopPas="1" ${opslag.bolts < PAS_PRIJS ? 'disabled' : ''}>🎟️ GET PASS • ⚙️ ${PAS_PRIJS}</button>
                    <div style="color:#94a3b8;font-size:14px">Your XP already counts! Levels you reached are given right away when you get the pass.</div>`}
-            <div style="color:#94a3b8;font-size:13px">Every month a NEW pass with new rewards. Already own a reward? You get ⚙️ ${PAS_DUBBEL} instead.</div>
+            <div style="color:#94a3b8;font-size:13px">Every season (3.5 weeks) a NEW pass with new rewards. Already own a reward? You get ⚙️ ${PAS_DUBBEL} instead.</div>
             <div class="pasLevels">${lijst.map((b, i) => `<div class="pasLevel ${opslag.pas.gekocht && i < opslag.pas.geclaimd ? 'gehaald' : ''}"><span class="nr">${i + 1}</span>${beloningTekst(b)}</div>`).join('')}</div>
         </div>`;
     }

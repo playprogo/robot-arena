@@ -18,7 +18,7 @@ const LOBBY_MODI = [
     // 🎲 de spelmodi uit modi.js staan er gewoon tussen (geen apart scherm meer)
     ...(typeof MODI !== 'undefined' ? MODI.map(m => ({ id: m.id, icoon: m.icoon, naam: m.naam, uitleg: m.uitleg.split('.')[0].split('!')[0], start: () => startModus(m.id) })) : [])
 ];
-const LOBBY_MENU = [['seizoen', '🌀', 'SEASON'], ['shop', '🛒', 'SHOP'], ['locker', '🎒', 'LOCKER'], ['online', '🌐', 'ONLINE'], ['stats', '📊', 'STATS'], ['awards', '🏆', 'AWARDS'], ['arcade', '🕹️', 'ARCADE'],
+const LOBBY_MENU = [['lobby', '🏠', 'LOBBY'], ['seizoen', '🌀', 'SEASON'], ['shop', '🛒', 'SHOP'], ['pas', '🎟️', 'PASS'], ['locker', '🎒', 'LOCKER'], ['online', '🌐', 'ONLINE'], ['stats', '📊', 'STATS'], ['awards', '🏆', 'AWARDS'], ['arcade', '🕹️', 'ARCADE'],
     ['controls', '🎮', 'CONTROLS'], ['enemies', '🤖', 'ENEMIES'], ['attacks', '💥', 'ATTACKS'], ['settings', '⚙️', 'SETTINGS']];
 let lobbyKeuze = 'campaign';
 try { lobbyKeuze = localStorage.getItem('robotarena_lobbymodus') || 'campaign'; } catch (e) { /* */ }
@@ -31,7 +31,7 @@ if (!LOBBY_MODI.some(m => m.id === lobbyKeuze && !m.tab)) lobbyKeuze = 'campaign
     const menu = document.getElementById('tab-menu');
     // bovenin: de balk
     const balk = document.createElement('div'); balk.id = 'lobbyBalk';
-    balk.innerHTML = `<div class="lobbyLogo">ROBOT <span>ARENA</span></div><div class="lobbyNav">${LOBBY_MENU.map(([id, ic, naam]) => `<button data-lobbynav="${id}"><span>${ic}</span>${naam}</button>`).join('')}</div><div id="lobbyGeld"></div>`;
+    balk.innerHTML = `<div class="lobbyLogo">ROBOT <span>ARENA</span></div><div class="lobbyNav">${LOBBY_MENU.map(([id, ic, naam]) => `<button data-lobbynav="${id}" title="${naam}"><span>${ic}</span>${naam}</button>`).join('')}</div><div id="lobbyGeld"></div>`;
     scherm.appendChild(balk);
     // links: de spelmodi + moeilijkheid + arena
     const links = document.createElement('div'); links.id = 'lobbyLinks';
@@ -49,6 +49,14 @@ if (!LOBBY_MODI.some(m => m.id === lobbyKeuze && !m.tab)) lobbyKeuze = 'campaign
         e.stopPropagation();
         const id = k.dataset.lobbynav;
         if (id === 'arcade') { document.getElementById('arcadeKnop').click(); return; }
+        if (id === 'lobby') { toonTab('menu'); tekenLobbyNav(); return; }   // 🏠 terug naar de lobby
+        if (id === 'pas') {   // 🎟️ meteen de pass (in de shop)
+            shopTab = 'pas';
+            const shopKnop = document.querySelector('.menuTegels [data-tab="shop"]');
+            if (shopKnop) shopKnop.click(); else toonTab('shop');
+            shopTab = 'pas'; if (typeof tekenShop === 'function') tekenShop();
+            tekenLobbyNav(); return;
+        }
         if (id === 'locker') { openLocker(); tekenLobbyNav(); return; }   // 🎒
         if (id === 'seizoen') {   // 🌀 de seizoens-tab
             try { openSeizoen(); } catch (er) { toonPopup('⚠️ Refresh the page (Ctrl/Cmd + Shift + R) to open the season tab', '#fde047'); if (typeof toonFout === 'function') toonFout(er.message, 'seizoen'); }
@@ -112,9 +120,20 @@ function tekenLobbyBalk() {
         naam.innerHTML = `<b>${wie}</b><span>${r ? `<span style="color:${r[2]}">${r[1]} ${r[0]}</span> • ` : ''}LVL ${lvl}${opslag.prestige ? ' • ' + '⭐'.repeat(Math.min(5, opslag.prestige)) : ''}</span>`;
     }
 }
+/** 📏 past de balk niet? dan eerst compacter, en anders alleen icoontjes (de naam zie je als je eroverheen gaat) */
+function pasLobbyNavAan() {
+    const nav = document.querySelector('.lobbyNav'); if (!nav || !nav.clientWidth) return;
+    nav.classList.remove('krap', 'halfIcoon', 'icoontjes');
+    ['krap', 'halfIcoon', 'icoontjes'].forEach(stap => { if (nav.scrollWidth > nav.clientWidth + 2) nav.classList.add(stap); });   // stap voor stap kleiner
+}
+addEventListener('resize', pasLobbyNavAan);
 function tekenLobbyNav() {
+    pasLobbyNavAan();
     const open = ['seizoen', 'shop', 'locker', 'online', 'stats', 'awards', 'controls', 'enemies', 'attacks', 'settings'].find(t => { const el = document.getElementById('tab-' + t); return el && !el.classList.contains('verborgen'); });
-    document.querySelectorAll('[data-lobbynav]').forEach(k => k.classList.toggle('aan', k.dataset.lobbynav === open));
+    let aan = open;
+    if (open === 'shop' && typeof shopTab !== 'undefined' && shopTab === 'pas') aan = 'pas';   // 🎟️ in de shop op de pass-tab = PASS licht op
+    if (!open) aan = 'lobby';                                                              // 🏠 niks open = je bent in de lobby
+    document.querySelectorAll('[data-lobbynav]').forEach(k => k.classList.toggle('aan', k.dataset.lobbynav === aan));
 }
 setInterval(() => { if (document.body.classList.contains('lobby')) { tekenLobbyBalk(); tekenLobbyNav(); } }, 1000);
 
@@ -275,6 +294,10 @@ lobbyStijl.textContent = `
     .lobbyNav { display: flex; gap: 2px; flex: 1; justify-content: flex-start; overflow-x: auto; min-width: 0; scrollbar-width: none; }
     .lobbyNav button { font-family: 'Orbitron'; font-weight: 700; font-size: 11px; letter-spacing: 2px; color: #cbd5e1; background: none; border: none; border-bottom: 3px solid transparent;
         padding: 18px 10px 14px; cursor: pointer; white-space: nowrap; display: flex; gap: 6px; align-items: center; }
+    .lobbyNav.krap button { letter-spacing: 0.5px; padding: 18px 6px 14px; gap: 4px; font-size: 10px; }
+    .lobbyNav.halfIcoon button:not([data-lobbynav="lobby"]):not([data-lobbynav="seizoen"]):not([data-lobbynav="shop"]):not([data-lobbynav="pas"]):not([data-lobbynav="locker"]):not([data-lobbynav="online"]) { font-size: 0; padding: 16px 6px 12px; }
+    .lobbyNav.halfIcoon button span { font-size: 17px; }   /* (de belangrijkste knoppen houden hun naam) */
+    .lobbyNav.icoontjes button { font-size: 0; padding: 16px 7px 12px; } .lobbyNav.icoontjes button span { font-size: 18px; }
     .lobbyNav button:hover { color: #fff; } .lobbyNav button.aan { color: #fde047; border-bottom-color: #fde047; }
     #lobbyGeld { display: flex; gap: 8px; } #lobbyGeld .geld { font-family: 'Orbitron'; font-weight: 700; font-size: 13px; padding: 6px 10px; border-radius: 10px; background: rgba(15, 23, 42, 0.85); border: 1px solid #334155; color: #e2e8f0; white-space: nowrap; }
     #lobbyGeld .tokens { color: #fbbf24; border-color: #a16207; } #lobbyGeld .lvl { color: #fde047; }
