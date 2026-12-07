@@ -18,6 +18,7 @@ const LOBBY_MODI = [
     // 🎲 de spelmodi uit modi.js staan er gewoon tussen (geen apart scherm meer)
     ...(typeof MODI !== 'undefined' ? MODI.map(m => ({ id: m.id, icoon: m.icoon, naam: m.naam, uitleg: m.uitleg.split('.')[0].split('!')[0], start: () => startModus(m.id) })) : [])
 ];
+const LOBBY_HOOFD = ['lobby', 'seizoen', 'shop', 'pas', 'locker', 'online'];   // ⭐ deze knoppen houden ALTIJD hun naam
 const LOBBY_MENU = [['lobby', '🏠', 'LOBBY'], ['seizoen', '🌀', 'SEASON'], ['shop', '🛒', 'SHOP'], ['pas', '🎟️', 'PASS'], ['locker', '🎒', 'LOCKER'], ['online', '👥', 'FRIENDS'], ['stats', '📊', 'STATS'], ['awards', '🏆', 'AWARDS'], ['arcade', '🕹️', 'ARCADE'],
     ['controls', '🎮', 'CONTROLS'], ['enemies', '🤖', 'ENEMIES'], ['attacks', '💥', 'ATTACKS'], ['settings', '⚙️', 'SETTINGS']];
 let lobbyKeuze = 'campaign';
@@ -31,7 +32,7 @@ if (!LOBBY_MODI.some(m => m.id === lobbyKeuze && !m.tab)) lobbyKeuze = 'campaign
     const menu = document.getElementById('tab-menu');
     // bovenin: de balk
     const balk = document.createElement('div'); balk.id = 'lobbyBalk';
-    balk.innerHTML = `<div class="lobbyLogo">ROBOT <span>ARENA</span></div><div class="lobbyNav">${LOBBY_MENU.map(([id, ic, naam]) => `<button data-lobbynav="${id}" title="${naam}"><span>${ic}</span>${naam}</button>`).join('')}</div><div id="lobbyGeld"></div>`;
+    balk.innerHTML = `<div class="lobbyLogo">ROBOT <span>ARENA</span></div><div class="lobbyNav">${LOBBY_MENU.map(([id, ic, naam]) => `<button data-lobbynav="${id}" title="${naam}" class="${LOBBY_HOOFD.includes(id) ? 'hoofd' : 'bij'}"><span>${ic}</span>${naam}</button>`).join('')}</div><div id="lobbyGeld"></div>`;
     scherm.appendChild(balk);
     // links: de spelmodi + moeilijkheid + arena
     const links = document.createElement('div'); links.id = 'lobbyLinks';
@@ -130,8 +131,10 @@ function tekenLobbyBalk() {
 /** 📏 past de balk niet? dan eerst compacter, en anders alleen icoontjes (de naam zie je als je eroverheen gaat) */
 function pasLobbyNavAan() {
     const nav = document.querySelector('.lobbyNav'); if (!nav || !nav.clientWidth) return;
-    nav.classList.remove('krap', 'halfIcoon', 'icoontjes');
-    ['krap', 'halfIcoon', 'icoontjes'].forEach(stap => { if (nav.scrollWidth > nav.clientWidth + 2) nav.classList.add(stap); });   // stap voor stap kleiner
+    nav.classList.remove('krap', 'halfIcoon', 'dicht'); document.body.classList.remove('navDicht', 'navGeenLogo');
+    ['krap', 'halfIcoon', 'dicht'].forEach(stap => { if (nav.scrollWidth > nav.clientWidth + 2) nav.classList.add(stap); });   // stap voor stap: compacter → emoji-icoontjes → dichter op elkaar
+    if (nav.classList.contains('dicht') && nav.scrollWidth > nav.clientWidth + 2) document.body.classList.add('navDicht');   // nog steeds krap? logo + bolts kleiner
+    if (document.body.classList.contains('navDicht') && nav.scrollWidth > nav.clientWidth + 2) document.body.classList.add('navGeenLogo');   // héél klein scherm: het logo weg (🏠 LOBBY doet hetzelfde)
 }
 addEventListener('resize', pasLobbyNavAan);
 function tekenLobbyNav() {
@@ -304,7 +307,11 @@ lobbyStijl.textContent = `
     .lobbyNav.krap button { letter-spacing: 0.5px; padding: 18px 6px 14px; gap: 4px; font-size: 10px; }
     .lobbyNav.halfIcoon button:not([data-lobbynav="lobby"]):not([data-lobbynav="seizoen"]):not([data-lobbynav="shop"]):not([data-lobbynav="pas"]):not([data-lobbynav="locker"]):not([data-lobbynav="online"]) { font-size: 0; padding: 16px 6px 12px; }
     .lobbyNav.halfIcoon button span { font-size: 17px; }   /* (de belangrijkste knoppen houden hun naam) */
-    .lobbyNav.icoontjes button { font-size: 0; padding: 16px 7px 12px; } .lobbyNav.icoontjes button span { font-size: 18px; }
+    .lobbyNav.dicht { gap: 0 !important; } .lobbyNav.dicht button:not(.hoofd) { padding: 16px 3px 12px !important; font-size: 0 !important; } .lobbyNav.dicht button:not(.hoofd) span { font-size: 15px !important; }
+    .lobbyNav.dicht button.hoofd { padding: 18px 4px 14px !important; gap: 3px !important; letter-spacing: 0 !important; }
+    body.navGeenLogo .lobbyLogo { display: none !important; }
+    body.navDicht .lobbyLogo { font-size: 12px !important; letter-spacing: 1px !important; } body.navDicht #lobbyGeld .geld { font-size: 10px !important; padding: 4px 6px !important; }   /* krap: ook logo + bolts iets kleiner */
+    .lobbyNav button.hoofd { font-size: 10px !important; } .lobbyNav.krap button.hoofd { letter-spacing: 0.5px; }   /* ⭐ (ook op kleine schermen: de naam blijft) */
     .lobbyNav button:hover { color: #fff; } .lobbyNav button.aan { color: #fde047; border-bottom-color: #fde047; }
     #lobbyGeld { display: flex; gap: 8px; } #lobbyGeld .geld { font-family: 'Orbitron'; font-weight: 700; font-size: 13px; padding: 6px 10px; border-radius: 10px; background: rgba(15, 23, 42, 0.85); border: 1px solid #334155; color: #e2e8f0; white-space: nowrap; }
     #lobbyGeld .tokens { color: #fbbf24; border-color: #a16207; } #lobbyGeld .lvl { color: #fde047; }
