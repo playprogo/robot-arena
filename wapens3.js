@@ -378,3 +378,17 @@ if (typeof VIZIER_STIJL !== 'undefined') Object.assign(VIZIER_STIJL, {
     const vz = document.getElementById('vizier');
     if (vz && !vz.querySelector('.devLabel')) { const s = document.createElement('span'); s.className = 'devLabel'; s.innerHTML = '<b>◆ CLICK</b> &nbsp; <em>✌️ 2 FINGERS</em>'; vz.appendChild(s); }
 }
+
+// ⚡💥 DEV DUAL BLASTER: rapid fire + double damage staan ALTIJD aan zolang je hem vasthoudt
+// (we houden de power-up-timers steeds vol, net als een power-up die nooit opraakt)
+if (typeof updateRobotPOV === 'function') {
+    const oud = updateRobotPOV;
+    updateRobotPOV = function (dt) {
+        if (actiefWapen === 'devgun' && opslag.dev && gestart && !dood) {
+            buffs.snel = Math.max(buffs.snel, 0.3); buffs.kracht = Math.max(buffs.kracht, 0.3);
+            const vak = document.getElementById('buffs');   // en in het lijstje: ∞ in plaats van seconden
+            if (vak) vak.innerHTML = vak.innerHTML.replace(/RAPID FIRE \d+s/, 'RAPID FIRE ∞').replace(/DOUBLE DAMAGE \d+s/, 'DOUBLE DAMAGE ∞');
+        }
+        oud(dt);
+    };
+}
