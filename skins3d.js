@@ -381,7 +381,7 @@ function dagShopHtml() {
         else if (it.soort === 'wapen') plaatje = wapenVoorbeeld(it.id);
         else if (it.soort === 'emote') plaatje = `<div class="dagIcoon">${EMOTES[it.id]}</div>`;
         else if (it.soort === 'sidekick') plaatje = `<div class="dagIcoon">${SIDEKICKS[it.id].icoon}</div>`;   // 🐾
-        else plaatje = `<div class="dagIcoon">${KILL_FX[it.id].icoon}</div>`;
+        else plaatje = `<div class="dagIcoon">${(KILL_FX[it.id] || { icoon: it.icoon || '🎁' }).icoon}</div>`;   // (⏱️ het admin panel heeft zijn eigen icoon)
         return `<div class="skinKaart dagKaart ${it.soort === 'vorm' ? 'episch' : ''}"><small>${SOORT_LABEL[it.soort]}</small>${plaatje}<b>${it.naam}</b>
             ${heb ? '<button class="skinKnop kies" disabled>✅ OWNED</button>' : `<button class="skinKnop koop" data-dagkoop="${it.soort}:${it.id}" ${geld < it.prijs ? 'disabled' : ''}>${teken} ${it.prijs}</button>`}</div>`;
     }).join('') + feestKaarten() + `</div><div style="color:#94a3b8;font-size:13px;margin-top:8px">💎 Rumor says some robots drop a MYTHIC BOLT (1 in 10,000)... and then the WHOLE shop is free! Bolts are in-game only, never real money.</div></div>`;

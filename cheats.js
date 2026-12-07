@@ -106,9 +106,14 @@ const CHEATS = [
     ['🌀', 'TELEPORT (god mode, I)', 'potje', () => cheatTeleport() ? 'Teleported to where you look' : 'Turn on GOD MODE + the TELEPORT option first'],
     ['🔫', 'SEASON POWER READY', 'potje', () => { if (typeof bobBeamLading !== 'undefined') bobBeamLading = 99; if (typeof terugPauze !== 'undefined') terugPauze = 0; if (typeof tijdStopPauze !== 'undefined') tijdStopPauze = 0; if (typeof glitchDashPauze !== 'undefined') glitchDashPauze = 0; if (typeof torenEnergie !== 'undefined') torenEnergie = 3; return 'Season power charged'; }]
 ];
+// ⏱️ 10-MIN ADMIN PANEL (te koop in de daily shop): dev, OF je hebt nog gekochte admin-tijd
+const adminTijdOver = () => Math.max(0, (Number(opslag.adminTot) || 0) - Date.now());
+const cheatToegang = () => !!opslag.dev || adminTijdOver() > 0;
+const ALLEEN_DEV = [0, 1];   // +1000 bolts en +50 season XP: alleen echte devs (anders koop je de hele shop met cheats!)
 function cheat(i) {
     const [icoon, naam, wanneer, doe] = CHEATS[i];
-    if (!opslag.dev) return;
+    if (!cheatToegang()) return;
+    if (!opslag.dev && ALLEEN_DEV.includes(i)) { toonPopup('🔒 Developers only (no free bolts with the admin panel!)', '#f87171'); return; }
     if (!eerlijk()) { toonPopup('🚫 No cheats in online matches with friends!', '#f87171'); return; }
     if (wanneer === 'potje' && !inPotje()) { toonPopup(`${icoon} ${naam}: start a match first!`, '#94a3b8'); return; }
     const tekst = doe();
@@ -118,8 +123,9 @@ function cheat(i) {
 }
 function tekenCheats() {
     const vak = document.getElementById('cheatVak'); if (!vak) return;
-    vak.innerHTML = `<div class="cheatKop">🛠️ ADMIN CHEATS ${!eerlijk() ? '<small>(off in online matches)</small>' : ''}</div><div class="cheatRaster">${CHEATS.map(([ic, naam, wanneer], i) => {
-        const uit = !eerlijk() || (wanneer === 'potje' && !inPotje()), aan = i === 2 && cheatGod;
+    const over = adminTijdOver(), klok = `${Math.floor(over / 60000)}:${String(Math.floor(over / 1000) % 60).padStart(2, '0')}`;
+    vak.innerHTML = `<div class="cheatKop">🛠️ ADMIN CHEATS ${!eerlijk() ? '<small>(off in online matches)</small>' : ''}${!opslag.dev ? `<small style="color:#fde047"> ⏱️ ${klok} LEFT • no rewards while admin</small>` : ''}</div><div class="cheatRaster">${CHEATS.map(([ic, naam, wanneer], i) => {
+        const uit = !eerlijk() || (wanneer === 'potje' && !inPotje()) || (!opslag.dev && ALLEEN_DEV.includes(i)), aan = i === 2 && cheatGod;
         return `<button class="cheatKnop ${uit ? 'uit' : ''} ${aan ? 'aan' : ''}" data-cheat="${i}"><span>${ic}</span>${naam}</button>`;
     }).join('')}</div>
         <div class="cheatKop" style="margin-top:10px">🛡️ GOD MODE OPTIONS ${cheatGod ? '' : '<small style="color:#94a3b8">(turn on GOD MODE to use them)</small>'}</div>
@@ -136,21 +142,28 @@ function tekenCheats() {
     const verder = vak.querySelector('[data-verder]'); if (verder) verder.addEventListener('click', e => { e.stopPropagation(); wisselCheats(); });
 }
 function wisselCheats() {
-    if (!opslag.dev) return;
+    if (!cheatToegang()) return;
     const vak = document.getElementById('cheatVak');
     vak.classList.toggle('verborgen');
     if (!vak.classList.contains('verborgen')) { tekenCheats(); if (document.pointerLockElement) document.exitPointerLock(); }   // 🖱️ muis los, zodat je kunt klikken
     else if (inPotje() && !TOUCH && !document.pointerLockElement) renderer.domElement.requestPointerLock();   // dicht = muis weer vast en verder spelen
 }
 (() => {
-    if (!opslag.dev) return;   // geen dev? dan bestaat het paneel niet eens
+    // (het paneel bestaat altijd, maar de knop zie je alleen als dev of met gekochte admin-tijd)
     const knop = document.createElement('button'); knop.id = 'cheatKnop'; knop.textContent = '🛠️'; knop.title = 'Admin cheats ( - )';
     knop.addEventListener('click', e => { e.stopPropagation(); wisselCheats(); });
     const vak = document.createElement('div'); vak.id = 'cheatVak'; vak.className = 'verborgen';
     vak.addEventListener('click', e => e.stopPropagation());
     document.body.append(knop, vak);
     addEventListener('keydown', e => { if ((e.code === 'Minus' || e.code === 'NumpadSubtract') && !e.repeat && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName)) wisselCheats(); });
-    setInterval(() => { if (!vak.classList.contains('verborgen')) tekenCheats(); }, 1000);
+    setInterval(() => {
+        const mag = cheatToegang();
+        knop.style.display = mag ? '' : 'none';
+        if (!mag && !vak.classList.contains('verborgen')) { vak.classList.add('verborgen'); }
+        if (!mag && cheatGod) { cheatGod = false; toonPopup('⏱️ ADMIN TIME IS OVER! The panel is closed.', '#fde047'); }   // ⏱️ tijd op: god mode uit
+        if (!vak.classList.contains('verborgen')) tekenCheats();
+    }, 1000);
+    knop.style.display = cheatToegang() ? '' : 'none';
     const st = document.createElement('style');
     st.textContent = `
         #cheatKnop { position: fixed; right: 10px; bottom: 10px; z-index: 300; width: 42px; height: 42px; border-radius: 12px; border: 2px solid #22c55e; background: rgba(2, 20, 8, 0.85); font-size: 20px; cursor: pointer; }
@@ -167,3 +180,39 @@ function wisselCheats() {
         .cheatTip { display: block; margin-top: 6px; color: #64748b; font-size: 10px; }`;
     document.head.appendChild(st);
 })();
+
+// =====================================================================
+// 🛍️ DAILY SHOP: soms (ongeveer 1 op de 5 dagen) ligt het ⏱️ 10-MIN ADMIN PANEL in de shop. Super duur!
+// =====================================================================
+const ADMIN_PRIJS = 25000;
+const ADMIN_MINUTEN = 10;
+/** ligt het admin panel vandaag in de shop? (voor iedereen dezelfde dagen, uitgerekend met het dagnummer) */
+const adminVandaag = () => ((vandaagNr() * 2654435761) >>> 0) % 5 === 0;
+SOORT_LABEL.admin = '⏱️ RARE!';
+{
+    const oud = dagShop;
+    dagShop = function () {
+        const lijst = oud();
+        if (adminVandaag() && !opslag.dev) lijst.push({ soort: 'admin', id: 'admin10', naam: `${ADMIN_MINUTEN}-MIN ADMIN PANEL`, prijs: ADMIN_PRIJS, munt: 'bolt', icoon: '🛠️' });
+        return lijst;
+    };
+    const oudHeb = heeftItem;
+    heeftItem = function (it) { return it.soort === 'admin' ? adminTijdOver() > 0 : oudHeb(it); };
+    const oudKoop = koopItem;
+    koopItem = function (soort, id) {
+        if (soort !== 'admin') return oudKoop(soort, id);
+        if (!adminVandaag() || adminTijdOver() > 0 || opslag.bolts < ADMIN_PRIJS) return;
+        opslag.bolts -= ADMIN_PRIJS;
+        opslag.adminTot = Date.now() + ADMIN_MINUTEN * 60 * 1000;
+        bewaar(); geluid('powerup');
+        toonBanner('🛠️ ADMIN PANEL UNLOCKED!', `${ADMIN_MINUTEN} MINUTES • PRESS - OR THE 🛠️ BUTTON`);
+        tekenShop();
+        if (typeof tekenLobbyBalk === 'function') tekenLobbyBalk();
+    };
+    // 🚫 geen beloningen zolang je gekochte admin-tijd loopt (net als een "admin run")
+    const oudVerdien = verdien;
+    verdien = function (bolts, xp, precies) {
+        if (!opslag.dev && adminTijdOver() > 0) return;
+        return oudVerdien(bolts, xp, precies);
+    };
+}
