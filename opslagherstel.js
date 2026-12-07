@@ -31,3 +31,25 @@
     try { if (typeof trekWapenSkinAan === 'function') trekWapenSkinAan(opslag.gekozen.wapen); } catch (e) { /* */ }
     try { if (typeof kleurAlleVormen === 'function') kleurAlleVormen(); } catch (e) { /* */ }
 })();
+
+// =====================================================================
+// 💻 DEV = ECHT ALLES (ook skins zonder prijs: trofee-skins, pass-skins, giftcard-skin, sidekicks, wapens...)
+// Dit bestand laadt als allerlaatste, dus dan bestaat alles al. Elke keer dat je opstart, en als je net dev wordt.
+// =====================================================================
+function devEchtAlles() {
+    if (!opslag.dev) return;
+    const erbij = (lijst, id) => { if (Array.isArray(lijst) && !lijst.includes(id)) lijst.push(id); };
+    const alles = (bron, lijst) => { if (bron && lijst) Object.keys(bron).forEach(id => erbij(lijst, id)); };
+    alles(typeof SPELER_SKINS !== 'undefined' && SPELER_SKINS, opslag.spelerSkins);
+    alles(typeof BOB_SKINS !== 'undefined' && BOB_SKINS, opslag.bobSkins);
+    opslag.vormSkins = opslag.vormSkins || ['standaard']; alles(typeof VORM_SKINS !== 'undefined' && VORM_SKINS, opslag.vormSkins);
+    if (opslag.fx) { alles(typeof LASER_KLEUREN !== 'undefined' && LASER_KLEUREN, opslag.fx.lasers); alles(typeof KILL_FX !== 'undefined' && KILL_FX, opslag.fx.kills); }
+    if (typeof WAPEN_SKINS !== 'undefined') { opslag.wapenSkins = opslag.wapenSkins || []; alles(WAPEN_SKINS, opslag.wapenSkins); }
+    if (typeof EMOTES !== 'undefined' && Array.isArray(opslag.emotes)) Object.keys(EMOTES).forEach(n => erbij(opslag.emotes, Number(n)));
+    if (typeof SIDEKICKS !== 'undefined') { opslag.sidekicks = opslag.sidekicks || []; alles(SIDEKICKS, opslag.sidekicks); }
+    if (typeof NIEUWE_WAPENS !== 'undefined') { opslag.nieuweWapens = opslag.nieuweWapens || []; alles(NIEUWE_WAPENS, opslag.nieuweWapens); }
+    bewaar();
+}
+if (typeof devAlles === 'function') { const oud = devAlles; devAlles = function () { oud.apply(this, arguments); devEchtAlles(); }; }
+devEchtAlles();
+setTimeout(devEchtAlles, 2500);   // (ook als je dev-status net uit de cloud komt)
