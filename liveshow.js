@@ -343,9 +343,10 @@ Object.assign(LIVE_SEASONS, {
 });
 /** 🔓 UNRELEASED: met early access kun je een ander seizoen bekijken (alleen in Robot Arena) */
 function livePreview() { try { return (((typeof vroegAan !== 'undefined' && vroegAan) || (typeof opslag !== 'undefined' && opslag.dev)) && localStorage.getItem('robotarena_preview')) || ''; } catch (e) { return ''; } }
+// (🗓️ de seizoensklok van 3,5 week staat in seizoenklok.js: die laadt als een van de eerste bestanden)
 function liveSeason(id) {
     if (!id && livePreview()) id = livePreview();
-    if (!id) { const d = new Date(); id = (d.getFullYear() === 2027 && d.getMonth() === 0 && d.getDate() <= 2) ? '2026-12' : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }   // (Season 1 loopt tot en met 2 januari)
+    if (!id) id = mmSeizoenId();
     return LIVE_SEASONS[id] || null;
 }
 /** een stukje HTML: "CHAPTER 1 • SEASON 1: THE RIFT" + het verhaal + het event aan het einde */
@@ -353,10 +354,11 @@ function liveSeasonHtml(id) {
     const s = liveSeason(id);
     if (!s) return '';
     const ep = LIVE_EPISODES[s.episode];
+    const sid = id || (livePreview() || mmSeizoenId()), finale = mmDatumTekst(mmSeizoenFinale(sid));   // 🗓️ (de echte finale-datum, uitgerekend)
     return `<div style="border:2px solid #a855f7;border-radius:14px;padding:10px 14px;background:linear-gradient(135deg,rgba(76,29,149,.55),rgba(2,6,23,.75));text-align:left;max-width:640px;margin:6px auto">
         <div style="font-family:Orbitron,sans-serif;letter-spacing:3px;color:#facc15;font-weight:900">📖 CHAPTER ${s.chapter} • SEASON ${s.season}: ${s.name}</div>
         <div style="color:#e9d5ff;font-size:14px;margin:4px 0">${s.story}</div>
-        <div style="color:#c084fc;font-size:13px">🎟️ Battle pass skins: <b>${s.passSkins}</b> • 🎬 Season finale: <b>${ep.icon} LIVE EVENT "${ep.name}"</b> ${s.finale ? `on <b>${s.finale}</b>` : 'at the end of the season'}</div></div>`;
+        <div style="color:#c084fc;font-size:13px">🎟️ Battle pass skins: <b>${s.passSkins}</b> • 🎬 Season finale: <b>${ep.icon} LIVE EVENT "${ep.name}"</b> on <b>${finale} (19:00)</b></div></div>`;
 }
 
 // ---------------------------------------------------------------------

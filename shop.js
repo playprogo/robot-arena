@@ -71,8 +71,10 @@ const BOLT_TEMPO = 0.4;
 // 🔄 PASS REFRESH (net als Kingdom Defense): elke maand een NIEUW pass-seizoen.
 //   Je XP en levels beginnen weer bij 0, je moet de nieuwe pass opnieuw kopen,
 //   en elk seizoen zitten er ANDERE beloningen in (gekozen met het seizoen als "seed").
-function pasSeizoenId(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }
+function pasSeizoenId(d = new Date()) { return mmSeizoenId(d); }   // 🗓️ (seizoenen van 3,5 week: seizoenklok.js)
 function pasSeizoenNaam(id) {
+    const ls = typeof LIVE_SEASONS !== 'undefined' && LIVE_SEASONS[id];
+    if (ls) return `CHAPTER ${ls.chapter} SEASON ${ls.season}: ${ls.name}`;   // (de naam van het seizoen, niet meer een maand)
     const [j, m] = id.split('-').map(Number);
     return `${['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'][m - 1]} ${j}`;
 }

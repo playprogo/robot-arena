@@ -37,10 +37,25 @@ if (typeof WAPEN_SKINS !== 'undefined') WAPEN_SKINS.riftwapen = { naam: 'Rift En
 SPELER_SKINS.riftmaster = { naam: 'Rift Master', rift: true, metaal: '#2e1065', donker: '#020617', accent: '#22d3ee', accent2: '#e879f9', kleur: '#7c3aed', fel: '#a5f3fc' };
 
 // (Season 1 loopt door tot en met 2 januari 2027: dan is de finale, NA oud en nieuw)
-const seizoenNuId = () => { if (typeof livePreview === 'function' && livePreview()) return livePreview(); const d = new Date(); if (d.getFullYear() === 2027 && d.getMonth() === 0 && d.getDate() <= 2) return '2026-12'; return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+const seizoenNuId = () => { if (typeof livePreview === 'function' && livePreview()) return livePreview(); return mmSeizoenId(); };   // 🗓️ (seizoenen van 3,5 week: seizoenklok.js)
 const seizoenSpel = () => (typeof vroegeToegang !== 'function' || vroegeToegang() || opslag.dev) ? SEIZOEN_SPEL[seizoenNuId()] || null : null;
 const vandaagStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const roadmapAan = nr => { const s = seizoenSpel(); return !!(s && s.roadmap[nr] && vandaagStr() >= s.roadmap[nr].datum); };
+// 🗺️ roadmap-stappen staan op een dag "in de maand" (de 1e, de 12e...). Seizoenen duren nu 3,5 week, dus we rekenen dat om
+// naar "zoveel procent van het seizoen" (de 12e = ongeveer 35% van het seizoen).
+/** 🗓️ de echte dag waarop een roadmap-stap aangaat (omgerekend naar het seizoen van 3,5 week) */
+function roadmapDatumTekst(stap) {
+    if (stap.datum <= '0000-12-31' || stap.datum >= '9999-01-01') return '?';
+    const i = mmSeizoenNr(), a = mmSeizoenStart(i).getTime(), b = mmSeizoenStart(i + 1).getTime(), dag = Number(String(stap.datum).slice(8, 10)) || 1;
+    const d = new Date(a + (b - a) * (dag - 1) / 30);
+    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+const roadmapAan = nr => {
+    const s = seizoenSpel(), stap = s && s.roadmap[nr]; if (!stap) return false;
+    if (stap.datum <= '0000-12-31') return true; if (stap.datum >= '9999-01-01') return false;
+    if (livePreview && typeof livePreview === 'function' && livePreview()) return vandaagStr() >= stap.datum;   // (preview: zoals vroeger)
+    const dag = Number(String(stap.datum).slice(8, 10)) || 1;
+    return mmSeizoenVoortgang() >= (dag - 1) / 30;
+};
 
 // 💾 je voortgang (per seizoen: een nieuw seizoen begint weer bij 0)
 if (!opslag.seizoenSpel || opslag.seizoenSpel.id !== seizoenNuId()) opslag.seizoenSpel = { id: seizoenNuId(), scherven: 0, tier: 0 };
@@ -176,7 +191,7 @@ function tekenSeizoen() {
                 ${balk(pBinnen, 'linear-gradient(90deg,#7c3aed,#f472b6)')}
                 <button class="menuKnop" data-naarpas="1" style="margin-top:6px">🎟️ OPEN THE PASS</button></div>
               <div class="seizoenBlok"><div class="seizoenKop">📅 COMING THIS SEASON</div>
-                ${s.roadmap.map((r, i) => `<div style="padding:3px 0;color:${roadmapAan(i) ? '#86efac' : '#cbd5e1'}">${roadmapAan(i) ? '✅' : '🔒 ' + r.datum.slice(8) + '/' + r.datum.slice(5, 7) + ' •'} ${r.tekst}</div>`).join('')}</div>
+                ${s.roadmap.map((r, i) => `<div style="padding:3px 0;color:${roadmapAan(i) ? '#86efac' : '#cbd5e1'}">${roadmapAan(i) ? '✅' : '🔒 ' + roadmapDatumTekst(r)} ${r.tekst}</div>`).join('')}</div>
               <div class="seizoenBlok"><div class="seizoenKop">📜 ${s.logNaam || 'RIFT LOGS'} (THE STORY)</div>
                 ${s.logs.map((l, i) => `<div style="padding:3px 0;color:${i < v.tier ? '#e9d5ff' : '#475569'}">${i < v.tier ? l : `🔒 LOG ${i + 1} • reach tier ${i + 1}`}</div>`).join('')}</div>
             </div>

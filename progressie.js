@@ -45,7 +45,7 @@ const FEESTEN = [
 // 💾 opslag aanvullen (oude saves hebben dit nog niet)
 // ---------------------------------------------------------------------
 const nu = () => new Date();
-const seizoenId = (d = nu()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+const seizoenId = (d = nu()) => mmSeizoenId(d);   // 🗓️ (seizoenen van 3,5 week: seizoenklok.js)
 opslag.rang = opslag.rang || { rp: 0, hoogste: 0 };
 opslag.prestige = opslag.prestige || 0;
 opslag.seizoen = opslag.seizoen || { id: seizoenId(), xp: 0, tier: 0 };
@@ -58,8 +58,8 @@ if (opslag.seizoen.id !== seizoenId()) {
 }
 bewaar();
 
-function seizoenNu() { return SEIZOENEN[nu().getMonth() + 1]; }
-function dagenTotVolgendSeizoen() { const d = nu(); return Math.ceil((new Date(d.getFullYear(), d.getMonth() + 1, 1) - d) / 86400000); }   // tot de 1e van volgende maand
+function seizoenNu() { return SEIZOENEN[Number(seizoenId().split('-')[1])]; }   // (elk seizoen-nummer heeft zijn eigen thema)
+function dagenTotVolgendSeizoen() { const d = nu(), i = mmSeizoenNr(d); if (i < 0) return Math.ceil((new Date(d.getFullYear(), d.getMonth() + 1, 1) - d) / 86400000); return Math.ceil((mmSeizoenStart(i + 1) - d) / 86400000); }   // 🗓️ tot het volgende seizoen
 
 // 🎨 de skins van dit seizoen en de feestdagen in de shop zetten
 (() => {
