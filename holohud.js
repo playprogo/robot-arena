@@ -172,14 +172,13 @@ function holoAbilities(ctx, w, h) {
 if (HOLO_HUD && typeof tekenDoelen === 'function') {
     const oud = tekenDoelen;
     tekenDoelen = function () {
-        if (TOUCH) return oud();   // 📱 op een telefoon is het scherm te klein: de oude markeringen
-        doelCtx.clearRect(0, 0, doelDoek.width, doelDoek.height);
-        if (!povMag()) return;
+        oud();   // 🎯 de OUDE vierkante hoekjes + "LOCK" om de robots (die vond hij mooier dan de ronde lens)
+        if (TOUCH || !povMag()) return;   // 📱 op een telefoon alleen de hoekjes
         const w = doelDoek.width, h = doelDoek.height, t = performance.now() / 1000;
         doelCtx.save();
         doelCtx.globalAlpha = 0.92 + Math.sin(t * 13) * 0.04;   // een héél klein beetje flikkeren, zoals een hologram
         try {
-            holoTargets(doelCtx, w, h, t);
+            // (holoTargets = de ronde lens: uitgezet, de oude hoekjes zijn terug)
             holoLadder(doelCtx, w, h);
             holoMeters(doelCtx, w, h, t);
             holoWapen(doelCtx, w);
