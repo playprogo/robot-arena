@@ -27,7 +27,7 @@ const NIEUWE_WAPENS = {
     goud:     { naam: 'GOLDEN BLASTER',  icoon: '🌟', vuur: 1.6,  schade: 9,    kogels: 1, spreiding: 0,     kleur: '#fde047', bereik: 90, vsSchade: 70, pas: 'B', vorm: 'lang', effect: 'goud' }
 };
 Object.entries(NIEUWE_WAPENS).forEach(([id, w]) => { WAPENS[id] = w; DUW_WAPEN[id] = w.duw || 0.5; });   // in de grote wapenlijst erbij
-// 💻 het DEV-WAPEN (alleen voor dev-accounts): rechterhand = beam laser (klik), linkerhand = shotgun (dubbelklik)
+// 💻 het DEV-WAPEN (alleen voor dev-accounts): rechterhand = beam laser (klik), linkerhand = shotgun (klik met 2 vingers = rechtsklik)
 WAPENS.devgun  = { naam: 'DEV DUAL BLASTER', icoon: '💻', vuur: 0.05, schade: 1.5, kogels: 1,  spreiding: 0,    kleur: '#22d3ee', bereik: 95, vsSchade: 12, vorm: 'lang', vormLinks: 'breed' };
 WAPENS.devshot = { naam: 'DEV SHOTGUN',      icoon: '💥', vuur: 0.6,  schade: 2.5, kogels: 10, spreiding: 0.1, kleur: '#f472b6', bereik: 25, vsSchade: 15 };   // (de linkerhand, niet los te kiezen)
 DUW_WAPEN.devgun = 0.6; DUW_WAPEN.devshot = 3;
@@ -256,11 +256,10 @@ function zetLoadoutStart() {
 zetLoadoutStart();
 
 // =====================================================================
-// 💻 DEV DUAL BLASTER: klik = beam laser rechts, dubbelklik = shotgun links, elke treffer = bonus schade + ontploffing
+// 💻 DEV DUAL BLASTER: klik = beam laser rechts, 2 vingers (rechtsklik) = shotgun links, elke treffer = bonus schade + ontploffing
 // =====================================================================
-const DEV_DUBBELKLIK = 0.3;   // binnen zoveel seconden 2x klikken = dubbelklik
 const DEV_BONUS = 1.5;        // bonus schade (x1.5)
-let devLaatsteKlik = 0, devShotKlaar = 0, devBoemPauze = 0;
+let devShotKlaar = 0, devBoemPauze = 0;
 const devMag = () => !!opslag.dev;   // (alleen voor devs, ook online: een wapen net als de andere, maar dan OP)
 /** 💥 de shotgun in je linkerhand */
 function devShotgun() {
@@ -272,11 +271,12 @@ function devShotgun() {
     try { schieten(); } finally { actiefWapen = oudWapen; }
     fovSchok = Math.max(fovSchok, 3); schud = Math.max(schud, 0.12); geluid('shotgun');
 }
+// ✌️ klikken met 2 vingers op je trackpad = rechtermuisklik = SHOTGUN (in plaats van de raket die je normaal met rechts afvuurt)
 addEventListener('mousedown', e => {
-    if (e.button !== 0 || !spelBezig || actiefWapen !== 'devgun') return;
-    const nu = performance.now() / 1000;
-    if (nu - devLaatsteKlik < DEV_DUBBELKLIK) { devShotgun(); devLaatsteKlik = 0; } else devLaatsteKlik = nu;
-});
+    if (e.button !== 2 || !spelBezig || actiefWapen !== 'devgun') return;
+    e.stopImmediatePropagation();   // (zo komt de klik niet bij de gewone 'rechtsklik = raket' code)
+    devShotgun();
+}, true);   // true = wij horen de klik als EERSTE
 {
     const oud = schieten;
     schieten = function () {
