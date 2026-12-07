@@ -257,3 +257,48 @@ LIVE_EPISODE_ORDER.slice().reverse().forEach(id => {
     RA_LIVE[id] = { naam: `${ep.icon} EP ${ep.nr}: ${ep.name} (BOTH GAMES)`, doe: ev => startShow(ev), altijd: true };
     ADMIN_EVENTS.unshift(id);
 });
+
+// ---------------------------------------------------------------------
+// 👁️🕰️🟩🌊 de NIEUWE dingen in de lucht ook in 3D (voor de unieke shows)
+// ---------------------------------------------------------------------
+{
+    const oudMaak = maakShowDrie, oudFrame = showFrame;
+    maakShowDrie = function (ep) {
+        const d = oudMaak(ep), g = d.g, c = ep.colors;
+        const mat = (k, extra = {}) => new THREE.MeshBasicMaterial({ color: k, fog: false, transparent: true, ...extra });
+        if (ep.prop === 'eye') {   // 👁️ een groot oog dat naar beneden kijkt
+            d.oog = new THREE.Group();
+            d.oog.add(new THREE.Mesh(new THREE.SphereGeometry(6, 32, 20), mat('#1c0505')));
+            d.iris = new THREE.Mesh(new THREE.CircleGeometry(2.6, 32), mat('#ef4444', { side: THREE.DoubleSide }));
+            const pupil = new THREE.Mesh(new THREE.CircleGeometry(1, 24), mat('#000000', { side: THREE.DoubleSide })); pupil.position.z = 0.05; d.iris.add(pupil);
+            d.iris.position.y = -6.02; d.iris.rotation.x = Math.PI / 2; d.oog.add(d.iris);
+            const rand = new THREE.Mesh(new THREE.TorusGeometry(6.2, 0.25, 8, 48), mat(c.a)); rand.rotation.x = Math.PI / 2; d.oog.add(rand);
+            g.add(d.oog);
+        }
+        if (ep.prop === 'clock') {   // 🕰️ een kapotte klok
+            const plaat = new THREE.Mesh(new THREE.CircleGeometry(7, 48), mat('#0f172a', { side: THREE.DoubleSide })); plaat.rotation.x = Math.PI / 2; g.add(plaat);
+            const rand = new THREE.Mesh(new THREE.TorusGeometry(7, 0.35, 8, 64), mat(c.a)); rand.rotation.x = Math.PI / 2; g.add(rand);
+            d.wijzers = [[5.5, 0.25], [3.5, 0.5]].map(([l, b]) => { const p = new THREE.Group(); const m = new THREE.Mesh(new THREE.BoxGeometry(b, 0.2, l), mat(c.b)); m.position.z = l / 2; p.add(m); p.position.y = -0.2; g.add(p); return p; });
+        }
+        if (ep.prop === 'grid') {   // 🟩 een zwevend blok pixels
+            d.pixels = [];
+            for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) {
+                if (Math.hypot(i, j) > 4.5) continue;
+                const p = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.4, 1.4), mat((i + j) % 2 ? c.a : c.b)); p.position.set(i * 1.6, 0, j * 1.6); g.add(p); d.pixels.push(p);
+            }
+        }
+        if (ep.prop === 'wave') {   // 🌊 een ronde golf van code
+            d.golf = new THREE.Mesh(new THREE.TorusGeometry(8, 1.6, 12, 64), mat(c.a, { opacity: 0.75 })); d.golf.rotation.x = Math.PI / 2; g.add(d.golf);
+            d.golf2 = new THREE.Mesh(new THREE.TorusGeometry(5, 1, 12, 48), mat(c.b, { opacity: 0.6 })); d.golf2.rotation.x = Math.PI / 2; g.add(d.golf2);
+        }
+        return d;
+    };
+    showFrame = function (t, dt, show) {
+        oudFrame(t, dt, show);
+        const d = showDrie; if (!d) return;
+        if (d.iris) { d.iris.position.x = Math.sin(t * 0.8) * 2.5; d.iris.position.z = Math.cos(t * 1.1) * 1.5; }
+        if (d.wijzers) { const v = t * (1 + t / 40); d.wijzers[0].rotation.y = -v * 3; d.wijzers[1].rotation.y = -v * 0.4; }
+        if (d.pixels) d.pixels.forEach((p, i) => { p.position.y = Math.sin(t * 3 + i) * 0.6; p.visible = Math.sin(t * 7 + i * 2.3) > -0.7; });
+        if (d.golf) { d.golf.position.y = Math.sin(t * 2) * 1.2; d.golf2.position.y = Math.sin(t * 2 + 1.5) * 1.2; d.golf.rotation.z += dt * 0.3; }
+    };
+}

@@ -779,3 +779,247 @@ class LiveShow {
         try { if (this.audio) setTimeout(() => this.audio.close(), 2500); } catch (e) { /* */ }
     }
 }
+
+// =====================================================================
+// 🎮 UNIEKE SHOWS: 5 nieuwe live-spelletjes + per aflevering een eigen mix
+//   ⏱️ timing   druk (SPATIE / klik) als de wijzer in het groene vak staat
+//   ⚖️ balance  houd SPATIE / de muis ingedrukt om de meter in de groene zone te houden
+//   🔢 sequence herhaal de pijltjes (← ↑ → ↓)
+//   ↔️ dodge    er komt iets van links of rechts: druk de pijl naar de VEILIGE kant
+//   🗳️ choice   kies met ← of → (en daarna samen vechten: snel tikken)
+//   (🔘 mash = de oude tik-balk)
+// Plus: nieuwe dingen in de lucht (👁️ eye, 🕰️ clock, 🟩 grid, 🌊 wave) en verschillende afmakers
+// (rings, rocket, thunder, shatter, pixel, implode) in plaats van altijd de Bob Beam.
+// =====================================================================
+const SPEL_UITLEG = {
+    timing: '⏱️ PRESS SPACE / CLICK WHEN THE MARKER IS IN THE GREEN!',
+    balance: '⚖️ HOLD SPACE / MOUSE: KEEP THE NEEDLE IN THE GREEN ZONE!',
+    sequence: '🔢 REPEAT THE ARROWS WITH YOUR ARROW KEYS!',
+    dodge: '↔️ SOMETHING IS COMING! PRESS ← OR → TO THE SAFE SIDE!',
+    choice: '🗳️ CHOOSE WITH ← OR → (THEN FIGHT TOGETHER: TAP!)'
+};
+const PIJL_TOETS = { ArrowLeft: '←', ArrowUp: '↑', ArrowRight: '→', ArrowDown: '↓' };
+// per aflevering: [gevecht-spel, finale-spel, ding in de lucht, afmaker, (keuze-teksten)]
+const UNIEKE_SHOWS = {
+    rift:         ['mash', 'timing', 'portal', 'beam'],
+    frozen:       ['balance', 'mash', 'crystal', 'shatter'],
+    mothership:   ['sequence', 'timing', 'ufo', 'rocket'],
+    finale:       ['dodge', 'mash', 'final', 'beam'],
+    glitchwake:   ['sequence', 'balance', 'portal', 'pixel'],
+    crash:        ['dodge', 'timing', 'grid', 'rings'],
+    codewave:     ['balance', 'dodge', 'wave', 'rings'],
+    reboot:       ['choice', 'mash', 'final', 'implode', [['🔵 TEAM BOB', 'Team Bob charges in! 💙'], ['🟢 TEAM GLITCH', 'Team Glitch hacks the system! 💚']]],
+    message:      ['sequence', 'timing', 'portal', 'thunder'],
+    timecollapse: ['timing', 'balance', 'clock', 'implode'],
+    unmasked:     ['dodge', 'sequence', 'crystal', 'shatter'],
+    bobvsbob:     ['choice', 'mash', 'final', 'rings', [['🤖 BOB WITH THE CAP', 'You found the REAL Bob! 💚'], ['🤖 BOB WITH THE SCARF', 'That was the REAL Bob! 💚']]],
+    irisawakens:  ['dodge', 'sequence', 'eye', 'pixel'],
+    deletemode:   ['balance', 'dodge', 'grid', 'thunder'],
+    servercore:   ['sequence', 'balance', 'eye', 'rocket'],
+    rebootiris:   ['choice', 'timing', 'eye', 'beam', [['🔄 REBOOT IRIS (give her a good heart)', 'IRIS reboots... with a heart! ❤️'], ['💤 SHUT IRIS DOWN', 'IRIS goes to sleep... for now. 💤']]]
+};
+const AFMAKERS = ['beam', 'rings', 'rocket', 'thunder', 'shatter', 'pixel', 'implode'];
+const AFMAKER_NAAM = { rings: 'SHOCKWAVE RINGS', rocket: 'MEGA ROCKET', thunder: 'THUNDER STRIKE', shatter: 'ICE SMASHER', pixel: 'PIXEL BLASTER', implode: 'BLACK HOLE BOMB' };
+const AFMAKER_KORT = { rings: 'WAVE', rocket: 'ROCKET', thunder: 'STRIKE', shatter: 'SMASH', pixel: 'BLAST', implode: 'BOMB' };
+/** de afleveringen ombouwen: tik-balken worden spelletjes, en elke show krijgt zijn eigen ding + afmaker */
+(function maakShowsUniek() {
+    Object.entries(UNIEKE_SHOWS).forEach(([id, [vecht, finale, prop, afmaker, keuzes]]) => {
+        const ep = LIVE_EPISODES[id]; if (!ep) return;
+        ep.prop = prop; ep.afmaker = afmaker;
+        const balken = ep.steps.filter(s => s.bar);
+        [vecht, finale].forEach((soort, i) => {
+            const s = balken[i]; if (!s || soort === 'mash') return;
+            const thema = String(s.bar.label).split('•')[0].trim();
+            s.game = { type: soort, label: thema, color: s.bar.color, keuzes: soort === 'choice' ? keuzes : null };
+            if (s.say && s.say[1] !== undefined) s.say = [s.say[0], SPEL_UITLEG[soort], s.say[2]];
+            delete s.bar;
+        });
+        if (afmaker !== 'beam') {
+            ep.steps.forEach(s => { if (s.fx && s.fx.includes('beam')) s.fx = s.fx.map(f => f === 'beam' ? afmaker : f); });
+            // ✏️ de teksten: niet "BOB BEAM" als Bob iets anders doet
+            const naam = AFMAKER_NAAM[afmaker], vervang = v => typeof v === 'string' ? v.replace(/(ULTIMATE )?BOB BEAM/g, naam).replace(/\bBEAM\b/g, AFMAKER_KORT[afmaker]) : v && typeof v === 'object' ? { ra: vervang(v.ra), kd: vervang(v.kd) } : v;
+            ep.steps.forEach(s => {
+                if (s.a < 120) return;
+                if (s.say) s.say = [vervang(s.say[0]), vervang(s.say[1]), s.say[2]];
+                if (s.game) s.game.label = vervang(s.game.label);
+                if (s.bar) s.bar.label = vervang(s.bar.label);
+            });
+        }
+    });
+})();
+
+// ---------- ⌨️ invoer voor de spelletjes ----------
+{
+    const oudStart = LiveShow.prototype.start, oudStop = LiveShow.prototype.stop, oudTimeline = LiveShow.prototype.timeline;
+    LiveShow.prototype.start = function (ms) {
+        const was = this.running;
+        oudStart.call(this, ms);
+        if (was || !this.running) return;
+        this.vasthouden = false;
+        this.spelToets = e => this.spelInvoer(e.code, e.type === 'keydown', e);
+        this.spelMuis = e => this.spelInvoer('Muis', e.type === 'pointerdown', e);
+        addEventListener('keydown', this.spelToets, true); addEventListener('keyup', this.spelToets, true);
+        addEventListener('pointerdown', this.spelMuis, true); addEventListener('pointerup', this.spelMuis, true);
+    };
+    LiveShow.prototype.stop = function () {
+        removeEventListener('keydown', this.spelToets, true); removeEventListener('keyup', this.spelToets, true);
+        removeEventListener('pointerdown', this.spelMuis, true); removeEventListener('pointerup', this.spelMuis, true);
+        return oudStop.apply(this, arguments);
+    };
+    LiveShow.prototype.timeline = function (t) {
+        oudTimeline.call(this, t);
+        try { this.tekenExtraProp(t); this.tekenAfmaker(t); this.spelFrame(t); } catch (e) { /* */ }
+    };
+}
+LiveShow.prototype.spelInvoer = function (code, neer, e) {
+    const g = this.gs; if (!g || !this.running) return;
+    const actie = code === 'Space' || code === 'Enter' || code === 'Muis';
+    if (g.type === 'balance' && actie) { this.vasthouden = neer; return; }
+    if (!neer || (e && e.repeat)) return;
+    const t = this.time();
+    if (g.type === 'timing' && actie) {
+        const pos = (Math.sin(t * g.snelheid) + 1) / 2;
+        if (Math.abs(pos - g.zone) < g.breed / 2) { this.spelGoed(); g.zone = 0.15 + Math.random() * 0.7; g.snelheid = Math.min(6, g.snelheid + 0.35); g.flits = ['#4ade80', t]; }
+        else { g.flits = ['#ef4444', t]; this.tone(150, 0.15, 'square', 0.06); }
+    }
+    if (g.type === 'sequence' && PIJL_TOETS[code]) {
+        if (PIJL_TOETS[code] === g.reeks[g.stap]) { g.stap++; this.tone(500 + g.stap * 80, 0.08, 'square', 0.05); if (g.stap >= g.reeks.length) { this.spelGoed(); g.flits = ['#4ade80', t]; this.nieuweReeks(Math.min(7, g.reeks.length + 1)); } }
+        else { g.stap = 0; g.flits = ['#ef4444', t]; this.tone(150, 0.2, 'square', 0.06); }
+    }
+    if (g.type === 'dodge' && (code === 'ArrowLeft' || code === 'ArrowRight') && g.komt) {
+        const veilig = g.komt.kant === 'links' ? 'ArrowRight' : 'ArrowLeft';
+        if (code === veilig) { this.spelGoed(); g.flits = ['#4ade80', t]; } else { g.flits = ['#ef4444', t]; this.tone(120, 0.25, 'sawtooth', 0.07); }
+        g.komt = null; g.volgende = t + 0.6;
+    }
+    if (g.type === 'choice') {
+        if (g.gekozen < 0) {
+            let k = code === 'ArrowLeft' ? 0 : code === 'ArrowRight' ? 1 : -1;
+            if (k < 0 && code === 'Muis' && e && !document.pointerLockElement) k = e.clientX < innerWidth / 2 ? 0 : 1;
+            if (k >= 0) { g.gekozen = k; this.keuze = k; this.spelGoed(); this.tone(880, 0.3, 'sine', 0.1); }
+        } else if (actie || PIJL_TOETS[code]) { this.taps++; g.tikken++; }   // daarna: samen vechten = snel tikken
+    }
+};
+LiveShow.prototype.spelGoed = function () { this.gs.goed++; this.taps += 6; this.tone(988, 0.12, 'square', 0.06); this.tone(1318, 0.12, 'square', 0.05, 0, 0.08); };
+LiveShow.prototype.nieuweReeks = function (n) { const p = Object.values(PIJL_TOETS); this.gs.reeks = Array.from({ length: n }, () => p[Math.floor(Math.random() * 4)]); this.gs.stap = 0; };
+
+// ---------- 🎮 de spelletjes elke frame (logica + tekenen) ----------
+LiveShow.prototype.spelFrame = function (t) {
+    const s = this.stepsAt(t).find(x => x.game);
+    if (!s) { this.gs = null; this.vasthouden = false; return; }
+    if (!this.gs || this.gs.stap0 !== s.a) {   // een nieuw spelletje begint
+        this.gs = { stap0: s.a, type: s.game.type, goed: 0, zone: 0.5, breed: 0.16, snelheid: 2.2, waarde: 0.3, inZone: 0, flits: null, gekozen: -1, tikken: 0, volgende: t + 1.2, komt: null };
+        if (s.game.type === 'sequence') this.nieuweReeks(4);
+    }
+    const g = this.gs, ctx = this.ctx, w = this.canvas.width, h = this.canvas.height, dt = 1 / 60;
+    const B = Math.min(540, w * 0.88), X = (w - B) / 2, Y = h * 0.1, H = 118, kleur = this.ep.colors.a;
+    const paneel = () => { ctx.save(); ctx.fillStyle = 'rgba(2,6,23,.78)'; ctx.strokeStyle = kleur; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(X, Y, B, H, 14) : ctx.rect(X, Y, B, H); ctx.fill(); ctx.stroke(); ctx.restore(); };
+    const tekst = (txt, x, y, grootte, k, uit = 'center') => { ctx.save(); ctx.font = `800 ${grootte}px Orbitron, system-ui, sans-serif`; ctx.fillStyle = k || '#fff'; ctx.textAlign = uit; ctx.shadowColor = '#000'; ctx.shadowBlur = 4; ctx.fillText(txt, x, y); ctx.restore(); };
+    paneel();
+    if (g.flits && t - g.flits[1] < 0.25) { ctx.save(); ctx.globalAlpha = 0.35 * (1 - (t - g.flits[1]) / 0.25); ctx.fillStyle = g.flits[0]; ctx.fillRect(X, Y, B, H); ctx.restore(); }
+    tekst(s.game.label || '', w / 2, Y + 22, 13, '#e9d5ff');
+    tekst(`✔ ${g.goed}`, X + B - 14, Y + 22, 13, '#4ade80', 'right');
+    const bx = X + 24, bb = B - 48, by = Y + 48;
+    if (g.type === 'timing') {   // ⏱️ een wijzer die heen en weer gaat
+        const pos = (Math.sin(t * g.snelheid) + 1) / 2;
+        ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(bx, by, bb, 26);
+        ctx.fillStyle = 'rgba(74,222,128,.75)'; ctx.fillRect(bx + (g.zone - g.breed / 2) * bb, by, g.breed * bb, 26);
+        ctx.fillStyle = '#fff'; ctx.fillRect(bx + pos * bb - 3, by - 6, 6, 38);
+        tekst('SPACE / CLICK!', w / 2, by + 56, 14, '#fde047');
+    }
+    if (g.type === 'balance') {   // ⚖️ hou de naald in de bewegende groene zone
+        g.waarde = Math.max(0, Math.min(1, g.waarde + (this.vasthouden ? 0.85 : -0.7) * dt));
+        g.zone = 0.5 + Math.sin(t * 0.9) * 0.28;
+        const binnen = Math.abs(g.waarde - g.zone) < 0.12;
+        if (binnen) { g.inZone += dt; if (g.inZone >= 1) { g.inZone = 0; this.spelGoed(); } }
+        ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(bx, by, bb, 26);
+        ctx.fillStyle = binnen ? 'rgba(74,222,128,.85)' : 'rgba(74,222,128,.45)'; ctx.fillRect(bx + (g.zone - 0.12) * bb, by, 0.24 * bb, 26);
+        ctx.fillStyle = binnen ? '#fde047' : '#fff'; ctx.fillRect(bx + g.waarde * bb - 4, by - 6, 8, 38);
+        tekst(this.vasthouden ? '⬆️ HOLDING...' : 'HOLD SPACE / MOUSE', w / 2, by + 56, 14, '#fde047');
+    }
+    if (g.type === 'sequence') {   // 🔢 de pijltjes
+        const n = g.reeks.length, vak = Math.min(54, bb / n - 8);
+        g.reeks.forEach((p, i) => {
+            const x = w / 2 + (i - (n - 1) / 2) * (vak + 8);
+            ctx.fillStyle = i < g.stap ? 'rgba(74,222,128,.85)' : i === g.stap ? 'rgba(250,204,21,.9)' : 'rgba(255,255,255,.15)';
+            ctx.fillRect(x - vak / 2, by - 4, vak, vak);
+            tekst(p, x, by + vak / 2 + 6, vak * 0.6, i < g.stap ? '#052e16' : '#fff');
+        });
+    }
+    if (g.type === 'dodge') {   // ↔️ ontwijken
+        if (!g.komt && t >= g.volgende) g.komt = { kant: Math.random() < 0.5 ? 'links' : 'rechts', tot: t + 1.1 };
+        if (g.komt && t > g.komt.tot) { g.komt = null; g.volgende = t + 0.7; g.flits = ['#ef4444', t]; this.boom(0.4); }
+        if (g.komt) {
+            const links = g.komt.kant === 'links', p = 1 - (g.komt.tot - t) / 1.1;
+            tekst(links ? '☄️ FROM THE LEFT → PRESS →' : 'PRESS ← ← FROM THE RIGHT ☄️', w / 2, by + 16, 17, '#fca5a5');
+            ctx.fillStyle = 'rgba(239,68,68,.85)'; const bl = bb * 0.5 * p; ctx.fillRect(links ? bx : bx + bb - bl, by + 30, bl, 10);
+        } else tekst('GET READY...', w / 2, by + 20, 15, '#cbd5e1');
+    }
+    if (g.type === 'choice') {   // 🗳️ kiezen, daarna samen tikken
+        const k = s.game.keuzes || [['A', ''], ['B', '']];
+        if (g.gekozen < 0) {
+            [0, 1].forEach(i => { const x = i ? w / 2 + 8 : X + 16, bw = B / 2 - 24; ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(x, by - 6, bw, 44); tekst((i ? '→ ' : '← ') + k[i][0], x + bw / 2, by + 22, 12, '#fff'); });
+        } else {
+            tekst(k[g.gekozen][1], w / 2, by + 8, 15, '#fde047');
+            tekst(`NOW FIGHT TOGETHER: TAP / SPACE! (${g.tikken})`, w / 2, by + 38, 13, '#fff');
+        }
+    }
+};
+
+// ---------- 🌌 nieuwe dingen in de lucht ----------
+LiveShow.prototype.tekenExtraProp = function (t) {
+    const p = this.ep.prop; if (!['eye', 'clock', 'grid', 'wave'].includes(p) || this.use3d()) return;
+    const ctx = this.ctx, w = this.canvas.width, h = this.canvas.height, cx = w / 2, cy = h * 0.27, R = Math.min(w, h) * 0.2, r = this.propRadius(t, R), c = this.ep.colors;
+    if (r < 2) return;
+    ctx.save();
+    if (p === 'eye') {   // 👁️ een groot rood oog dat rondkijkt
+        ctx.fillStyle = '#0f0505'; ctx.beginPath(); ctx.ellipse(cx, cy, r * 1.3, r * 0.75, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = c.a; ctx.lineWidth = 4; ctx.stroke();
+        const kx = cx + Math.sin(t * 0.8) * r * 0.45, ky = cy + Math.cos(t * 1.1) * r * 0.18;
+        const g = ctx.createRadialGradient(kx, ky, 2, kx, ky, r * 0.5); g.addColorStop(0, '#fff'); g.addColorStop(0.2, '#ef4444'); g.addColorStop(1, '#450a0a');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(kx, ky, r * 0.45, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(kx, ky, r * 0.14, 0, Math.PI * 2); ctx.fill();
+    }
+    if (p === 'clock') {   // 🕰️ een kapotte klok die steeds sneller draait
+        ctx.strokeStyle = c.a; ctx.lineWidth = 6; ctx.fillStyle = 'rgba(15,23,42,.85)'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r * 0.82, cy + Math.sin(a) * r * 0.82); ctx.lineTo(cx + Math.cos(a) * r * 0.95, cy + Math.sin(a) * r * 0.95); ctx.stroke(); }
+        const v = t * (1 + t / 40);
+        [[r * 0.75, v * 3, 3], [r * 0.5, v * 0.4, 6]].forEach(([l, a, d]) => { ctx.lineWidth = d; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(a) * l, cy - Math.cos(a) * l); ctx.stroke(); });
+    }
+    if (p === 'grid') {   // 🟩 een blok pixels dat glitcht
+        const n = 9, s = r * 2 / n;
+        for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+            if (Math.hypot(i - n / 2 + 0.5, j - n / 2 + 0.5) > n / 2) continue;
+            const flip = Math.sin(t * 6 + i * 3.1 + j * 1.7) > 0.3;
+            ctx.fillStyle = flip ? c.a : c.b; ctx.globalAlpha = 0.55 + 0.45 * Math.abs(Math.sin(t * 2 + i + j));
+            ctx.fillRect(cx - r + i * s + (flip ? Math.sin(t * 20) * 3 : 0), cy - r + j * s, s - 2, s - 2);
+        }
+    }
+    if (p === 'wave') {   // 🌊 een gigantische golf van code
+        ctx.fillStyle = c.a; ctx.globalAlpha = 0.75; ctx.beginPath(); ctx.moveTo(0, cy + r);
+        for (let x = 0; x <= w; x += 12) ctx.lineTo(x, cy + r * 0.2 + Math.sin(x / 60 + t * 3) * r * 0.25 - Math.max(0, 1 - Math.abs(x - cx) / (w * 0.4)) * r * 0.8);
+        ctx.lineTo(w, cy + r); ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = 1; ctx.fillStyle = '#ecfeff'; ctx.font = `700 ${Math.round(r * 0.16)}px monospace`;
+        for (let i = 0; i < 18; i++) ctx.fillText(Math.random() < 0.5 ? '0' : '1', cx - r * 1.5 + ((i * 97 + t * 80) % (r * 3)), cy - r * 0.3 + Math.sin(i + t * 2) * r * 0.3);
+    }
+    ctx.restore();
+};
+
+// ---------- 💥 verschillende afmakers ----------
+LiveShow.prototype.tekenAfmaker = function (t) {
+    const s = this.stepsAt(t).find(x => x.fx && x.fx.some(f => AFMAKERS.includes(f) && f !== 'beam')); if (!s) return;
+    const soort = s.fx.find(f => AFMAKERS.includes(f) && f !== 'beam'), p = this.progress(s, t);
+    const ctx = this.ctx, w = this.canvas.width, h = this.canvas.height, cx = w / 2, cy = h * 0.27, R = Math.min(w, h) * 0.2, c = this.ep.colors;
+    ctx.save();
+    if (soort === 'rings') for (let i = 0; i < 6; i++) { const q = (p * 2 + i / 6) % 1; ctx.strokeStyle = [c.a, c.b, '#fff'][i % 3]; ctx.globalAlpha = 1 - q; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(cx, cy, q * Math.max(w, h) * 0.6, 0, Math.PI * 2); ctx.stroke(); }
+    if (soort === 'rocket') {   // 🚀 een raket vliegt omhoog en BOEM
+        const ry = h + 40 - (h + 40 - cy) * Math.min(1, p * 1.6);
+        ctx.font = `${Math.round(R * 0.5)}px serif`; ctx.textAlign = 'center'; ctx.fillText('🚀', cx, ry);
+        ctx.fillStyle = 'rgba(251,146,60,.7)'; ctx.fillRect(cx - 6, ry + 10, 12, h - ry);
+        if (p > 0.62) { ctx.globalAlpha = 1 - (p - 0.62) / 0.38; ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(cx, cy, R * 2.2 * (p - 0.62) / 0.38 + 20, 0, Math.PI * 2); ctx.fill(); this.once('raketBoem' + s.a, true, () => this.boom(1.4)); }
+    }
+    if (soort === 'thunder' && Math.random() < 0.6) { for (let i = 0; i < 3; i++) { ctx.strokeStyle = i ? c.b : '#fff'; ctx.lineWidth = 5 - i; ctx.beginPath(); let x = Math.random() * w, y = 0; ctx.moveTo(x, y); while (y < cy) { x += (cx - x) * 0.25 + (Math.random() - 0.5) * 80; y += 40 + Math.random() * 30; ctx.lineTo(x, Math.min(y, cy)); } ctx.stroke(); } }
+    if (soort === 'shatter') for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, d = p * Math.max(w, h) * 0.55; ctx.fillStyle = i % 2 ? c.a : '#e0f2fe'; ctx.globalAlpha = 1 - p; ctx.save(); ctx.translate(cx + Math.cos(a) * d, cy + Math.sin(a) * d); ctx.rotate(p * 8 + i); ctx.fillRect(-14, -8, 28, 16); ctx.restore(); }
+    if (soort === 'pixel') { const n = 14, sz = R * 2 / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { if (Math.random() > 1 - p) continue; ctx.fillStyle = (i + j) % 2 ? c.a : c.b; ctx.globalAlpha = 1 - p * 0.8; ctx.fillRect(cx - R + i * sz + (Math.random() - 0.5) * p * 200, cy - R + j * sz - p * p * 300 * Math.random(), sz - 1, sz - 1); } }
+    if (soort === 'implode') { const k = 1 - p; ctx.fillStyle = c.a; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(cx, cy, R * 1.6 * k * k + 4, 0, Math.PI * 2); ctx.fill(); if (p > 0.85) { ctx.globalAlpha = (p - 0.85) / 0.15; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); this.once('implodeBoem' + s.a, true, () => this.boom(1.6)); } }
+    ctx.restore();
+};
