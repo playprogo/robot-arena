@@ -122,15 +122,26 @@ async function hashVan(tekst) {
 async function probeerCadeau(tekst) {
     const schoon = String(tekst || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (schoon.length !== 35) return '';
-    const h = await hashVan(schoon), beloning = CADEAU_HASHES[h];
-    if (!beloning) return '';
+    const h = await hashVan(schoon);
+    let beloning = CADEAU_HASHES[h];
     opslag.cadeaus = opslag.cadeaus || [];
     if (opslag.cadeaus.includes(h)) return '⚠️ You already used this gift card!';
+    if (!beloning) {   // 💻 niet een van de geprinte kaarten? Misschien gemaakt op de DEV-website: vraag het aan de cloud-portier
+        try {
+            const r = await fetch(typeof CLOUD_URL !== 'undefined' ? CLOUD_URL : 'https://kingdom-devense.vercel.app/api/cloud-save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'giftredeem', gift: schoon }) });
+            const d = await r.json();
+            if (r.status === 410) return '⚠️ This gift card is used up!';
+            if (!r.ok || !Array.isArray(d.reward)) return '';
+            beloning = d.reward;
+        } catch (e) { return '⚠️ Could not check this gift card (no internet?)'; }
+    }
     const [soort, waarde] = beloning;
     let tekstBeloning = '';
     if (soort === 'bolts') { opslag.bolts += waarde; tekstBeloning = `+${waarde} ⚙️ BOLTS`; }
     if (soort === 'kleur') { if (!opslag.spelerSkins.includes(waarde)) opslag.spelerSkins.push(waarde); tekstBeloning = `${SPELER_SKINS[waarde] ? SPELER_SKINS[waarde].naam : waarde} color skin`; }
     if (soort === 'vorm') { opslag.vormSkins = opslag.vormSkins || ['standaard']; if (!opslag.vormSkins.includes(waarde)) opslag.vormSkins.push(waarde); tekstBeloning = `${typeof VORM_SKINS !== 'undefined' && VORM_SKINS[waarde] ? VORM_SKINS[waarde].naam : waarde} skin`; }
+    if (soort === 'sidekick' && typeof SIDEKICKS !== 'undefined' && SIDEKICKS[waarde]) { if (!opslag.sidekicks.includes(waarde)) opslag.sidekicks.push(waarde); tekstBeloning = `🐾 ${SIDEKICKS[waarde].naam} sidekick`; }
+    if (soort === 'wapen' && typeof NIEUWE_WAPENS !== 'undefined' && NIEUWE_WAPENS[waarde]) { if (!opslag.nieuweWapens.includes(waarde)) opslag.nieuweWapens.push(waarde); tekstBeloning = `🔫 ${NIEUWE_WAPENS[waarde].naam} (new weapon)`; }
     if (soort === 'mythic' && typeof pakPiraatToken === 'function') { pakPiraatToken(); tekstBeloning = '💎 THE MYTHIC BOLT: the whole shop is yours'; }   // 💎 (in de code heet hij nog piraatToken)
     if (!opslag.spelerSkins.includes(CADEAU_SKIN)) { opslag.spelerSkins.push(CADEAU_SKIN); tekstBeloning += ' + the EXCLUSIVE "Gift Card Hero" skin'; }   // 🎁
     opslag.cadeaus.push(h);
