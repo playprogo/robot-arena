@@ -2337,7 +2337,7 @@ function schieten() {
     setTimeout(() => { arm.flits.visible = false; flitsLicht.intensity = 0; }, 50);
     const vizier = document.getElementById('vizier');
     vizier.style.setProperty('--open', '14px');
-    setTimeout(() => vizier.style.setProperty('--open', '7px'), 90);
+    setTimeout(() => vizier.style.setProperty('--open', ((typeof VIZIER_STIJL !== 'undefined' && VIZIER_STIJL[actiefWapen]) ? VIZIER_STIJL[actiefWapen].open : 7) + 'px'), 90);   // (terug naar de stand van DIT wapen)
     if (w.soort === 'vlam') { vlamWolkjes(); if (Math.random() < 0.3) geluid('schok'); }
     else geluid(actiefWapen === 'sniper' ? 'sniper' : actiefWapen === 'shotgun' ? 'shotgun' : 'laser');
 

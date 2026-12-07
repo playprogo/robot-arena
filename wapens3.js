@@ -316,3 +316,65 @@ setInterval(() => { devBoemPauze -= 0.05; }, 50);
         return r;
     };
 }
+
+// =====================================================================
+// 🎯 CROSSHAIRS voor de nieuwe wapens (zie vizier.js: --open = streepjes, --ring = cirkel, ::after = extra vormpje)
+// =====================================================================
+if (typeof VIZIER_STIJL !== 'undefined') Object.assign(VIZIER_STIJL, {
+    smg: { open: 5, ring: 22 }, burst: { open: 9, ring: 0 }, ijs: { open: 6, ring: 0 }, revolver: { open: 0, ring: 30 },
+    ster: { open: 5, ring: 0 }, zuur: { open: 0, ring: 44 }, sonic: { open: 0, ring: 26 }, tesla: { open: 6, ring: 34 },
+    plasma: { open: 6, ring: 24 }, granaat: { open: 10, ring: 40 }, leech: { open: 6, ring: 28 }, popper: { open: 0, ring: 58 },
+    bubbel: { open: 0, ring: 34 }, zwartgat: { open: 0, ring: 40 }, laser: { open: 3, ring: 0 }, goud: { open: 10, ring: 50 },
+    devgun: { open: 4, ring: 62 }
+});
+{
+    const v = w => `#vizier[data-wapen="${w}"]`;
+    const geenStreepjes = w => `${v(w)} .b, ${v(w)} .o, ${v(w)} .l, ${v(w)} .r { display: none; }`;
+    const kort = (w, px) => `${v(w)} .b, ${v(w)} .o { height: ${px}px; } ${v(w)} .b { top: calc(-${px}px - var(--open)); } ${v(w)} .l, ${v(w)} .r { width: ${px}px; } ${v(w)} .l { left: calc(-${px}px - var(--open)); }`;
+    const dun = (w, px) => `${v(w)} .b, ${v(w)} .o { width: 1px; height: ${px}px; } ${v(w)} .b { top: calc(-${px}px - var(--open)); } ${v(w)} .l, ${v(w)} .r { height: 1px; width: ${px}px; } ${v(w)} .l { left: calc(-${px}px - var(--open)); }`;
+    const css = document.createElement('style');
+    css.textContent = `
+    /* 🐝 SMG: kleine streepjes + snel draaiende stippelring */
+    ${kort('smg', 5)} ${v('smg')}::before { border-style: dashed; animation: vizierDraai 0.4s linear infinite; }
+    /* 🔫 BURST: kruis + 3 puntjes eronder (3 kogels) */
+    ${v('burst')}::after { width: 4px; height: 4px; top: 25px; background: var(--kleur); box-shadow: -8px 0 var(--kleur), 8px 0 var(--kleur), 0 0 6px var(--kleur); }
+    /* ❄️ FREEZE RAY: een sneeuwvlok (kruis + schuin kruis) */
+    ${v('ijs')}::after { width: 30px; height: 30px; border-radius: 0; background: linear-gradient(45deg, transparent 47%, var(--kleur) 47%, var(--kleur) 53%, transparent 53%), linear-gradient(-45deg, transparent 47%, var(--kleur) 47%, var(--kleur) 53%, transparent 53%); opacity: 0.8; }
+    /* 🤠 HAND CANNON: de trommel van een revolver (6 dikke stippen) */
+    ${geenStreepjes('revolver')} ${v('revolver')}::before { border-style: dotted; border-width: 5px; } ${v('revolver')} .punt { width: 5px; height: 5px; left: -2.5px; top: -2.5px; }
+    /* ✴️ NINJA STARS: schuin kruis + draaiend sterretje */
+    ${kort('ster', 6)} ${v('ster')} { transform: rotate(45deg); } ${v('ster')}::after { width: 12px; height: 12px; border: 2px solid var(--kleur); border-radius: 2px; animation: vizierDraai 0.7s linear infinite; }
+    /* 🧪 ACID: een stippelring met een druppel eronder */
+    ${geenStreepjes('zuur')} ${v('zuur')}::before { border-style: dotted; border-width: 3px; } ${v('zuur')}::after { width: 8px; height: 11px; top: 30px; background: var(--kleur); border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; box-shadow: 0 0 6px var(--kleur); }
+    /* 🔊 SONIC: geluidsgolven die naar buiten gaan */
+    ${geenStreepjes('sonic')} ${v('sonic')}::after { width: 20px; height: 20px; border: 2px solid var(--kleur); animation: vizierGolf 0.9s ease-out infinite; }
+    /* 🌩️ TESLA: twee bliksem-boogjes die snel draaien */
+    ${kort('tesla', 6)} ${v('tesla')}::before { border-width: 3px; border-color: var(--kleur) transparent var(--kleur) transparent; animation: vizierDraai 0.35s linear infinite; }
+    /* 🟣 PLASMA: gloeiende bol in een ring */
+    ${kort('plasma', 6)} ${v('plasma')}::after { width: 10px; height: 10px; background: var(--kleur); opacity: 0.5; box-shadow: 0 0 12px var(--kleur); animation: vizierPuls2 0.8s ease-in-out infinite; }
+    /* 💣 GRENADE: ring + bommetje dat valt (granaten vallen een beetje) */
+    ${kort('granaat', 7)} ${v('granaat')}::before { border-style: dashed; } ${v('granaat')}::after { width: 9px; height: 9px; top: 32px; background: var(--kleur); box-shadow: 0 0 6px var(--kleur); }
+    /* 💚 LIFE LEECH: ring + plusje (je wordt beter) */
+    ${kort('leech', 6)} ${v('leech')}::after { content: '+'; left: 24px; top: -14px; transform: none; color: var(--kleur); font: 900 18px sans-serif; text-shadow: 0 0 6px var(--kleur); }
+    /* 🎉 PARTY POPPER: een regenboog-stippelring */
+    ${geenStreepjes('popper')} ${v('popper')}::before { border-style: dashed; border-width: 3px; border-color: #f472b6 #fde047 #4ade80 #60a5fa; animation: vizierDraai 2s linear infinite; }
+    /* 🫧 BUBBLE: een bubbel met een glimmertje */
+    ${geenStreepjes('bubbel')} ${v('bubbel')}::before { background: radial-gradient(circle at 35% 35%, rgba(255,255,255,0.35), rgba(125,211,252,0.08) 60%); } ${v('bubbel')}::after { width: 7px; height: 7px; left: -7px; top: -7px; background: #fff; opacity: 0.8; }
+    /* 🕳️ BLACK HOLE: een draaiende draaikolk met een zwart gat in het midden */
+    ${geenStreepjes('zwartgat')} ${v('zwartgat')}::before { border-width: 4px; border-style: dashed; animation: vizierDraai 1.2s linear infinite reverse; } ${v('zwartgat')}::after { width: 14px; height: 14px; background: #000; border: 2px solid var(--kleur); box-shadow: 0 0 10px var(--kleur); } ${v('zwartgat')} .punt { display: none; }
+    /* 🔦 BEAM LASER: super dunne lange lijnen + rode stip */
+    ${dun('laser', 18)} ${v('laser')} .punt { width: 5px; height: 5px; left: -2.5px; top: -2.5px; background: var(--kleur); box-shadow: 0 0 8px var(--kleur); }
+    /* 🌟 GOLDEN BLASTER: dubbele gouden ring + ster */
+    ${dun('goud', 12)} ${v('goud')}::before { border-style: double; border-width: 5px; } ${v('goud')}::after { content: '★'; color: var(--kleur); font: 16px sans-serif; text-shadow: 0 0 8px var(--kleur); top: -26px; }
+    /* 💻 DEV DUAL BLASTER: 2 crosshairs in 1!  midden = cyaan beam (rechterhand), buiten = roze shotgun-ring (linkerhand) */
+    ${dun('devgun', 10)} ${v('devgun')}::before { border: 2px dashed #f472b6; box-shadow: 0 0 8px #f472b6; animation: vizierDraai 3s linear infinite; }
+    ${v('devgun')}::after { width: 16px; height: 16px; border: 2px solid #22d3ee; border-radius: 3px; transform: translate(-50%, -50%) rotate(45deg); box-shadow: 0 0 8px #22d3ee; }
+    ${v('devgun')} .punt { background: #22d3ee; box-shadow: 0 0 6px #22d3ee; }
+    #vizier .devLabel { display: none; position: absolute; top: 36px; left: 0; transform: translateX(-50%); white-space: nowrap; font: 700 9px sans-serif; letter-spacing: 1px; background: none; box-shadow: none; }
+    ${v('devgun')} .devLabel { display: block; } .devLabel b { color: #22d3ee; } .devLabel em { color: #f472b6; font-style: normal; }
+    @keyframes vizierGolf { from { width: 14px; height: 14px; opacity: 1; } to { width: 60px; height: 60px; opacity: 0; } }
+    @keyframes vizierPuls2 { 50% { width: 16px; height: 16px; opacity: 0.85; } }`;
+    document.head.appendChild(css);
+    const vz = document.getElementById('vizier');
+    if (vz && !vz.querySelector('.devLabel')) { const s = document.createElement('span'); s.className = 'devLabel'; s.innerHTML = '<b>◆ CLICK</b> &nbsp; <em>✌️ 2 FINGERS</em>'; vz.appendChild(s); }
+}
