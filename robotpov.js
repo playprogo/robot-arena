@@ -41,7 +41,7 @@ function tekenDoelen() {
         const x = (midden.x + 1) / 2 * w, y = (1 - midden.y) / 2 * h;
         const grootte = Math.max(14, Math.min(140, 900 * sc / afstand));                                    // verder weg = kleiner
         const baas = robot.userData.soort.eindbaas, lock = Math.hypot(x - w / 2, y - h / 2) < grootte * 0.7;
-        const kleur = lock ? '#22d3ee' : baas ? '#fbbf24' : 'rgba(248, 113, 113, 0.85)';
+        const kleur = lock ? ((window.POV && window.POV.kleur) || '#22d3ee') : baas ? '#fbbf24' : 'rgba(248, 113, 113, 0.85)';   // (de LOCK-kleur = jouw HUD-kleur)
         const k = grootte * 0.3;   // lengte van een hoekje
         doelCtx.strokeStyle = kleur; doelCtx.lineWidth = lock ? 2.5 : 1.5;
         doelCtx.shadowColor = kleur; doelCtx.shadowBlur = 6;

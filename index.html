@@ -3838,7 +3838,7 @@ function gameLoop() {
         }
     }
     // 📸 FOV-schok: bij een zware klap zoomt de camera heel even uit, en veert terug
-    const basisFov = zoomt && actiefWapen === 'sniper' ? 26 : 72;   // 🎯 sniper-zoom
+    const basisFov = zoomt && actiefWapen === 'sniper' ? 26 : ((window.POV && window.POV.fov) || 72);   // 🎯 sniper-zoom (👁️ je eigen FOV: povopties.js)
     document.getElementById('scope').classList.toggle('verborgen', !(zoomt && actiefWapen === 'sniper' && spelBezig));
     armen.forEach(a => { a.arm.visible = gestart && !derdePersoon && !(zoomt && actiefWapen === 'sniper') && !(typeof cutsceneBezig === 'function' && cutsceneBezig()) && !(typeof killcam !== 'undefined' && killcam); });   // (🎬 en ☠️: geen armen)
     if (fovSchok > 0.01 || camera.fov !== basisFov + fovSchok) {
@@ -4058,6 +4058,7 @@ addEventListener('resize', () => {
 <script src="sidekicks.js"></script>
 <script src="wapens3.js"></script>
 <script src="holohud.js"></script>
+<script src="povopties.js"></script>
 <script src="mmlive.js" data-game="ra" data-events="dubbelXP,dubbelBolts,sneeuw" data-plek="bottom:92px;left:50%;transform:translateX(-50%)"></script>
 <script src="livelink.js"></script>
 <script src="trofeepad.js" data-game="ra" data-plek="right:16px;top:16px"></script>

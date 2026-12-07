@@ -172,17 +172,20 @@ function holoAbilities(ctx, w, h) {
 if (HOLO_HUD && typeof tekenDoelen === 'function') {
     const oud = tekenDoelen;
     tekenDoelen = function () {
-        oud();   // 🎯 de OUDE vierkante hoekjes + "LOCK" om de robots (die vond hij mooier dan de ronde lens)
+        const P = window.POV || {};   // 🛰️ jouw POV-instellingen (povopties.js)
+        if (P.doel === 'lens' && !TOUCH) doelCtx.clearRect(0, 0, doelDoek.width, doelDoek.height);
+        else if (P.doel === 'uit') { doelCtx.clearRect(0, 0, doelDoek.width, doelDoek.height); holoLock = null; }
+        else oud();   // 🎯 de OUDE vierkante hoekjes + "LOCK" om de robots (standaard)
         if (TOUCH || !povMag()) return;   // 📱 op een telefoon alleen de hoekjes
         const w = doelDoek.width, h = doelDoek.height, t = performance.now() / 1000;
         doelCtx.save();
-        doelCtx.globalAlpha = 0.92 + Math.sin(t * 13) * 0.04;   // een héél klein beetje flikkeren, zoals een hologram
+        doelCtx.globalAlpha = (P.flikker === false ? 1 : 0.92 + Math.sin(t * 13) * 0.04) * (P.dekking || 1);   // een héél klein beetje flikkeren, zoals een hologram
         try {
-            // (holoTargets = de ronde lens: uitgezet, de oude hoekjes zijn terug)
-            holoLadder(doelCtx, w, h);
-            holoMeters(doelCtx, w, h, t);
-            holoWapen(doelCtx, w);
-            holoRobot(doelCtx, w, h, t);
+            if (P.doel === 'lens') holoTargets(doelCtx, w, h, t);   // (de ronde lens: alleen als je die kiest)
+            if (P.ladder !== false) holoLadder(doelCtx, w, h);
+            if (P.meters !== false) holoMeters(doelCtx, w, h, t);
+            if (P.wapen !== false) holoWapen(doelCtx, w);
+            if (P.robot !== false) holoRobot(doelCtx, w, h, t); else { const d = document.getElementById('holoRobot'); if (d) d.style.display = 'none'; }
         } finally { doelCtx.restore(); }
     };
     // 🪟 de helmrand wordt meer "glas": minder donker, zodat je meer ziet (zoals een hologram-vizier)
