@@ -27,13 +27,17 @@ const NIEUWE_WAPENS = {
     goud:     { naam: 'GOLDEN BLASTER',  icoon: '🌟', vuur: 1.6,  schade: 9,    kogels: 1, spreiding: 0,     kleur: '#fde047', bereik: 90, vsSchade: 70, pas: 'B', vorm: 'lang', effect: 'goud' }
 };
 Object.entries(NIEUWE_WAPENS).forEach(([id, w]) => { WAPENS[id] = w; DUW_WAPEN[id] = w.duw || 0.5; });   // in de grote wapenlijst erbij
+// 💻 het DEV-WAPEN (alleen voor dev-accounts): rechterhand = beam laser (klik), linkerhand = shotgun (dubbelklik)
+WAPENS.devgun  = { naam: 'DEV DUAL BLASTER', icoon: '💻', vuur: 0.05, schade: 1.5, kogels: 1,  spreiding: 0,    kleur: '#22d3ee', bereik: 95, vsSchade: 12, vorm: 'lang', vormLinks: 'breed' };
+WAPENS.devshot = { naam: 'DEV SHOTGUN',      icoon: '💥', vuur: 0.6,  schade: 2.5, kogels: 10, spreiding: 0.1, kleur: '#f472b6', bereik: 25, vsSchade: 15 };   // (de linkerhand, niet los te kiezen)
+DUW_WAPEN.devgun = 0.6; DUW_WAPEN.devshot = 3;
 const OUDE_WAPENS = ['kanon', 'sniper', 'shotgun', 'minigun', 'vlam', 'raketwerper', 'rail', 'boem', 'grav', 'zwaard'];   // die heeft iedereen al
 const LOADOUT_MAX = 6;
 const PAS_WAPEN_LEVELS = [2, 6, 12, 16];   // op pass-level 3, 7, 13 en 17 (de lijst begint bij 0)
 
 // 💾 welke wapens heb je, en welke 6 neem je mee?
 opslag.nieuweWapens = Array.isArray(opslag.nieuweWapens) ? opslag.nieuweWapens.filter(id => NIEUWE_WAPENS[id]) : [];
-const hebWapen = id => OUDE_WAPENS.includes(id) || opslag.nieuweWapens.includes(id) || !!opslag.dev;
+const hebWapen = id => OUDE_WAPENS.includes(id) || opslag.nieuweWapens.includes(id) || (!!opslag.dev && (!!NIEUWE_WAPENS[id] || id === 'devgun'));   // 💻 dev heeft alles (ook het DEV-wapen)
 function geldigeLoadout(l) {
     const lijst = (Array.isArray(l) ? l : []).filter((id, i, a) => WAPENS[id] && hebWapen(id) && a.indexOf(id) === i).slice(0, LOADOUT_MAX);
     for (const id of ['kanon', 'shotgun', 'sniper', 'minigun', 'raketwerper', 'rail', 'zwaard']) if (lijst.length < LOADOUT_MAX && !lijst.includes(id)) lijst.push(id);
@@ -100,30 +104,31 @@ if (typeof devAlles === 'function') {
 // 🦾 MODELLEN: elk nieuw wapen krijgt een eigen vorm op je arm
 // ---------------------------------------------------------------------
 function maakNieuwWapenModel(arm, id) {
-    const w = NIEUWE_WAPENS[id], kant = arm.kant;
+    const w = WAPENS[id], kant = arm.kant;
     const g = new THREE.Group(); g.visible = false; g.scale.setScalar(1.25); g.position.set(0, 0.04, 0.08); arm.arm.add(g);
     const metaal = new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.8, roughness: 0.3 });
     const kleur = new THREE.MeshStandardMaterial({ color: w.kleur, emissive: w.kleur, emissiveIntensity: 0.9 });
     const stuk = (geo, mat, x, y, z, rx = 0) => { const d = new THREE.Mesh(geo, mat); d.position.set(x * kant, y, z); d.rotation.x = rx; g.add(d); return d; };
     const buis = (r1, r2, l, mat, y, z) => stuk(new THREE.CylinderGeometry(r1, r2, l, 12), mat, 0, y, z, Math.PI / 2);
     stuk(new THREE.BoxGeometry(0.12, 0.1, 0.3), metaal, 0, 0.02, -0.3);   // het lijf
-    if (w.vorm === 'kort') { buis(0.035, 0.035, 0.3, metaal, 0.03, -0.55); stuk(new THREE.BoxGeometry(0.03, 0.03, 0.3), kleur, 0, 0.09, -0.35); }
-    if (w.vorm === 'lang') { buis(0.03, 0.03, 0.7, metaal, 0.03, -0.75); stuk(new THREE.BoxGeometry(0.02, 0.02, 0.6), kleur, 0, 0.09, -0.6); stuk(new THREE.BoxGeometry(0.04, 0.05, 0.2), metaal, 0, 0.11, -0.3); }
-    if (w.vorm === 'breed') { buis(0.1, 0.04, 0.35, metaal, 0.03, -0.6); stuk(new THREE.TorusGeometry(0.1, 0.014, 6, 18), kleur, 0, 0.03, -0.78); }
-    if (w.vorm === 'dik') { buis(0.09, 0.09, 0.5, metaal, 0.04, -0.6); stuk(new THREE.SphereGeometry(0.07, 12, 12), kleur, 0, 0.04, -0.86); }
-    if (w.vorm === 'ring') { buis(0.04, 0.05, 0.4, metaal, 0.03, -0.55); [-0.55, -0.68, -0.81].forEach((z, i) => stuk(new THREE.TorusGeometry(0.06 + i * 0.015, 0.012, 6, 18), kleur, 0, 0.03, z)); }
-    if (w.vorm === 'bol') { buis(0.035, 0.05, 0.25, metaal, 0.03, -0.5); stuk(new THREE.SphereGeometry(0.1, 14, 14), kleur, 0, 0.05, -0.7); }
+    const vorm = kant < 0 && w.vormLinks ? w.vormLinks : w.vorm;   // (het DEV-wapen heeft in elke hand iets anders)
+    if (vorm === 'kort') { buis(0.035, 0.035, 0.3, metaal, 0.03, -0.55); stuk(new THREE.BoxGeometry(0.03, 0.03, 0.3), kleur, 0, 0.09, -0.35); }
+    if (vorm === 'lang') { buis(0.03, 0.03, 0.7, metaal, 0.03, -0.75); stuk(new THREE.BoxGeometry(0.02, 0.02, 0.6), kleur, 0, 0.09, -0.6); stuk(new THREE.BoxGeometry(0.04, 0.05, 0.2), metaal, 0, 0.11, -0.3); }
+    if (vorm === 'breed') { buis(0.1, 0.04, 0.35, metaal, 0.03, -0.6); stuk(new THREE.TorusGeometry(0.1, 0.014, 6, 18), kleur, 0, 0.03, -0.78); }
+    if (vorm === 'dik') { buis(0.09, 0.09, 0.5, metaal, 0.04, -0.6); stuk(new THREE.SphereGeometry(0.07, 12, 12), kleur, 0, 0.04, -0.86); }
+    if (vorm === 'ring') { buis(0.04, 0.05, 0.4, metaal, 0.03, -0.55); [-0.55, -0.68, -0.81].forEach((z, i) => stuk(new THREE.TorusGeometry(0.06 + i * 0.015, 0.012, 6, 18), kleur, 0, 0.03, z)); }
+    if (vorm === 'bol') { buis(0.035, 0.05, 0.25, metaal, 0.03, -0.5); stuk(new THREE.SphereGeometry(0.1, 14, 14), kleur, 0, 0.05, -0.7); }
     arm.modellen[id] = g;
     return g;
 }
 {
     const oud = toonWapenModel;
     toonWapenModel = function (id) {
-        armen.forEach(a => { if (NIEUWE_WAPENS[id] && !a.modellen[id]) maakNieuwWapenModel(a, id); });
+        armen.forEach(a => { if ((NIEUWE_WAPENS[id] || id === 'devgun') && !a.modellen[id]) maakNieuwWapenModel(a, id); });
         oud(id);
         armen.forEach(a => {   // ook modellen die NIET in je loadout zitten netjes verstoppen (gun game wisselt naar andere wapens)
             Object.keys(a.modellen).forEach(w => { if (WAPENS[w] && a.modellen[w] && a.modellen[w].isObject3D) a.modellen[w].visible = w === id; });   // (alleen echte wapens! niet de onderdelen zoals de minigun-rotor of het zwaard-lemmet)
-            if (NIEUWE_WAPENS[id]) a.flits.position.z = -0.9;
+            if (NIEUWE_WAPENS[id] || id === 'devgun') a.flits.position.z = -0.9;
         });
     };
 }
@@ -227,8 +232,8 @@ LOCKER_TABS.splice(1, 0, ['loadout', '🔫 LOADOUT']);
         };
         const balk = opslag.loadout.map((id, i) => `<span style="display:inline-block;margin:2px 4px;padding:4px 8px;border:1px solid #22d3ee;border-radius:8px">${i + 1} ${WAPENS[id].icoon}</span>`).join('');
         const aantal = Object.keys(WAPENS).filter(hebWapen).length;
-        lijst.innerHTML = `<div style="grid-column:1/-1;text-align:center;margin-bottom:6px"><b>🎒 YOUR LOADOUT (${opslag.loadout.length}/${LOADOUT_MAX})</b> • keys 1-6<br>${balk}<br><small>${aantal}/${Object.keys(WAPENS).length - 1} weapons unlocked</small></div>`
-            + [...OUDE_WAPENS, ...Object.keys(NIEUWE_WAPENS)].map(kaart).join('');
+        lijst.innerHTML = `<div style="grid-column:1/-1;text-align:center;margin-bottom:6px"><b>🎒 YOUR LOADOUT (${opslag.loadout.length}/${LOADOUT_MAX})</b> • keys 1-6<br>${balk}<br><small>${aantal}/${Object.keys(WAPENS).length - 3 + (opslag.dev ? 1 : 0)} weapons unlocked</small></div>`
+            + [...(opslag.dev ? ['devgun'] : []), ...OUDE_WAPENS, ...Object.keys(NIEUWE_WAPENS)].map(kaart).join('');
         lijst.querySelectorAll('[data-loadaan]').forEach(b => b.addEventListener('click', e => {
             e.stopPropagation();
             if (opslag.loadout.length >= LOADOUT_MAX) { if (typeof toonPopup === 'function') toonPopup('🎒 Loadout full! Remove a weapon first', '#fca5a5'); geluid('raak'); return; }
@@ -249,3 +254,65 @@ function zetLoadoutStart() {
     if (l.length) { opslag.loadout = l; WAPEN_VOLGORDE.splice(0, WAPEN_VOLGORDE.length, ...l); } else zetLoadout([]);
 }
 zetLoadoutStart();
+
+// =====================================================================
+// 💻 DEV DUAL BLASTER: klik = beam laser rechts, dubbelklik = shotgun links, elke treffer = bonus schade + ontploffing
+// =====================================================================
+const DEV_DUBBELKLIK = 0.3;   // binnen zoveel seconden 2x klikken = dubbelklik
+const DEV_BONUS = 1.5;        // bonus schade (x1.5)
+let devLaatsteKlik = 0, devShotKlaar = 0, devBoemPauze = 0;
+const devMag = () => !!opslag.dev;   // (alleen voor devs, ook online: een wapen net als de andere, maar dan OP)
+/** 💥 de shotgun in je linkerhand */
+function devShotgun() {
+    const nu = performance.now() / 1000;
+    if (nu < devShotKlaar) return;
+    devShotKlaar = nu + WAPENS.devshot.vuur;
+    const oudWapen = actiefWapen;
+    actiefWapen = 'devshot'; volgendeArm = 1;   // 1 = de linkerarm
+    try { schieten(); } finally { actiefWapen = oudWapen; }
+    fovSchok = Math.max(fovSchok, 3); schud = Math.max(schud, 0.12); geluid('shotgun');
+}
+addEventListener('mousedown', e => {
+    if (e.button !== 0 || !spelBezig || actiefWapen !== 'devgun') return;
+    const nu = performance.now() / 1000;
+    if (nu - devLaatsteKlik < DEV_DUBBELKLIK) { devShotgun(); devLaatsteKlik = 0; } else devLaatsteKlik = nu;
+});
+{
+    const oud = schieten;
+    schieten = function () {
+        if (actiefWapen === 'devgun') volgendeArm = 0;   // de beam komt altijd uit je rechterhand
+        oud();
+    };
+}
+// 💥 bonus schade + ontploffing bij elke treffer (ontploffing-plaatje max ~8x per seconde, anders wordt alles wit)
+{
+    const oud = raakRobot;
+    raakRobot = function (robot, schade = 1) {
+        const dev = schietBezig && !effectBezig && (actiefWapen === 'devgun' || actiefWapen === 'devshot') && vijanden.includes(robot);
+        if (!dev) return oud(robot, schade);
+        const plek = robot.position.clone();
+        oud(robot, schade * DEV_BONUS);
+        effectBezig = true;
+        try {
+            robotsBij(plek, 3.5, robot).forEach(r => oud(r, schade * 0.7));   // de ontploffing raakt robots eromheen
+            if (devBoemPauze <= 0) { ontploffingsEffect(plek.add(new THREE.Vector3(0, 1.3, 0)), 2, actiefWapen === 'devshot' ? '#f472b6' : '#22d3ee'); geluid('ontploffing'); devBoemPauze = 0.12; }
+        } finally { effectBezig = false; }
+    };
+}
+setInterval(() => { devBoemPauze -= 0.05; }, 50);
+// 🚫 niet kiezen als je geen dev bent
+{
+    const oud = kiesWapen;
+    kiesWapen = function (id) {
+        if (id === 'devgun' && !devMag()) { if (spelBezig) toonPopup('🔒 Developers only', '#f87171'); return; }
+        oud(id);
+    };
+}
+{
+    const oud = begin;
+    begin = function () {
+        const r = oud.apply(this, arguments);
+        if (actiefWapen === 'devgun' && !devMag()) { const ander = WAPEN_VOLGORDE.find(w => w !== 'devgun') || 'kanon'; actiefWapen = ander; toonWapenModel(ander); tekenWapenBalk(); }
+        return r;
+    };
+}
