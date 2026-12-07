@@ -248,11 +248,17 @@ function maakMiniScherm() {
 }
 /** een kopie van je robot maken (opnieuw als je een andere skin aantrekt) */
 function bouwMiniRobot() {
-    const g = opslag.gekozen || {}, sleutel = `${g.vorm}|${g.speler}|${spelerRobot.children.length}|${spelerRobot.children.filter(c => c.visible).length}`;
+    const g = opslag.gekozen || {};
+    // 🤖 welke robot-vorm draag je? (net als in third person: een skin-robot, of de gewone robot)
+    const vid = typeof vroegeToegang === 'function' && vroegeToegang() ? g.vorm : 'standaard';
+    const skinRobot = vid && vid !== 'standaard' && typeof VORM_SKINS !== 'undefined' && VORM_SKINS[vid] && typeof maakVormModel === 'function' && !(typeof isNova === 'function' && isNova());
+    const sleutel = `${skinRobot ? vid : 'standaard'}|${g.speler}|${spelerRobot.children.length}|${spelerRobot.children.filter(c => c.visible).length}`;
     if (sleutel === miniRobot.sleutel && miniRobot.model) return;
     miniRobot.sleutel = sleutel;
     if (miniRobot.model) { miniRobot.scene.remove(miniRobot.model); miniRobot.delen.forEach(d => d.mat.dispose()); }
-    const kopie = spelerRobot.clone(true);
+    let kopie;
+    if (skinRobot) { kopie = maakVormModel(vid); if (typeof bouwOpVorm === 'function') bouwOpVorm(kopie, vid); }   // een eigen exemplaar van je skin-robot
+    else kopie = spelerRobot.clone(true);                                                                          // de gewone robot (met je kleur-skin)
     kopie.visible = true; kopie.position.set(0, 0, 0); kopie.rotation.set(0, 0, 0); kopie.scale.set(1, 1, 1);
     miniRobot.scene.add(kopie); kopie.updateMatrixWorld(true);
     const doos = new THREE.Box3();
