@@ -18,7 +18,7 @@ const LOBBY_MODI = [
     // 🎲 de spelmodi uit modi.js staan er gewoon tussen (geen apart scherm meer)
     ...(typeof MODI !== 'undefined' ? MODI.map(m => ({ id: m.id, icoon: m.icoon, naam: m.naam, uitleg: m.uitleg.split('.')[0].split('!')[0], start: () => startModus(m.id) })) : [])
 ];
-const LOBBY_MENU = [['lobby', '🏠', 'LOBBY'], ['seizoen', '🌀', 'SEASON'], ['shop', '🛒', 'SHOP'], ['pas', '🎟️', 'PASS'], ['locker', '🎒', 'LOCKER'], ['online', '🌐', 'ONLINE'], ['stats', '📊', 'STATS'], ['awards', '🏆', 'AWARDS'], ['arcade', '🕹️', 'ARCADE'],
+const LOBBY_MENU = [['lobby', '🏠', 'LOBBY'], ['seizoen', '🌀', 'SEASON'], ['shop', '🛒', 'SHOP'], ['pas', '🎟️', 'PASS'], ['locker', '🎒', 'LOCKER'], ['online', '👥', 'FRIENDS'], ['stats', '📊', 'STATS'], ['awards', '🏆', 'AWARDS'], ['arcade', '🕹️', 'ARCADE'],
     ['controls', '🎮', 'CONTROLS'], ['enemies', '🤖', 'ENEMIES'], ['attacks', '💥', 'ATTACKS'], ['settings', '⚙️', 'SETTINGS']];
 let lobbyKeuze = 'campaign';
 try { lobbyKeuze = localStorage.getItem('robotarena_lobbymodus') || 'campaign'; } catch (e) { /* */ }
@@ -50,6 +50,13 @@ if (!LOBBY_MODI.some(m => m.id === lobbyKeuze && !m.tab)) lobbyKeuze = 'campaign
         const id = k.dataset.lobbynav;
         if (id === 'arcade') { document.getElementById('arcadeKnop').click(); return; }
         if (id === 'lobby') { toonTab('menu'); tekenLobbyNav(); return; }   // 🏠 terug naar de lobby
+        if (id === 'online') {   // 👥 FRIENDS: alleen je vriendenlijst (online spelen doe je met de ➕ in de lobby)
+            vriendenModus = true;
+            const oudeKnop = document.querySelector('.menuTegels [data-tab="online"]');
+            if (oudeKnop) oudeKnop.click(); else toonTab('online');
+            vriendenModus = false;
+            tekenLobbyNav(); return;
+        }
         if (id === 'pas') {   // 🎟️ meteen de pass (in de shop)
             shopTab = 'pas';
             const shopKnop = document.querySelector('.menuTegels [data-tab="shop"]');
@@ -337,3 +344,23 @@ lobbyStijl.textContent = `
         #lobbyNaam { left: 43%; bottom: 6px; } #lobbyNaam b { font-size: 13px; } #lobbyNaam > span { font-size: 10px; }
         #lobbyPlay { left: 16px; bottom: 14px; } #lobbyGekozen { font-size: 11px; padding: 4px 10px; } }`;
 document.head.appendChild(lobbyStijl);
+
+// ---------------------------------------------------------------------
+// 👥 FRIENDS-scherm: hetzelfde scherm als ONLINE, maar zonder "create room / join" en de kamer
+// ---------------------------------------------------------------------
+let vriendenModus = false;
+{
+    const oud = toonTab;
+    toonTab = function (naam) {
+        const tab = document.getElementById('tab-online'), titel = tab && tab.querySelector('h2');
+        if (tab) {
+            const alleen = naam === 'online' && vriendenModus;
+            tab.classList.toggle('alleenVrienden', alleen);
+            if (titel) titel.textContent = alleen ? '👥 FRIENDS' : 'ONLINE VERSUS';
+        }
+        return oud.apply(this, arguments);
+    };
+    const st = document.createElement('style');
+    st.textContent = '#tab-online.alleenVrienden #onlineKeuze, #tab-online.alleenVrienden #lobby { display: none !important; } #tab-online.alleenVrienden #vriendenPaneel { margin-top: 0; }';
+    document.head.appendChild(st);
+}
