@@ -122,7 +122,7 @@ function maakNieuwWapenModel(arm, id) {
         armen.forEach(a => { if (NIEUWE_WAPENS[id] && !a.modellen[id]) maakNieuwWapenModel(a, id); });
         oud(id);
         armen.forEach(a => {   // ook modellen die NIET in je loadout zitten netjes verstoppen (gun game wisselt naar andere wapens)
-            Object.keys(a.modellen).forEach(w => { if (a.modellen[w] && a.modellen[w].isObject3D) a.modellen[w].visible = w === id; });
+            Object.keys(a.modellen).forEach(w => { if (WAPENS[w] && a.modellen[w] && a.modellen[w].isObject3D) a.modellen[w].visible = w === id; });   // (alleen echte wapens! niet de onderdelen zoals de minigun-rotor of het zwaard-lemmet)
             if (NIEUWE_WAPENS[id]) a.flits.position.z = -0.9;
         });
     };
