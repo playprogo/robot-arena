@@ -247,7 +247,7 @@ function tekenShop() {
         inhoud = `<div class="tabInhoud"><div class="fxKop">🔧 HEAD (see it in third person: T)</div><div class="kaartjes">${rij('hoofd', HOOFDEN)}</div>
             <div class="fxKop">🦿 LEGS</div><div class="kaartjes">${rij('benen', BENEN)}</div></div>`;
     } else if (shopTab === 'up') {   // ⬆️ wapen-upgrades
-        inhoud = `<div class="tabInhoud"><div class="fxKop">⬆️ WEAPON UPGRADES • every level = +15% damage</div><div class="kaartjes">` + WAPEN_VOLGORDE.filter(id => WAPENS[id].schade > 0).map(id => {
+        inhoud = `<div class="tabInhoud"><div class="fxKop">⬆️ WEAPON UPGRADES • every level = +15% damage</div><div class="kaartjes">` + (typeof hebWapen === "function" ? Object.keys(WAPENS).filter(hebWapen) : WAPEN_VOLGORDE).filter(id => WAPENS[id].schade > 0).map(id => {
             const lvl = upgradeLvl(id), max = lvl >= UPGRADE_MAX;
             return `<div class="skinKaart"><div class="skinVoorbeeld" style="background:#020617;font-size:30px;line-height:54px">${WAPENS[id].icoon}</div><b>${WAPENS[id].naam}</b>
                 <div style="color:#fde047;letter-spacing:3px">${'★'.repeat(lvl)}${'☆'.repeat(UPGRADE_MAX - lvl)}</div>
