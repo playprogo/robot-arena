@@ -22,7 +22,7 @@
     };
     const opslag = { lees: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, zet: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* */ } } };
     const sessie = { lees: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, zet: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) { /* */ } } };
-    const nogBezig = until => !until || Date.now() < new Date(until).getTime();   // (geen einddatum = blijft aan)
+    const nogBezig = (until, van) => (!van || Date.now() >= new Date(van).getTime()) && (!until || Date.now() < new Date(until).getTime());   // 📅 (begonnen? en nog niet voorbij? geen datum = altijd)
 
     const css = document.createElement('style');
     css.textContent = `
@@ -48,7 +48,7 @@
     // 📢 het live-bericht (wegklikken = deze sessie niet meer)
     function toonBericht(m) {
         let el = document.getElementById('mmLiveBericht');
-        const aan = m && m.text && nogBezig(m.until) && sessie.lees('mm_bericht_weg') !== m.text;
+        const aan = m && m.text && nogBezig(m.until, m.from) && sessie.lees('mm_bericht_weg') !== m.text;
         if (!aan) { if (el) el.remove(); return; }
         if (!el) { el = document.createElement('div'); el.id = 'mmLiveBericht'; document.body.appendChild(el); }
         el.textContent = '';
@@ -138,21 +138,60 @@
     }
     setInterval(checkOnderhoud, 30 * 1000);
 
+    // 🗳️ STEMVRAAG van de devs (Dev Hub): één keer per vraag, gewoon een antwoord aantikken (geen namen)
+    function toonStemvraag(poll) {
+        if (!poll || !Array.isArray(poll.options) || (poll.games && !poll.games.includes(SPEL))) return;
+        const sleutel = 'mm_stemvraag_' + poll.id;
+        if (opslag.lees(sleutel) || document.getElementById('mmStemvraag') || document.getElementById('mmNotes')) return;
+        if (document.pointerLockElement) return;   // (niet midden in een gevecht: pas als je muis los is)
+        const el = document.createElement('div'); el.id = 'mmStemvraag';
+        const doos = document.createElement('div'); doos.className = 'doos';
+        const h = document.createElement('h2'); h.textContent = '🗳️ QUICK VOTE';
+        const v = document.createElement('div'); v.className = 'tekst'; v.textContent = poll.question;
+        doos.append(h, v);
+        poll.options.forEach((o, i) => {
+            const b = document.createElement('button'); b.textContent = o; b.style.marginTop = '6px';
+            b.addEventListener('click', async () => {
+                opslag.zet(sleutel, '1');
+                doos.querySelectorAll('button').forEach(x => { x.disabled = true; });
+                try {
+                    const r = await fetch(DOORMAN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'pollvote', id: poll.id, choice: i }) });
+                    const d = await r.json(), totaal = (d.counts || []).reduce((a, c) => a + c, 0) || 1;
+                    doos.querySelectorAll('button').forEach((x, j) => { x.textContent = `${poll.options[j]} • ${Math.round((d.counts[j] || 0) / totaal * 100)}%`; });
+                } catch (e) { /* */ }
+                h.textContent = '✅ THANKS FOR VOTING!';
+                setTimeout(() => el.remove(), 2500);
+            });
+            doos.appendChild(b);
+        });
+        const later = document.createElement('button'); later.textContent = 'Later'; later.style.cssText = 'margin-top:10px;background:#334155;color:#fff';
+        later.addEventListener('click', () => el.remove());
+        doos.appendChild(later); el.appendChild(doos); document.body.appendChild(el);
+    }
+    const stemCss = document.createElement('style');
+    stemCss.textContent = `#mmStemvraag { position: fixed; inset: 0; z-index: 9600; display: grid; place-items: center; background: rgba(2,6,23,.6); font-family: sans-serif; }
+        #mmStemvraag .doos { width: min(400px, 92vw); padding: 20px; border-radius: 16px; background: #0f172a; color: #e2e8f0; border: 2px solid #facc15; box-shadow: 0 0 30px rgba(250,204,21,.35); display: grid; }
+        #mmStemvraag h2 { color: #facc15; font-size: 18px; margin: 0 0 6px; } #mmStemvraag .tekst { margin-bottom: 8px; font-size: 16px; }
+        #mmStemvraag button { padding: 10px; border: 0; border-radius: 10px; font-weight: 800; cursor: pointer; background: linear-gradient(90deg, #facc15, #f97316); color: #0b1020; text-align: left; }`;
+    document.head.appendChild(stemCss);
+
     async function haal() {
         try {
             const r = await fetch(DOORMAN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'live' }) });
             if (!r.ok) return;
             const live = (await r.json()).live || {};
-            const ev = {}; Object.keys(EVENT_NAMEN).forEach(k => { ev[k] = !!(live.events && live.events[k] && nogBezig(live.events[k].until)); });
+            const ev = {}; Object.keys(EVENT_NAMEN).forEach(k => { ev[k] = !!(live.events && live.events[k] && nogBezig(live.events[k].until, live.events[k].from)); });
             Object.assign(window.MM_LIVE, { events: ev, shop: live.shop || null, shops: live.shops || { ra: live.shop }, notes: live.notes || [], message: live.message || null, klaar: true });
             toonBericht(live.message);
             toonEvents(ev);
             serverOnderhoud = { aan: !!(live.maintenance && live.maintenance[SPEL]), tekst: live.maintenance && live.maintenance.text };
             checkOnderhoud();
             toonNotes(live.notes || []);
+            window.MM_LIVE.poll = live.poll || null;
+            toonStemvraag(live.poll);
             window.dispatchEvent(new CustomEvent('mmlive', { detail: window.MM_LIVE }));
         } catch (e) { /* geen internet: dan gewoon spelen zonder live-dingen */ }
     }
-    const start = () => { checkOnderhoud(); haal(); setInterval(haal, 3 * 60 * 1000); };   // elke 3 minuten opnieuw kijken
+    const start = () => { checkOnderhoud(); haal(); setInterval(haal, 3 * 60 * 1000); setInterval(() => toonStemvraag(window.MM_LIVE.poll), 20000); };   // (stemvraag: ook later, als je net uit een gevecht komt)   // elke 3 minuten opnieuw kijken
     if (document.body) start(); else addEventListener('DOMContentLoaded', start);
 })();

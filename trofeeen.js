@@ -31,3 +31,18 @@ window.MM_TROFEE_MAG = () => opslag.dev || !(typeof adminTijdOver === 'function'
 }
 // (het 🏆-knopje alleen in de lobby: in het spel staat je HUD daar)
 (() => { const st = document.createElement('style'); st.textContent = 'body:not(.lobby) #mmTrofeeKnop{display:none}'; document.head.appendChild(st); })();
+
+// 🎁 WEKELIJKSE KIST (weekkist.js): 500 bolts, en 30% kans op een kleur-skin die je nog niet hebt
+{
+    let laatste = '';
+    window.MM_KIST = {
+        tekst: () => laatste || '⚙️ 500 bolts',
+        geef() {
+            opslag.bolts += 500; laatste = '⚙️ 500 bolts';
+            const kan = Object.keys(SPELER_SKINS).filter(id => SPELER_SKINS[id].prijs && !opslag.spelerSkins.includes(id));
+            if (kan.length && Math.random() < 0.3) { const id = kan[Math.floor(Math.random() * kan.length)]; opslag.spelerSkins.push(id); laatste += ` + 🎨 ${SPELER_SKINS[id].naam} skin!`; }
+            bewaar(); if (typeof tekenLobbyBalk === 'function') tekenLobbyBalk();
+        }
+    };
+    const st = document.createElement('style'); st.textContent = 'body:not(.lobby) #mmKistKnop{display:none}'; document.head.appendChild(st);
+}

@@ -3770,7 +3770,7 @@ function gameLoop() {
         document.getElementById('jetVul').style.width = `${brandstof / JET_BRANDSTOF * 100}%`;
         if (!grijp) valSnelheid -= (dagRegel('maan') || (typeof maanTot !== 'undefined' && Date.now() < maanTot) ? 7 : ARENAS[arena].zwaarte || 20) * dt;   // 📅 MOON GRAVITY / 🪐 ruimtestation = minder zwaartekracht
         camera.position.y += valSnelheid * dt;
-        camera.position.y = Math.min(camera.position.y, 14);   // niet de ruimte in vliegen 😄
+        camera.position.y = Math.min(camera.position.y, (typeof brParachute !== 'undefined' && brParachute === 'aan') ? 60 : 14);   // niet de ruimte in vliegen 😄 (behalve aan je 🪂 parachute)
         if (camera.position.y < ooghoogte + grondY) { if (typeof geland === 'function' && valSnelheid < -1) geland(valSnelheid); camera.position.y = ooghoogte + grondY; valSnelheid = 0; if (typeof dubbelGebruikt !== 'undefined') dubbelGebruikt = false; }   // geland (op de vloer of ergens bovenop)
         updateArena(dt, tijd);   // 🟢🔥⚡ springpads en valstrikken
     }
@@ -4026,6 +4026,7 @@ addEventListener('resize', () => {
 <script src="beweging.js"></script>
 <script src="arenas2.js"></script>
 <script src="modi.js"></script>
+<script src="race.js"></script>
 <script src="nova.js"></script>
 <script src="geheimen.js"></script>
 <script src="progressie.js"></script>
@@ -4065,6 +4066,7 @@ addEventListener('resize', () => {
 <script src="livelink.js"></script>
 <script src="trofeepad.js" data-game="ra" data-plek="left:16px;top:124px"></script>
 <script src="trofeeen.js"></script>
+<script src="weekkist.js" data-game="ra" data-plek="left:16px;top:172px"></script>
 <script src="cheats.js"></script>
 <script src="arena3.js"></script>
 <script src="party.js"></script>
