@@ -33,6 +33,9 @@ const SPELER_SKINS = {
     rift:      { naam: 'Rift Walker', rift: true, metaal: '#1e1b4b', donker: '#0f0a2e', accent: '#a855f7', accent2: '#22d3ee', kleur: '#6d28d9', fel: '#e9d5ff' },   // 🌀 alleen van het live event THE RIFT
     kingdom:   { naam: 'Kingdom Knight', colab: true, metaal: '#d1d5db', donker: '#1e3a8a', accent: '#facc15', accent2: '#22c55e', kleur: '#1d4ed8', fel: '#fde047' }
 };
+// 🖌️ kleur-skins die een dev in de Dev Hub heeft gemaakt (mmlive.js bewaart ze; zo is je gekozen Hub-skin er meteen bij het opstarten)
+try { (JSON.parse(localStorage.getItem('mm_hubskins') || '[]') || []).forEach(k => { if (/^hub[A-Za-z0-9]{1,20}$/.test(k.id)) SPELER_SKINS[k.id] = { naam: k.naam, prijs: k.prijs, metaal: k.metaal, donker: k.donker, accent: k.accent, accent2: k.accent2, kleur: k.kleur, fel: k.fel, hub: true }; }); } catch (e) { /* */ }
+window.mmBolts = () => opslag.bolts;   // 📊 (voor het economie-rapport in mmlive.js)
 // 💚 skins voor Bob
 const BOB_SKINS = {
     klassiek: { naam: 'Classic Bob', prijs: 0,   lijf: '#22c55e', donker: '#14532d', gloed: '#4ade80', antenne: '#facc15' },

@@ -1190,6 +1190,7 @@ function liveAlGeweest(epId) { const sid = liveSeizoenVan(epId); return !!sid &&
 let theaterShow = null;
 function liveTheaterOpen() {
     document.getElementById('liveTheater')?.remove();
+    if (typeof mmUit === 'function' && mmUit('theater')) return;   // (🔀 uitgezet in de Dev Hub)
     const dev = liveTheaterDev(), box = document.createElement('div'); box.id = 'liveTheater';
     box.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(2,6,23,.92);overflow:auto;padding:24px 16px;font-family:system-ui,sans-serif;color:#fff';
     const rijen = LIVE_EPISODE_ORDER.map(id => {
@@ -1229,6 +1230,6 @@ function liveTerugkijken(id) {
     const oudHtml = liveSeasonHtml;
     liveSeasonHtml = function (id) {
         const h = oudHtml(id); if (!h) return h;
-        return h + `<div style="text-align:center;margin:4px 0 8px"><button onclick="liveTheaterOpen()" style="padding:8px 16px;border-radius:12px;border:2px solid #facc15;background:rgba(28,25,23,.9);color:#facc15;font-weight:900;letter-spacing:1px;cursor:pointer">🎬 THEATER: WATCH OLD LIVE SHOWS</button></div>`;
+        return h + `<div style="text-align:center;margin:4px 0 8px"><button class="mmTheaterKnop" onclick="liveTheaterOpen()" style="padding:8px 16px;border-radius:12px;border:2px solid #facc15;background:rgba(28,25,23,.9);color:#facc15;font-weight:900;letter-spacing:1px;cursor:pointer">🎬 THEATER: WATCH OLD LIVE SHOWS</button></div>`;
     };
 }

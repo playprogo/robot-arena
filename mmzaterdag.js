@@ -122,7 +122,14 @@
 
     /** ⏰ is er NU een mini-event? → { regel, van, tot, sleutel } of null */
     function nu(d = new Date()) {
+        if (typeof window.mmUit === 'function' && window.mmUit('mini')) return null;   // (🔀 uitgezet in de Dev Hub)
         const test = lees('mm_mini_test');
+        const hub = window.MM_LIVE && window.MM_LIVE.mini;   // ⚡ door een dev gestart in de Dev Hub
+        if (hub && hub.until && d >= new Date(hub.from || 0) && d < new Date(hub.until)) {
+            const wk = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000 + 3) / 7);
+            const r = S.regels.find(x => x.id === (hub.rules && hub.rules[SPEL])) || S.regels[wk % S.regels.length];
+            return { regel: r, van: new Date(hub.from || d), tot: new Date(hub.until), sleutel: 'hub-' + (hub.from || hub.until) };
+        }
         const week = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000 + 3) / 7);   // (elke week een nieuw nummer)
         let regel = S.regels[week % S.regels.length];
         if (test) { const r = S.regels.find(x => x.id === test); if (r) regel = r; const van = new Date(d); van.setSeconds(0, 0); return { regel, van, tot: new Date(van.getTime() + DUUR * 60000), sleutel: 'test-' + van.getHours() }; }

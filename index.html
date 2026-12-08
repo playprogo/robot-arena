@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>/* 🧪 NIEUWE-SPELER-MODUS (?verse=1, vanuit de Dev Hub): het spel ziet een lege opslag en bewaart NIETS echt */
+(function(){try{if(!/[?&]verse=1/.test(location.search))return;var m={};var f={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null},get length(){return Object.keys(m).length}};
+Object.defineProperty(window,'localStorage',{value:f,configurable:true});window.MM_VERSE=true;
+addEventListener('DOMContentLoaded',function(){var b=document.createElement('div');b.textContent='🧪 FRESH PLAYER TEST: nothing is saved (close the tab to stop)';b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:2147483647;background:#facc15;color:#1c1917;font:800 12px sans-serif;text-align:center;padding:3px;pointer-events:none';document.body.appendChild(b);});}catch(e){}})();</script>
+
 <script>
 // 🐞 FOUTMELDER: gaat er iets mis in de code, dan zie je linksonder een rood vakje met de fout (stuur die naar Claude!)
 function toonFout(tekst, waar) {

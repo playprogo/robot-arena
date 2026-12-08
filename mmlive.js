@@ -175,6 +175,114 @@
         #mmStemvraag button { padding: 10px; border: 0; border-radius: 10px; font-weight: 800; cursor: pointer; background: linear-gradient(90deg, #facc15, #f97316); color: #0b1020; text-align: left; }`;
     document.head.appendChild(stemCss);
 
+    // =================================================================
+    // 🆕 DEV HUB-DINGEN: schakelaars, korting, mini-event, show op afstand, Hub-skins, en het rapport
+    // =================================================================
+    // 🔀 aan/uit-schakelaars: welke knop hoort bij welk onderdeel (uit = de knop verdwijnt)
+    const KNOPPEN = {
+        ra: { shop: '[data-lobbynav="shop"]', pass: '[data-lobbynav="pas"]', online: '[data-lobbynav="online"]', race: '[data-lobbymodus="race"]', br: '[data-lobbymodus="br"],#brKnop', chest: '#mmKistKnop', trophy: '#mmTrofeeKnop', mini: '#mmMiniBord', theater: '.mmTheaterKnop' },
+        kd: { shop: '#dailyShopBtn', chest: '#mmKistKnop', trophy: '#mmTrofeeKnop', mini: '#mmMiniBord', theater: '.mmTheaterKnop' },
+        sn: { shop: '#snShopKnop', school: '#locatieKnop', chest: '#mmKistKnop', trophy: '#mmTrofeeKnop', mini: '#mmMiniBord' },
+        ag: { shop: '#agShopKnop', duel: '#duelKnop', chest: '#mmKistKnop', trophy: '#mmTrofeeKnop', mini: '#mmMiniBord' },
+        bl: { shop: '#blShopKnop', blonline: '#blOnlineKnop', chest: '#mmKistKnop', trophy: '#mmTrofeeKnop', mini: '#mmMiniBord' }
+    };
+    window.mmUit = key => !!(window.MM_LIVE.flags && window.MM_LIVE.flags[SPEL] && window.MM_LIVE.flags[SPEL][key] === false);
+    const flagCss = document.createElement('style'); flagCss.id = 'mmFlagCss'; document.head.appendChild(flagCss);
+    function pasSchakelaarsToe() {
+        const k = KNOPPEN[SPEL] || {};
+        flagCss.textContent = Object.keys(k).filter(key => window.mmUit(key)).map(key => `${k[key]}{display:none!important}`).join('\n');
+    }
+    // 🏷️ korting: de shop-lijst van dit spel "inpakken" (de prijs gaat omlaag, de naam krijgt een labeltje)
+    const SHOPLIJST = { ra: ['dagShop', 'prijs', 'naam'], kd: ['kdDailyItems', 'price', 'name'], sn: ['snDagItems', 'prijs', 'naam'], ag: ['agDagItems', 'prijs', 'naam'], bl: ['blDagItems', 'prijs', 'naam'] };
+    window.mmKorting = (soort, id, spel = SPEL) => {
+        const l = (window.MM_LIVE.sales && window.MM_LIVE.sales[spel]) || [];
+        const it = l.find(x => x.soort === soort && x.id === String(id)) || l.find(x => x.id === '*');
+        return it ? it.pct : 0;
+    };
+    let lijstIngepakt = false;
+    function pakShopIn() {
+        const [fn, prijs, naam] = SHOPLIJST[SPEL] || [];
+        if (lijstIngepakt || !fn || typeof window[fn] !== 'function') return;
+        lijstIngepakt = true;
+        const oud = window[fn];
+        window[fn] = function () {
+            return oud.apply(this, arguments).map(it => {
+                const soort = it.soort || it.kind, pct = window.mmKorting(soort, it.id);
+                if (!pct || !(it[prijs] > 0)) return it;
+                return { ...it, [prijs]: Math.max(1, Math.round(it[prijs] * (100 - pct) / 100)), [naam]: `${it[naam]} 🏷️-${pct}%`, mmKorting: pct };
+            });
+        };
+    }
+    // 🖌️ kleur-skins uit de Dev Hub (Robot Arena): bewaard, zodat je gekozen skin er bij het opstarten meteen is
+    function pasHubSkinsToe(skins) {
+        if (SPEL !== 'ra' || typeof SPELER_SKINS === 'undefined') return;
+        (skins || []).forEach(k => { SPELER_SKINS[k.id] = { naam: k.naam, prijs: k.prijs, metaal: k.metaal, donker: k.donker, accent: k.accent, accent2: k.accent2, kleur: k.kleur, fel: k.fel, hub: true }; });
+        opslag.zet('mm_hubskins', JSON.stringify(skins || []));
+    }
+    // 🎬 een show die een dev vanuit de Hub start (iedereen tegelijk, ook als je net binnenkomt)
+    let showGepland = 0;
+    function planShow(show) {
+        if (!show || show.at === showGepland || typeof LIVE_EPISODES === 'undefined' || !LIVE_EPISODES[show.id]) return;
+        const duur = LIVE_EPISODES[show.id].duration * 1000, nu = Date.now();
+        if (nu > show.at + duur - 10000) return;   // (al voorbij)
+        showGepland = show.at;
+        setTimeout(() => {
+            try {
+                if (SPEL === 'ra' && typeof startShow === 'function') startShow({ id: show.id, at: show.at });
+                else if (SPEL === 'kd' && typeof game !== 'undefined' && game.live) game.live.apply({ id: show.id, at: show.at });
+            } catch (e) { /* */ }
+        }, Math.max(0, show.at - nu));
+    }
+    function pasHubToe(live) {
+        Object.assign(window.MM_LIVE, { mini: live.mini || null, show: live.show || null, sales: live.sales || {}, flags: live.flags || {}, skins: live.skins || {} });
+        pasSchakelaarsToe(); pakShopIn();
+        pasHubSkinsToe(live.skins && live.skins.ra);
+        planShow(live.show);
+    }
+    // 📊 het RAPPORT (elke 10 minuten, alleen getallen): verdiend/uitgegeven geld, wat er gekocht is, en fouten
+    const GELD = { ra: () => (window.mmBolts ? window.mmBolts() : undefined), kd: () => typeof game !== 'undefined' && game.progress && game.progress.data ? game.progress.data.bobc : undefined, sn: () => Number(opslag.lees('sn_snoep')), ag: () => Number(opslag.lees('ag_tickets')), bl: () => Number(opslag.lees('blokkenland_munten')) };
+    const rapport = { earned: 0, spent: 0, buys: {}, bugs: [] };
+    let vorigGeld = null;
+    setInterval(() => {
+        let g; try { g = GELD[SPEL](); } catch (e) { return; }
+        if (!Number.isFinite(g)) return;
+        if (vorigGeld !== null) { const d = g - vorigGeld; if (d > 0 && d < 100000) rapport.earned += d; if (d < 0 && d > -100000) rapport.spent -= d; }   // (heel grote sprongen = een cloud save geladen: die tellen niet)
+        vorigGeld = g;
+    }, 5000);
+    window.mmMeldKoop = (soort, id) => { const k = `${soort}:${id}`; if (/^[a-z]{1,12}:[A-Za-z0-9*]{1,30}$/.test(k)) rapport.buys[k] = (rapport.buys[k] || 0) + 1; };
+    const KOOP = { ra: 'koopItem', sn: 'snKoop', ag: 'agKoop', bl: 'blKoop' };   // (Kingdom Defense meldt het zelf, in DailyShop.js)
+    let koopIngepakt = false;
+    function pakKoopIn() {
+        const fn = KOOP[SPEL]; if (koopIngepakt || !fn || typeof window[fn] !== 'function') return;
+        koopIngepakt = true;
+        const oud = window[fn];
+        window[fn] = function (a, b) {
+            const voor = GELD[SPEL]();
+            const r = oud.apply(this, arguments);
+            const na = GELD[SPEL]();
+            if (na < voor) { const it = SPEL === 'ra' ? { soort: a, id: b } : (a || {}); window.mmMeldKoop(it.soort || it.kind || 'item', it.id); }
+            return r;
+        };
+    }
+    let fouten = 0;
+    addEventListener('error', e => {
+        if (fouten >= 5 || !e.message || /Script error/i.test(e.message)) return;
+        const f = String(e.filename || '').split('/').pop().split('?')[0], m = String(e.message).slice(0, 160);
+        if (rapport.bugs.some(b => b.m === m && b.f === f && b.l === e.lineno)) return;
+        fouten++; rapport.bugs.push({ m, f, l: e.lineno || 0 });
+    });
+    function stuurRapport(beacon) {
+        const leeg = !rapport.earned && !rapport.spent && !Object.keys(rapport.buys).length && !rapport.bugs.length;
+        if (leeg) return;
+        const body = JSON.stringify({ action: 'report', game: SPEL, earned: rapport.earned, spent: rapport.spent, buys: rapport.buys, bugs: rapport.bugs });
+        rapport.earned = 0; rapport.spent = 0; rapport.buys = {}; rapport.bugs = [];
+        try { if (beacon && navigator.sendBeacon) navigator.sendBeacon(DOORMAN, body); else fetch(DOORMAN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }).catch(() => {}); } catch (e) { /* */ }
+    }
+    setInterval(() => stuurRapport(false), 10 * 60 * 1000);
+    addEventListener('pagehide', () => stuurRapport(true));
+    window.mmRapport = rapport; window.mmStuurRapport = stuurRapport; window.mmPasHubToe = pasHubToe;   // (handig om te testen)
+    setTimeout(() => { pakShopIn(); pakKoopIn(); }, 1500);
+
     async function haal() {
         try {
             const r = await fetch(DOORMAN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'live' }) });
@@ -188,10 +296,11 @@
             checkOnderhoud();
             toonNotes(live.notes || []);
             window.MM_LIVE.poll = live.poll || null;
-            toonStemvraag(live.poll);
+            pasHubToe(live);
+            if (!window.mmUit('poll')) toonStemvraag(live.poll);
             window.dispatchEvent(new CustomEvent('mmlive', { detail: window.MM_LIVE }));
         } catch (e) { /* geen internet: dan gewoon spelen zonder live-dingen */ }
     }
-    const start = () => { checkOnderhoud(); haal(); setInterval(haal, 3 * 60 * 1000); setInterval(() => toonStemvraag(window.MM_LIVE.poll), 20000); };   // (stemvraag: ook later, als je net uit een gevecht komt)   // elke 3 minuten opnieuw kijken
+    const start = () => { checkOnderhoud(); haal(); setInterval(haal, 3 * 60 * 1000); setInterval(() => { if (!window.mmUit('poll')) toonStemvraag(window.MM_LIVE.poll); }, 20000); };   // (stemvraag: ook later, als je net uit een gevecht komt)   // elke 3 minuten opnieuw kijken
     if (document.body) start(); else addEventListener('DOMContentLoaded', start);
 })();
