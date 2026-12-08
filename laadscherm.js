@@ -30,9 +30,10 @@ const LAAD_TIPS = [
 ];
 const LAAD_STAPPEN = ['Booting robot brains', 'Polishing lasers', 'Charging jetpacks', 'Loading the arena', 'Waking up Bob', 'Spawning enemies', 'Counting bolts', 'Almost there'];
 
-(() => {
-    try { if (window.BOB_TEST && !window.BOB_LAADTEST) return; } catch (e) { /* */ }   // (🤖 Bob-tests slaan het laadscherm over)
-    try { if (sessionStorage.getItem('ra_laad_gezien') === '1') return; } catch (e) { /* */ }   // (🚪 na LEAVE / PLAY AGAIN herlaadt de pagina: dan niet nóg een keer het laadscherm)
+/** ⏳ toon een laadscherm. opties: { play: true = met een ▶ PLAY-knop, duur: ms, tekst: 'LOADING MATCH', klaar() } */
+function raToonLaadscherm(opties = {}) {
+    const metPlay = !!opties.play;
+    document.getElementById('laadScherm')?.remove();
     let sid = typeof mmSeizoenId === 'function' ? mmSeizoenId() : '2026-12';
     try { const p = localStorage.getItem('robotarena_preview'); if (p && LAAD_SEIZOENEN[p] && (localStorage.getItem('robotarena_early') === '1')) sid = p; } catch (e) { /* */ }   // (early access: het seizoen dat je bekijkt)
     const S = LAAD_SEIZOENEN[sid] || LAAD_SEIZOENEN['2026-12'];
@@ -41,7 +42,7 @@ const LAAD_STAPPEN = ['Booting robot brains', 'Polishing lasers', 'Charging jetp
     const scherm = document.createElement('div'); scherm.id = 'laadScherm';
     scherm.innerHTML = `<canvas id="laadDoek"></canvas>
         <div class="laadTitel"><div class="laadLogo">ROBOT <span>ARENA</span></div><div class="laadSeizoen">CHAPTER ${chapter} • SEASON ${season}</div><div class="laadNaam">${naam}</div></div>
-        <div class="laadOnder"><div class="laadTip" id="laadTip"></div><div class="laadBalk"><i id="laadVul"></i></div><div class="laadStap" id="laadStap">Starting...</div>
+        <div class="laadOnder"><div class="laadTip" id="laadTip"></div><div class="laadBalk"><i id="laadVul"></i></div><div class="laadStap" id="laadStap">${opties.tekst ? opties.tekst + "..." : "Starting..."}</div>
         <button id="laadPlay" class="verborgen">▶ PLAY</button></div>`;
     const css = document.createElement('style');
     css.textContent = `#laadScherm { position: fixed; inset: 0; z-index: 99990; background: ${lucht[2]}; color: #fff; font-family: Orbitron, system-ui, sans-serif; overflow: hidden; transition: opacity .6s; }
@@ -60,7 +61,7 @@ const LAAD_STAPPEN = ['Booting robot brains', 'Polishing lasers', 'Charging jetp
             background: linear-gradient(90deg, ${k1}, ${k2}); box-shadow: 0 0 30px ${k1}; animation: laadPuls 1.2s ease-in-out infinite; }
         #laadPlay.verborgen { display: none; }
         @keyframes laadPuls { 50% { transform: scale(1.06); box-shadow: 0 0 50px ${k1}; } }`;
-    document.head.appendChild(css);
+    css.id = 'laadSchermCss'; document.getElementById('laadSchermCss')?.remove(); document.head.appendChild(css);
     (document.body || document.documentElement).appendChild(scherm);
 
     // 💡 tips die wisselen
@@ -68,8 +69,9 @@ const LAAD_STAPPEN = ['Booting robot brains', 'Polishing lasers', 'Charging jetp
     const tip = () => { document.getElementById('laadTip').textContent = '💡 ' + LAAD_TIPS[tipNr++ % LAAD_TIPS.length]; };
     tip(); const tipTimer = setInterval(tip, 3500);
 
-    // ⏳ het nep-laden: minstens 4 seconden, en pas klaar als de echte pagina ook klaar is
-    const start = performance.now(), MIN = 4000;
+    // ⏳ het nep-laden: minstens 4 seconden (of opties.duur), en pas klaar als de echte pagina ook klaar is
+    const start = performance.now(), MIN = opties.duur || 4000;
+    const weg = () => { scherm.classList.add('weg'); clearInterval(tipTimer); setTimeout(() => { scherm.remove(); laadAan = false; if (opties.klaar) try { opties.klaar(); } catch (e) { /* */ } }, 600); };
     let paginaKlaar = document.readyState === 'complete';
     addEventListener('load', () => { paginaKlaar = true; });
     const laadTimer = setInterval(() => {
@@ -77,7 +79,8 @@ const LAAD_STAPPEN = ['Booting robot brains', 'Polishing lasers', 'Charging jetp
         let p = Math.min(1, t / MIN); if (!paginaKlaar) p = Math.min(p, 0.9);
         p = p < 1 ? Math.floor(p * 100) / 100 : 1;
         document.getElementById('laadVul').style.width = (p * 100) + '%';
-        document.getElementById('laadStap').textContent = p < 1 ? `${LAAD_STAPPEN[Math.min(LAAD_STAPPEN.length - 1, Math.floor(p * LAAD_STAPPEN.length))].toUpperCase()}... ${Math.round(p * 100)}%` : 'READY!';
+        document.getElementById('laadStap').textContent = p < 1 ? `${opties.tekst || LAAD_STAPPEN[Math.min(LAAD_STAPPEN.length - 1, Math.floor(p * LAAD_STAPPEN.length))].toUpperCase()}... ${Math.round(p * 100)}%` : 'READY!';
+        if (p >= 1 && !metPlay) { clearInterval(laadTimer); weg(); return; }   // (zonder PLAY-knop: vanzelf verder)
         if (p >= 1) {
             clearInterval(laadTimer);
             document.querySelector('.laadBalk').style.display = 'none';
@@ -87,9 +90,8 @@ const LAAD_STAPPEN = ['Booting robot brains', 'Polishing lasers', 'Charging jetp
     }, 100);
     document.getElementById('laadPlay').addEventListener('click', e => {
         e.stopPropagation();
-        scherm.classList.add('weg'); clearInterval(tipTimer);
         try { sessionStorage.setItem('ra_laad_gezien', '1'); } catch (er) { /* */ }   // (dit tabblad heeft het laadscherm gehad)
-        setTimeout(() => { scherm.remove(); laadAan = false; }, 700);
+        weg();
     });
 
     // 🎨 DE POSTER: elk seizoen tekent iets anders
@@ -256,4 +258,31 @@ const LAAD_STAPPEN = ['Booting robot brains', 'Polishing lasers', 'Charging jetp
     }
     teken();
     window.laadSchermPosters = POSTERS;   // (voor Bob, om alle 16 te testen)
+}
+
+// 🚀 bij het openen: de eerste keer MET ▶ PLAY. Herlaadt de pagina daarna (🚪 LEAVE, ↻ PLAY AGAIN, MENU...)? Dan een kort laadscherm dat vanzelf doorgaat.
+(() => {
+    try { if (window.BOB_TEST && !window.BOB_LAADTEST) return; } catch (e) { /* */ }   // (🤖 Bob-tests slaan het laadscherm over)
+    let gezien = false; try { gezien = sessionStorage.getItem('ra_laad_gezien') === '1'; } catch (e) { /* */ }
+    raToonLaadscherm(gezien ? { play: false, duur: 1600, tekst: 'BACK TO THE LOBBY' } : { play: true });
+    // ▶ PLAY in de lobby: een kort laadscherm, en zolang dat er is staat het spel stil (dan schieten de robots je niet al)
+    addEventListener('load', () => {
+        if (typeof lobbySpelen === 'function') {
+            const oudSpelen = lobbySpelen;
+            lobbySpelen = function () {
+                const r = oudSpelen.apply(this, arguments);   // (eerst echt starten: dan mag de muis meteen vast)
+                const m = typeof LOBBY_MODI !== 'undefined' && LOBBY_MODI.find(x => x.id === lobbyKeuze);
+                window.raLaadPauze = true;
+                raToonLaadscherm({ play: false, duur: 1500, tekst: 'LOADING ' + (m ? m.naam : 'MATCH'), klaar() { window.raLaadPauze = false; } });
+                return r;
+            };
+        }
+        if (typeof gameLoop === 'function') {
+            const oudLoop = gameLoop;
+            gameLoop = function () {
+                if (window.raLaadPauze) { requestAnimationFrame(gameLoop); try { klok.getDelta(); } catch (e) { /* */ } return; }   // ⏸️ (even stil)
+                return oudLoop.apply(this, arguments);
+            };
+        }
+    });
 })();
