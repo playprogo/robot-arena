@@ -474,6 +474,8 @@ window.addEventListener('error', e => toonFout(e.message, (e.filename || '').spl
 </style>
 </head>
 <body>
+<script src="seizoenklok.js"></script>
+<script src="laadscherm.js"></script>
 <canvas id="doelCanvas"></canvas>
 <div id="schadeLaag"></div>
 <div id="barsten">
@@ -4017,7 +4019,6 @@ addEventListener('resize', () => {
     if (composer) composer.setSize(innerWidth, innerHeight);
 });
 </script>
-<script src="seizoenklok.js"></script>
 <script src="online.js"></script>
 <script src="shop.js"></script>
 <script src="cloud.js"></script>
