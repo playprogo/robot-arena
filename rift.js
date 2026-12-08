@@ -246,6 +246,7 @@ function startShow(ev) {
             }
         }
     });
+    huidigeShow.eventAt = Number(ev.at) || 0;   // 🗳️ (iedereen met hetzelfde event stemt in dezelfde stembus)
     huidigeShow.start(geleden);
     showTeleport();
 }

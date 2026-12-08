@@ -796,17 +796,18 @@ const SPEL_UITLEG = {
     balance: '⚖️ HOLD SPACE / MOUSE: KEEP THE NEEDLE IN THE GREEN ZONE!',
     sequence: '🔢 REPEAT THE ARROWS WITH YOUR ARROW KEYS!',
     dodge: '↔️ SOMETHING IS COMING! PRESS ← OR → TO THE SAFE SIDE!',
-    choice: '🗳️ CHOOSE WITH ← OR → (THEN FIGHT TOGETHER: TAP!)'
+    choice: '🗳️ CHOOSE WITH ← OR → (THEN FIGHT TOGETHER: TAP!)',
+    boss: '👊 BOSS FIGHT! TAP / SPACE TO HIT • WATCH THE SHIELD • DODGE WITH ← →'
 };
 const PIJL_TOETS = { ArrowLeft: '←', ArrowUp: '↑', ArrowRight: '→', ArrowDown: '↓' };
 // per aflevering: [gevecht-spel, finale-spel, ding in de lucht, afmaker, (keuze-teksten)]
 const UNIEKE_SHOWS = {
-    rift:         ['mash', 'timing', 'portal', 'beam'],
+    rift:         ['boss', 'timing', 'portal', 'beam'],
     frozen:       ['balance', 'mash', 'crystal', 'shatter'],
     mothership:   ['sequence', 'timing', 'ufo', 'rocket'],
-    finale:       ['dodge', 'mash', 'final', 'beam'],
+    finale:       ['boss', 'mash', 'final', 'beam'],
     glitchwake:   ['sequence', 'balance', 'portal', 'pixel'],
-    crash:        ['dodge', 'timing', 'grid', 'rings'],
+    crash:        ['boss', 'timing', 'grid', 'rings'],
     codewave:     ['balance', 'dodge', 'wave', 'rings'],
     reboot:       ['choice', 'mash', 'final', 'implode', [['🔵 TEAM BOB', 'Team Bob charges in! 💙'], ['🟢 TEAM GLITCH', 'Team Glitch hacks the system! 💚']]],
     message:      ['sequence', 'timing', 'portal', 'thunder'],
@@ -815,7 +816,7 @@ const UNIEKE_SHOWS = {
     bobvsbob:     ['choice', 'mash', 'final', 'rings', [['🤖 BOB WITH THE CAP', 'You found the REAL Bob! 💚'], ['🤖 BOB WITH THE SCARF', 'That was the REAL Bob! 💚']]],
     irisawakens:  ['dodge', 'sequence', 'eye', 'pixel'],
     deletemode:   ['balance', 'dodge', 'grid', 'thunder'],
-    servercore:   ['sequence', 'balance', 'eye', 'rocket'],
+    servercore:   ['boss', 'balance', 'eye', 'rocket'],
     rebootiris:   ['choice', 'timing', 'eye', 'beam', [['🔄 REBOOT IRIS (give her a good heart)', 'IRIS reboots... with a heart! ❤️'], ['💤 SHUT IRIS DOWN', 'IRIS goes to sleep... for now. 💤']]]
 };
 const AFMAKERS = ['beam', 'rings', 'rocket', 'thunder', 'shatter', 'pixel', 'implode'];
@@ -912,7 +913,7 @@ LiveShow.prototype.spelFrame = function (t) {
     }
     const g = this.gs, ctx = this.ctx, w = this.canvas.width, h = this.canvas.height, dt = 1 / 60;
     const B = Math.min(540, w * 0.88), X = (w - B) / 2, Y = h * 0.1, H = 118, kleur = this.ep.colors.a;
-    const paneel = () => { ctx.save(); ctx.fillStyle = 'rgba(2,6,23,.78)'; ctx.strokeStyle = kleur; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(X, Y, B, H, 14) : ctx.rect(X, Y, B, H); ctx.fill(); ctx.stroke(); ctx.restore(); };
+    const paneel = () => { ctx.save(); ctx.fillStyle = 'rgba(2,6,23,.92)'; ctx.strokeStyle = kleur; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(X, Y, B, H, 14) : ctx.rect(X, Y, B, H); ctx.fill(); ctx.stroke(); ctx.restore(); };
     const tekst = (txt, x, y, grootte, k, uit = 'center') => { ctx.save(); ctx.font = `800 ${grootte}px Orbitron, system-ui, sans-serif`; ctx.fillStyle = k || '#fff'; ctx.textAlign = uit; ctx.shadowColor = '#000'; ctx.shadowBlur = 4; ctx.fillText(txt, x, y); ctx.restore(); };
     paneel();
     if (g.flits && t - g.flits[1] < 0.25) { ctx.save(); ctx.globalAlpha = 0.35 * (1 - (t - g.flits[1]) / 0.25); ctx.fillStyle = g.flits[0]; ctx.fillRect(X, Y, B, H); ctx.restore(); }
@@ -1006,8 +1007,9 @@ LiveShow.prototype.tekenExtraProp = function (t) {
 
 // ---------- 💥 verschillende afmakers ----------
 LiveShow.prototype.tekenAfmaker = function (t) {
-    const s = this.stepsAt(t).find(x => x.fx && x.fx.some(f => AFMAKERS.includes(f) && f !== 'beam')); if (!s) return;
-    const soort = s.fx.find(f => AFMAKERS.includes(f) && f !== 'beam'), p = this.progress(s, t);
+    const s = this.stepsAt(t).find(x => x.fx && x.fx.some(f => AFMAKERS.includes(f))); if (!s) return;
+    const soort = this.keuzeAfmaker || s.fx.find(f => AFMAKERS.includes(f)), p = this.progress(s, t);   // (🗳️ de stem kan een andere afmaker kiezen)
+    if (soort === 'beam') return;
     const ctx = this.ctx, w = this.canvas.width, h = this.canvas.height, cx = w / 2, cy = h * 0.27, R = Math.min(w, h) * 0.2, c = this.ep.colors;
     ctx.save();
     if (soort === 'rings') for (let i = 0; i < 6; i++) { const q = (p * 2 + i / 6) % 1; ctx.strokeStyle = [c.a, c.b, '#fff'][i % 3]; ctx.globalAlpha = 1 - q; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(cx, cy, q * Math.max(w, h) * 0.6, 0, Math.PI * 2); ctx.stroke(); }
@@ -1023,3 +1025,210 @@ LiveShow.prototype.tekenAfmaker = function (t) {
     if (soort === 'implode') { const k = 1 - p; ctx.fillStyle = c.a; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(cx, cy, R * 1.6 * k * k + 4, 0, Math.PI * 2); ctx.fill(); if (p > 0.85) { ctx.globalAlpha = (p - 0.85) / 0.15; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); this.once('implodeBoem' + s.a, true, () => this.boom(1.6)); } }
     ctx.restore();
 };
+
+// =====================================================================
+// 🗳️ LIVE STEMMEN MET IEDEREEN: tijdens de invasie stemt iedereen die kijkt (in alle games tegelijk!)
+//   hoe Bob de schurk gaat verslaan. De meeste stemmen winnen → elke show kan anders aflopen.
+//   De stemmen gaan naar de deurman (KD-server); lukt dat niet, dan telt alleen jouw eigen stem.
+// 👊 BAASGEVECHT MET FASES: een grote HP-balk. Fase 1 = slaan, fase 2 (50%) = schild, fase 3 (25%) = woede: ontwijken!
+// =====================================================================
+const SHOW_DEUR = 'https://kingdom-devense.vercel.app/api/cloud-save';
+const AFMAKER_ICOON = { beam: '🔫', rings: '💫', rocket: '🚀', thunder: '⚡', shatter: '🧊', pixel: '👾', implode: '🕳️' };
+AFMAKER_NAAM.beam = 'BOB BEAM'; AFMAKER_KORT.beam = 'BEAM';
+const STEM_TIJD = [44, 72, 80];   // stemmen van 44 tot 72, de uitslag tot 80
+LIVE_EPISODE_ORDER.forEach(id => {
+    const ep = LIVE_EPISODES[id]; if (!ep) return;
+    let alt = AFMAKERS[(ep.nr * 3) % AFMAKERS.length]; if (alt === ep.afmaker) alt = AFMAKERS[(ep.nr * 3 + 1) % AFMAKERS.length];
+    ep.stemOpties = [ep.afmaker || 'beam', alt];
+    ep.steps.push({ a: STEM_TIJD[0], b: STEM_TIJD[2], stem: true });
+});
+{
+    const oudHas = LiveShow.prototype.has, oudSay = LiveShow.prototype.say, oudInvoer = LiveShow.prototype.spelInvoer, oudSpel = LiveShow.prototype.spelFrame;
+    /** als de stem een andere afmaker koos: die tekenen in plaats van de gewone */
+    LiveShow.prototype.has = function (fx, t) {
+        const k = this.keuzeAfmaker;
+        if (k && AFMAKERS.includes(fx) && fx !== 'rainbowBeam') return fx === k && AFMAKERS.some(f => oudHas.call(this, f, t));
+        return oudHas.call(this, fx, t);
+    };
+    /** de teksten ook aanpassen ("MEGA ROCKET" wordt bv. "SHOCKWAVE RINGS") */
+    LiveShow.prototype.wissel = function (txt) {
+        const k = this.keuzeAfmaker, d = this.ep.afmaker || 'beam';
+        if (!k || k === d || typeof txt !== 'string') return txt;
+        return txt.split(AFMAKER_NAAM[d]).join(AFMAKER_NAAM[k]).replace(new RegExp('\\b' + AFMAKER_KORT[d] + '\\b', 'g'), AFMAKER_KORT[k]);
+    };
+    LiveShow.prototype.say = function (title, sub, color) { return oudSay.call(this, this.wissel(title), this.wissel(sub), color); };
+    LiveShow.prototype.spelInvoer = function (code, neer, e) {
+        if (this.running && neer && !(e && e.repeat)) {
+            const t = this.time();
+            if (t >= STEM_TIJD[0] && t < STEM_TIJD[1] && this.mijnStem === undefined) {
+                let k = code === 'ArrowLeft' ? 0 : code === 'ArrowRight' ? 1 : -1;
+                if (k < 0 && code === 'Muis' && e && !document.pointerLockElement && e.clientY < innerHeight * 0.35) k = e.clientX < innerWidth / 2 ? 0 : 1;
+                if (k >= 0) this.stem(k);
+            }
+            if (this.gs && this.gs.type === 'boss') this.baasInvoer(code, t);
+        }
+        return oudInvoer.call(this, code, neer, e);
+    };
+    LiveShow.prototype.spelFrame = function (t) {
+        oudSpel.call(this, t);
+        try { this.stemFrame(t); } catch (e) { /* */ }
+    };
+}
+LiveShow.prototype.stemSleutel = function () { return this.id + ':' + (this.eventAt ? Math.round(this.eventAt) : Math.round((Date.now() - this.time() * 1000) / 60000)); };
+LiveShow.prototype.stem = function (k) {
+    this.mijnStem = k; this.tone(880, 0.25, 'sine', 0.1); this.tone(1320, 0.2, 'sine', 0.08, 0, 0.12);
+    if (this.terugkijken) return;   // (bij terugkijken telt je stem niet mee voor anderen)
+    fetch(SHOW_DEUR, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'showvote', key: this.stemSleutel(), choice: k }) }).catch(() => {});
+};
+LiveShow.prototype.haalUitslag = async function () {
+    let c = [0, 0];
+    if (!this.terugkijken) {
+        try { const r = await fetch(SHOW_DEUR, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'showresults', key: this.stemSleutel() }) }); const d = await r.json(); if (Array.isArray(d.counts)) c = d.counts.map(n => Number(n) || 0); } catch (e) { /* */ }
+    }
+    if (c[0] + c[1] === 0 && this.mijnStem !== undefined) c[this.mijnStem] = 1;   // (geen internet? dan beslis jij)
+    this.uitslag = c;
+    const w = c[1] > c[0] ? 1 : 0;
+    this.keuzeAfmaker = this.ep.stemOpties[w];
+};
+LiveShow.prototype.stemFrame = function (t) {
+    const [van, tot, eind] = STEM_TIJD, ep = this.ep;
+    if (t >= tot - 1.5 && !this.uitslagGevraagd && t < ep.close[0]) { this.uitslagGevraagd = true; this.haalUitslag(); }
+    if (t < van || t >= eind) return;
+    const ctx = this.ctx, w = this.canvas.width, h = this.canvas.height, B = Math.min(560, w * 0.9), X = (w - B) / 2, Y = h * 0.1, H = 124;
+    const tekst = (txt, x, y, grootte, k) => { ctx.save(); ctx.font = `800 ${grootte}px Orbitron, system-ui, sans-serif`; ctx.fillStyle = k || '#fff'; ctx.textAlign = 'center'; ctx.shadowColor = '#000'; ctx.shadowBlur = 4; ctx.fillText(txt, x, y); ctx.restore(); };
+    ctx.save(); ctx.fillStyle = 'rgba(2,6,23,.92)'; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(X, Y, B, H, 14) : ctx.rect(X, Y, B, H); ctx.fill(); ctx.stroke(); ctx.restore();
+    const opties = ep.stemOpties.map(f => `${AFMAKER_ICOON[f]} ${AFMAKER_NAAM[f]}`);
+    if (t < tot) {
+        tekst(this.terugkijken ? '🗳️ REPLAY VOTE: HOW SHOULD BOB WIN?' : '🗳️ EVERYONE VOTES LIVE: HOW SHOULD BOB WIN?', w / 2, Y + 24, 14, '#fde047');
+        [0, 1].forEach(i => {
+            const x = i ? w / 2 + 8 : X + 16, bw = B / 2 - 24, gekozen = this.mijnStem === i;
+            ctx.fillStyle = gekozen ? 'rgba(250,204,21,.85)' : 'rgba(255,255,255,.12)'; ctx.fillRect(x, Y + 40, bw, 44);
+            tekst((i ? '→ ' : '← ') + opties[i], x + bw / 2, Y + 68, 13, gekozen ? '#1c1917' : '#fff');
+        });
+        tekst(this.mijnStem === undefined ? `PRESS ← OR →  •  ${Math.ceil(tot - t)}s` : `✔ VOTED! RESULT IN ${Math.ceil(tot - t)}s`, w / 2, Y + 108, 12, '#cbd5e1');
+    } else {
+        const c = this.uitslag || [0, 0], n = c[0] + c[1], win = c[1] > c[0] ? 1 : 0;
+        tekst(this.uitslag ? '🎉 THE VOTE IS IN!' : '⏳ COUNTING VOTES...', w / 2, Y + 24, 15, '#fde047');
+        if (this.uitslag) {
+            [0, 1].forEach(i => {
+                const p = n ? c[i] / n : 0, y = Y + 40 + i * 32;
+                ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fillRect(X + 16, y, B - 32, 26);
+                ctx.fillStyle = i === win ? 'rgba(74,222,128,.85)' : 'rgba(148,163,184,.6)'; ctx.fillRect(X + 16, y, (B - 32) * p, 26);
+                tekst(`${opties[i]}  ${Math.round(p * 100)}%`, w / 2, y + 18, 12, '#fff');
+            });
+            tekst(`${n} VOTE${n === 1 ? '' : 'S'} • BOB WILL USE THE ${AFMAKER_NAAM[ep.stemOpties[win]]}!`, w / 2, Y + 116, 11, '#e9d5ff');
+        }
+    }
+};
+
+// ---------- 👊 het baasgevecht ----------
+LiveShow.prototype.baasInvoer = function (code, t) {
+    const g = this.gs, b = g.baas; if (!b || b.hp <= 0) return;
+    const slaan = code === 'Space' || code === 'Enter' || code === 'Muis';
+    if (b.fase === 3 && b.aanval && (code === 'ArrowLeft' || code === 'ArrowRight')) {
+        const veilig = b.aanval.kant === 'links' ? 'ArrowRight' : 'ArrowLeft';
+        if (code === veilig) { this.taps += 3; g.flits = ['#4ade80', t]; this.tone(988, 0.1, 'square', 0.05); } else { b.verdoofd = t + 1; g.flits = ['#ef4444', t]; this.boom(0.4); }
+        b.aanval = null; b.volgende = t + 0.8; return;
+    }
+    if (!slaan || t < b.verdoofd) return;
+    if (b.fase === 2 && !b.schildOpen) { g.flits = ['#38bdf8', t]; this.tone(200, 0.08, 'triangle', 0.05); return; }   // 🛡️ boing: het schild is dicht
+    b.hp -= b.fase === 3 ? 1.5 : 1; this.taps++; b.raak = t;
+    this.tone(300 + Math.random() * 200, 0.05, 'square', 0.04);
+    if (b.fase === 1 && b.hp <= b.max * 0.5) { b.fase = 2; b.faseTijd = t; this.boom(1); this.tone(110, 1, 'sawtooth', 0.1); }
+    if (b.fase === 2 && b.hp <= b.max * 0.25) { b.fase = 3; b.faseTijd = t; b.volgende = t + 1; this.boom(1.2); this.tone(90, 1.2, 'sawtooth', 0.12); }
+    if (b.hp <= 0) { b.hp = 0; b.verslagen = t; this.taps += 40; g.goed++; this.boom(1.6); this.victoryTune && this.victoryTune(); }
+};
+{
+    const oudSpel2 = LiveShow.prototype.spelFrame;
+    LiveShow.prototype.spelFrame = function (t) {
+        oudSpel2.call(this, t);
+        const g = this.gs; if (!g || g.type !== 'boss') return;
+        const s = this.stepsAt(t).find(x => x.game);
+        if (!g.baas) {   // 💪 HP past bij hoe lang het gevecht duurt (en hoeveel tijd er nog over is als je later instapt)
+            const max = Math.max(30, Math.round((s.b - s.a) * 4.2 * Math.max(0.3, (s.b - t) / (s.b - s.a))));
+            g.baas = { max, hp: max, fase: 1, faseTijd: t, schildOpen: true, verdoofd: 0, aanval: null, volgende: 0, raak: -9, verslagen: 0 };
+        }
+        const b = g.baas, ctx = this.ctx, w = this.canvas.width, h = this.canvas.height;
+        const B = Math.min(540, w * 0.88), X = (w - B) / 2, Y = h * 0.1, bx = X + 24, bb = B - 48, by = Y + 44;
+        const tekst = (txt, x, y, grootte, k) => { ctx.save(); ctx.font = `800 ${grootte}px Orbitron, system-ui, sans-serif`; ctx.fillStyle = k || '#fff'; ctx.textAlign = 'center'; ctx.shadowColor = '#000'; ctx.shadowBlur = 4; ctx.fillText(txt, x, y); ctx.restore(); };
+        b.schildOpen = b.fase !== 2 || Math.sin((t - b.faseTijd) * 2.2) > 0;
+        if (b.fase === 3 && !b.verslagen) {
+            if (!b.aanval && t >= b.volgende) b.aanval = { kant: Math.random() < 0.5 ? 'links' : 'rechts', tot: t + 1.2 };
+            if (b.aanval && t > b.aanval.tot) { b.verdoofd = t + 1; b.aanval = null; b.volgende = t + 0.8; g.flits = ['#ef4444', t]; this.boom(0.5); }
+        }
+        // 🟥 de grote HP-balk (wit flitsje als je raakt)
+        ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(X, by - 4, B, 30);   // (over de gewone balk-tekst heen)
+        ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(bx, by, bb, 22);
+        const kleur = b.fase === 1 ? '#ef4444' : b.fase === 2 ? '#38bdf8' : '#f97316';
+        ctx.fillStyle = t - b.raak < 0.06 ? '#fff' : kleur; ctx.fillRect(bx, by, bb * b.hp / b.max, 22);
+        ctx.fillStyle = '#fde047'; [0.5, 0.25].forEach(p => ctx.fillRect(bx + bb * p - 1, by - 3, 2, 28));
+        tekst(`${Math.ceil(b.hp)} / ${b.max} HP`, w / 2, by + 16, 12, '#fff');
+        const fy = by + 46;
+        ctx.fillStyle = 'rgba(2,6,23,.85)'; ctx.fillRect(X + 2, fy - 18, B - 4, 34);
+        if (b.verslagen) tekst('🏆 BOSS DEFEATED! +40 BONUS', w / 2, fy, 16, '#4ade80');
+        else if (t < b.verdoofd) tekst('💫 STUNNED! WAIT...', w / 2, fy, 15, '#fca5a5');
+        else if (b.fase === 1) tekst('PHASE 1 • TAP / SPACE: HIT HIM!', w / 2, fy, 14, '#fde047');
+        else if (b.fase === 2) tekst(b.schildOpen ? 'PHASE 2 • 🛡️ SHIELD OPEN: HIT NOW!' : 'PHASE 2 • 🛡️ SHIELD UP... WAIT!', w / 2, fy, 14, b.schildOpen ? '#4ade80' : '#7dd3fc');
+        else if (b.aanval) tekst(b.aanval.kant === 'links' ? 'PHASE 3 RAGE • ☄️ FROM THE LEFT → PRESS →' : 'PHASE 3 RAGE • PRESS ← ← FROM THE RIGHT ☄️', w / 2, fy, 13, '#fca5a5');
+        else tekst('PHASE 3 • 🔥 RAGE MODE: HIT HARD!', w / 2, fy, 14, '#fb923c');
+        if (b.fase === 2 && !b.schildOpen) { ctx.save(); ctx.strokeStyle = 'rgba(56,189,248,.8)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(w / 2, h * 0.27, Math.min(w, h) * 0.26, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+        if (t - b.faseTijd < 1.5 && b.fase > 1) tekst(b.fase === 2 ? '⚠️ PHASE 2: HE GOT A SHIELD!' : '🔥 PHASE 3: RAGE MODE!', w / 2, h * 0.5, 30, '#facc15');
+    };
+}
+
+// =====================================================================
+// 🎬 THEATER: een show gemist? Kijk hem later terug (zonder beloning, en je stem telt alleen voor jezelf).
+//   Een show komt in het theater zodra hij live is geweest. Devs kunnen alles al kijken.
+// =====================================================================
+function liveTheaterDev() {
+    try { return !!((typeof opslag !== 'undefined' && opslag.dev) || (typeof game !== 'undefined' && game.progress && game.progress.data.devAccount)); } catch (e) { return false; }
+}
+/** het seizoen ("2026-12") waarin een aflevering de finale is */
+const liveSeizoenVan = epId => Object.keys(LIVE_SEASONS).find(k => LIVE_SEASONS[k].episode === epId);
+/** is de show al live geweest? (de finale + 4 minuten) */
+function liveAlGeweest(epId) { const sid = liveSeizoenVan(epId); return !!sid && Date.now() > mmSeizoenFinale(sid).getTime() + 4 * 60000; }
+let theaterShow = null;
+function liveTheaterOpen() {
+    document.getElementById('liveTheater')?.remove();
+    const dev = liveTheaterDev(), box = document.createElement('div'); box.id = 'liveTheater';
+    box.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(2,6,23,.92);overflow:auto;padding:24px 16px;font-family:system-ui,sans-serif;color:#fff';
+    const rijen = LIVE_EPISODE_ORDER.map(id => {
+        const ep = LIVE_EPISODES[id], sid = liveSeizoenVan(id), s = LIVE_SEASONS[sid] || {}, open = dev || liveAlGeweest(id);
+        const datum = sid ? mmDatumTekst(mmSeizoenFinale(sid)) : '';
+        return `<div style="display:flex;align-items:center;gap:12px;padding:10px 12px;margin:6px 0;border-radius:12px;background:${open ? 'rgba(124,58,237,.35)' : 'rgba(255,255,255,.06)'};border:1px solid ${open ? '#a855f7' : '#334155'}">
+            <div style="font-size:30px">${ep.icon}</div>
+            <div style="flex:1;min-width:0"><div style="font-weight:900;letter-spacing:1px">EP ${ep.nr}: ${ep.name}</div>
+            <div style="font-size:12px;color:#c4b5fd">Chapter ${s.chapter || '?'} • Season ${s.season || '?'} • ${open && !liveAlGeweest(id) ? '🛠️ dev preview' : (liveAlGeweest(id) ? 'aired' : 'airs')} ${datum}</div></div>
+            ${open ? `<button data-ep="${id}" style="padding:8px 14px;border-radius:10px;border:0;background:#facc15;color:#1c1917;font-weight:900;cursor:pointer">▶ WATCH</button>` : '<div style="color:#64748b;font-weight:700">🔒</div>'}</div>`;
+    }).join('');
+    box.innerHTML = `<div style="max-width:640px;margin:0 auto">
+        <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-family:Orbitron,sans-serif;letter-spacing:3px;color:#facc15">🎬 THEATER</h2>
+        <button id="theaterDicht" style="padding:6px 12px;border-radius:10px;border:1px solid #64748b;background:#0f172a;color:#fff;cursor:pointer">✕ CLOSE</button></div>
+        <p style="color:#cbd5e1;font-size:14px">Missed a live show? Watch it again here! (Replays give no rewards, and your vote only counts for you.)</p>${rijen}</div>`;
+    document.body.appendChild(box);
+    box.querySelector('#theaterDicht').onclick = () => box.remove();
+    box.querySelectorAll('[data-ep]').forEach(b => { b.onclick = () => { box.remove(); liveTerugkijken(b.dataset.ep); }; });
+}
+function liveTerugkijken(id) {
+    if (typeof huidigeShow !== 'undefined' && huidigeShow && huidigeShow.running) return;   // (er is een echte show bezig)
+    if (typeof game !== 'undefined' && game.show && game.show.running) return;
+    if (theaterShow) theaterShow.stop();
+    try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) { /* */ }
+    theaterShow = new LiveShow(id, { side: typeof game !== 'undefined' && game.progress ? 'kd' : 'ra', hooks: {} });
+    theaterShow.terugkijken = true;
+    theaterShow.start(0);
+    const stop = document.createElement('button'); stop.textContent = '⏹ STOP REPLAY';
+    stop.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:100001;padding:10px 16px;border-radius:12px;border:2px solid #facc15;background:#1c1917;color:#facc15;font-weight:900;cursor:pointer;pointer-events:auto';
+    stop.onclick = () => { if (theaterShow) theaterShow.stop(); };
+    document.body.appendChild(stop);
+    const oudStop = theaterShow.stop.bind(theaterShow);
+    theaterShow.stop = function () { stop.remove(); theaterShow = null; return oudStop.apply(null, arguments); };
+}
+// 🎬 de knop komt onder elk "season"-blokje (in beide games)
+{
+    const oudHtml = liveSeasonHtml;
+    liveSeasonHtml = function (id) {
+        const h = oudHtml(id); if (!h) return h;
+        return h + `<div style="text-align:center;margin:4px 0 8px"><button onclick="liveTheaterOpen()" style="padding:8px 16px;border-radius:12px;border:2px solid #facc15;background:rgba(28,25,23,.9);color:#facc15;font-weight:900;letter-spacing:1px;cursor:pointer">🎬 THEATER: WATCH OLD LIVE SHOWS</button></div>`;
+    };
+}
