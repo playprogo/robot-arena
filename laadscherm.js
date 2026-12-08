@@ -32,6 +32,7 @@ const LAAD_STAPPEN = ['Booting robot brains', 'Polishing lasers', 'Charging jetp
 
 (() => {
     try { if (window.BOB_TEST && !window.BOB_LAADTEST) return; } catch (e) { /* */ }   // (🤖 Bob-tests slaan het laadscherm over)
+    try { if (sessionStorage.getItem('ra_laad_gezien') === '1') return; } catch (e) { /* */ }   // (🚪 na LEAVE / PLAY AGAIN herlaadt de pagina: dan niet nóg een keer het laadscherm)
     let sid = typeof mmSeizoenId === 'function' ? mmSeizoenId() : '2026-12';
     try { const p = localStorage.getItem('robotarena_preview'); if (p && LAAD_SEIZOENEN[p] && (localStorage.getItem('robotarena_early') === '1')) sid = p; } catch (e) { /* */ }   // (early access: het seizoen dat je bekijkt)
     const S = LAAD_SEIZOENEN[sid] || LAAD_SEIZOENEN['2026-12'];
@@ -87,6 +88,7 @@ const LAAD_STAPPEN = ['Booting robot brains', 'Polishing lasers', 'Charging jetp
     document.getElementById('laadPlay').addEventListener('click', e => {
         e.stopPropagation();
         scherm.classList.add('weg'); clearInterval(tipTimer);
+        try { sessionStorage.setItem('ra_laad_gezien', '1'); } catch (er) { /* */ }   // (dit tabblad heeft het laadscherm gehad)
         setTimeout(() => { scherm.remove(); laadAan = false; }, 700);
     });
 
