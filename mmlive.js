@@ -274,7 +274,8 @@
     function stuurRapport(beacon) {
         const leeg = !rapport.earned && !rapport.spent && !Object.keys(rapport.buys).length && !rapport.bugs.length;
         if (leeg) return;
-        const body = JSON.stringify({ action: 'report', game: SPEL, earned: rapport.earned, spent: rapport.spent, buys: rapport.buys, bugs: rapport.bugs });
+        let isDev = false; try { isDev = SPEL === 'ra' ? !!(window.mmIsDev && window.mmIsDev()) : SPEL === 'kd' ? !!(typeof game !== 'undefined' && game.progress && game.progress.data.devAccount) : false; } catch (e) { /* */ }
+        const body = JSON.stringify({ action: 'report', game: SPEL, dev: isDev, earned: rapport.earned, spent: rapport.spent, buys: rapport.buys, bugs: rapport.bugs });
         rapport.earned = 0; rapport.spent = 0; rapport.buys = {}; rapport.bugs = [];
         try { if (beacon && navigator.sendBeacon) navigator.sendBeacon(DOORMAN, body); else fetch(DOORMAN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }).catch(() => {}); } catch (e) { /* */ }
     }

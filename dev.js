@@ -107,6 +107,21 @@ async function checkMMDev() {
 }
 setTimeout(checkMMDev, 2500); setInterval(checkMMDev, 5000);
 
+// 💰 DE DEV-POT: alle bolts die gewone spelers uitgeven gaan in een pot op de server. Elke dev-code krijgt een eerlijk deel.
+//    (Alleen voor dev-accounts met een cloud code. Spelers verliezen er niks extra door: die bolts verdwenen vroeger gewoon.)
+async function haalDevPot() {
+    if (!opslag.dev || !cloudCode || (typeof modus !== 'undefined' && modus === 'training' && gestart)) return;
+    try {
+        const r = await fetch('https://kingdom-devense.vercel.app/api/cloud-save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'devpot', code: cloudCode }) });
+        const d = await r.json();
+        if (!r.ok || !(d.amount > 0)) return;
+        opslag.bolts += d.amount; bewaar();
+        if (typeof tekenLobbyBalk === 'function') tekenLobbyBalk();
+        toonBanner(`💰 DEV POT: +${d.amount.toLocaleString()} ⚙️`, `YOUR SHARE OF THE BOLTS PLAYERS SPENT (SPLIT BETWEEN ${d.devs} DEVS)`);
+    } catch (e) { /* geen internet: dan de volgende keer */ }
+}
+setTimeout(haalDevPot, 8000); setInterval(haalDevPot, 10 * 60 * 1000);
+
 // 🔓 de knop UNRELEASED UPDATES in SETTINGS
 (() => {
     let ontgrendeld = false;
