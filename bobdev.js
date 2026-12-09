@@ -30,6 +30,35 @@
     const welkeSpellen = t => { if (/\b(alle|overal|everywhere|all)\b/.test(t)) return Object.keys(SPEL); const l = Object.keys(SPEL_WOORD).filter(g => SPEL_WOORD[g].test(t)); return l; };
     const hoeLang = t => { const u = t.match(/(\d+)\s*(uur|u\b|hours?|h\b)/), d = t.match(/(\d+)\s*(dag|dagen|days?|d\b)/), m = t.match(/(\d+)\s*(min|minuten|minutes?)/); return u ? +u[1] * 3600000 : d ? +d[1] * 86400000 : m ? +m[1] * 60000 : /morgen|tomorrow/.test(t) ? 86400000 : /week/.test(t) ? 7 * 86400000 : 0; };
     const ok = (goed, t) => (goed ? '✅ ' : '⚠️ ') + t;
+    // 📅 DATUMS begrijpen: "2026-12-20", "20-12", "20 december", "morgen", "vrijdag", "over 3 dagen", "in 2 weeks"
+    const MAAND = ['jan', 'feb', 'ma', 'apr', 'me', 'jun', 'jul', 'aug', 'sep', 'o', 'nov', 'dec'];
+    const DAGEN = [/zondag|sunday/, /maandag|monday/, /dinsdag|tuesday/, /woensdag|wednesday/, /donderdag|thursday/, /vrijdag|friday/, /zaterdag|saturday/];
+    const isoDag = d => lokaal(d).slice(0, 10);
+    function parseDatum(tekst) {
+        const t = String(tekst).toLowerCase().trim(), nu = new Date(); nu.setHours(12, 0, 0, 0);
+        const plus = n => { const d = new Date(nu); d.setDate(d.getDate() + n); return isoDag(d); };
+        const metJaar = (j, m, d) => { let dt = new Date(j || nu.getFullYear(), m, d, 12); if (!j && dt < nu - 86400000) dt = new Date(nu.getFullYear() + 1, m, d, 12); return isNaN(dt) || dt.getMonth() !== m ? '' : isoDag(dt); };
+        let m;
+        if ((m = t.match(/(\d{4})-(\d{1,2})-(\d{1,2})/))) return metJaar(+m[1], +m[2] - 1, +m[3]);
+        if ((m = t.match(/\b(\d{1,2})[-/.](\d{1,2})(?:[-/.](\d{2,4}))?\b/))) return metJaar(m[3] ? (m[3].length === 2 ? 2000 + +m[3] : +m[3]) : 0, +m[2] - 1, +m[1]);
+        if ((m = t.match(/\b(\d{1,2})\s*(jan|feb|maart|mrt|march|apr|mei|may|jun|jul|aug|sep|okt|oct|nov|dec)[a-z]*\.?(?:\s+(\d{4}))?/))) { const w = m[2], i = w === 'mrt' || w.startsWith('maa') || w === 'march' ? 2 : w === 'mei' || w === 'may' ? 4 : w === 'okt' || w === 'oct' ? 9 : MAAND.findIndex(x => w.startsWith(x)); return metJaar(m[3] ? +m[3] : 0, i, +m[1]); }
+        if (/overmorgen|day after tomorrow/.test(t)) return plus(2);
+        if (/morgen|tomorrow/.test(t)) return plus(1);
+        if (/vandaag|today|vanavond|tonight/.test(t)) return plus(0);
+        if ((m = t.match(/(?:over|in)\s+(\d+)\s*(dag|dagen|days?|week|weken|weeks?)/))) return plus(+m[1] * (/week/.test(m[2]) ? 7 : 1));
+        if (/volgende week|next week/.test(t)) return plus(7);
+        const wd = DAGEN.findIndex(re => re.test(t)); if (wd >= 0) return plus(((wd - nu.getDay() + 7) % 7) || 7);
+        return '';
+    }
+    const mooiDatum = iso => new Date(iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    function deadlines(lijst) {   // ⏰ welke to-do's moeten bijna af? (te laat, vandaag, morgen, binnen 3 dagen)
+        const nu = new Date(); nu.setHours(12, 0, 0, 0);
+        const l = (lijst || []).filter(x => x.due && x.col !== 'klaar').map(x => ({ ...x, dagen: Math.round((new Date(x.due + 'T12:00') - nu) / 86400000) })).sort((a, b) => a.dagen - b.dagen);
+        const wanneer = d => d < 0 ? `⏰ ${-d} day(s) LATE` : d === 0 ? '🔥 due TODAY' : d === 1 ? '⚠️ due TOMORROW' : `📅 due in ${d} days`;
+        const bijna = l.filter(x => x.dagen <= 3);
+        return { alle: l, bijna, tekst: l.length ? l.slice(0, 6).map(x => `${wanneer(x.dagen)}: "${String(x.text).slice(0, 40)}" (${mooiDatum(x.due)})`).join('\n') : '', kort: bijna.length ? `${bijna[0].dagen < 0 ? '⏰' : '⚠️'} "${String(bijna[0].text).slice(0, 30)}" ${bijna[0].dagen < 0 ? 'is LATE!' : bijna[0].dagen === 0 ? 'must be done TODAY!' : bijna[0].dagen === 1 ? 'must be done TOMORROW!' : `must be done in ${bijna[0].dagen} days!`}${bijna.length > 1 ? ` (+${bijna.length - 1} more)` : ''}` : '' };
+    }
+    window.bobDevDeadlines = deadlines; window.bobDevDatum = parseDatum;
 
     // =====================================================================
     // 🛠️ HET OPDRACHTENBOEK: elke opdracht = een patroon (regex) + wat Bob dan doet
@@ -46,16 +75,36 @@
         const td = orig.match(/(?:maak|zet|voeg|schrijf|add|put)\b.*?\bto[- ]?do(?:[- ]?(?:lijst|list|bord|board))?\s*(?:toe|bij|erbij)?\s*[:,-]?\s*(.*)$/i) || orig.match(/^\s*to[- ]?do\s*[:-]\s*(.+)$/i);
         const tdZet = !td && (t.match(/^(?:zet|move|put)\s+(.+?)\s+(?:op|naar|to|on)\s+(bezig|doing|klaar|done|idee|idea)s?\s*$/) || t.match(/^(.+?)\s+(?:is|zijn)\s+(klaar|done|af)\s*$/) || t.match(/^(?:markeer|mark)\s+(.+?)\s+(?:als|as)\s+(klaar|done|bezig|doing)\s*$/));
         const tdWeg = !td && t.match(/^(?:verwijder|wis|delete|remove|haal)\s+(?:to[- ]?do\s+)?(.+?)(?:\s+(?:van|from)\s+(?:de\s+)?to[- ]?do.*)?(?:\s+weg)?$/);
-        if (td || tdZet || (tdWeg && !/bug|poll|bericht|message|korting|sale|show|event/.test(t))) {
+        if (td || tdZet || (tdWeg && !/bug|poll|bericht|message|korting|sale|show|event|deadline|einddatum|eind datum|due date/.test(t))) {
             try {
                 const lijst = (await vraag('todo')).todo || [];
-                if (td) { const tx = td[1].replace(/^[\s:,-]+|[\s.]+$/g, '').slice(0, 140); if (!tx) return zeg('What should I put on the to-do board? Try: "add to do: new boss fight"'); lijst.push({ text: tx, col: 'idee' }); await vraag('todosave', { todo: lijst }); return zeg(`✅ Added to 💡 ideas on the to-do board: "${tx}"`); }
+                if (td) {
+                    let tx = td[1].replace(/^[\s:,-]+|[\s.]+$/g, ''), due = '';
+                    const dm = tx.match(/^(.*?)\s*[,(]?\s*(?:tot|voor|uiterlijk|deadline|klaar op|af op|op|by|before|due|until)\s+(.+?)\)?$/i) || tx.match(/^(.*?)\s*[,(]?\s*((?:over|in)\s+\d+\s*\w+|morgen|overmorgen|tomorrow|volgende week|next week)\)?$/i);
+                    if (dm && parseDatum(dm[2])) { due = parseDatum(dm[2]); tx = dm[1].trim(); }
+                    tx = tx.slice(0, 140); if (!tx) return zeg('What should I put on the to-do board? Try: "add to do: new boss fight before friday"');
+                    lijst.push(due ? { text: tx, col: 'idee', due } : { text: tx, col: 'idee' }); await vraag('todosave', { todo: lijst });
+                    return zeg(`✅ Added to 💡 ideas on the to-do board: "${tx}"${due ? `\n📅 Deadline: ${mooiDatum(due)} (I'll warn you when it's close!)` : ''}`);
+                }
                 const zoek = (tdZet || tdWeg)[1].replace(/^(de|het|the)\s+/, '').replace(/^"|"$/g, ''), i = lijst.findIndex(x => String(x.text).toLowerCase().includes(zoek));
                 if (i < 0) return zeg(`🔎 I can't find "${zoek}" on the to-do board.`);
                 if (tdZet) { const kol = /klaar|done|af/.test(tdZet[2]) ? 'klaar' : /bezig|doing/.test(tdZet[2]) ? 'bezig' : 'idee'; lijst[i].col = kol; await vraag('todosave', { todo: lijst }); return zeg(`✅ "${lijst[i].text}" → ${kol === 'klaar' ? '✅ done! Nice work 🎉' : kol === 'bezig' ? '🔨 doing' : '💡 ideas'}`); }
                 const weg = lijst.splice(i, 1)[0]; await vraag('todosave', { todo: lijst }); return zeg(`🗑️ Removed from the to-do board: "${weg.text}"`);
             } catch (e) { return zeg('⚠️ ' + e.message); }
         }
+        // 📅 EINDDATUM van een to-do zetten of weghalen
+        const dz = orig.match(/^(?:zet|set|geef)\s+(?:de\s+)?(?:eind ?datum|deadline|due date)\s+(?:van|for|of)\s+(.+?)\s+(?:op|naar|to|on)\s+(.+)$/i) || orig.match(/^(.+?)\s+(?:moet|must|has to)\s+(?:af|klaar|done|finished)(?:\s+(?:zijn|be))?\s+(?:op|voor|by|before|on)?\s*(.+)$/i) || orig.match(/^deadline\s+(?:voor|for)?\s*(.+?)\s*[:]\s*(.+)$/i);
+        const dw = orig.match(/^(?:haal|verwijder|remove|delete|wis)\s+(?:de\s+)?(?:eind ?datum|deadline|due date)\s+(?:van|for|of)\s+(.+?)(?:\s+weg)?$/i);
+        if (dz || dw) {
+            try {
+                const lijst = (await vraag('todo')).todo || [], zoek = (dz || dw)[1].toLowerCase().replace(/^(de|het|the)\s+/, '').replace(/^"|"$/g, ''), i = lijst.findIndex(x => String(x.text).toLowerCase().includes(zoek));
+                if (i < 0) return zeg(`🔎 I can't find "${zoek}" on the to-do board.`);
+                if (dw) { delete lijst[i].due; await vraag('todosave', { todo: lijst }); return zeg(`📅 Deadline removed from "${lijst[i].text}".`); }
+                const due = parseDatum(dz[2]); if (!due) return zeg('🤔 I don\'t understand that date. Try: "20-12", "20 december", "friday", "tomorrow" or "in 3 days".');
+                lijst[i].due = due; await vraag('todosave', { todo: lijst }); return zeg(`📅 "${lijst[i].text}" must be done on ${mooiDatum(due)}. I'll warn you when it's close! ⏰`);
+            } catch (e) { return zeg('⚠️ ' + e.message); }
+        }
+        if (/^(deadlines?|einddatums?|wat moet (er )?(bijna )?af|what'?s due)/.test(t)) { try { const d = deadlines((await vraag('todo')).todo); return zeg(d.alle.length ? '📅 DEADLINES\n' + d.tekst : '📅 No to-dos with a deadline. Add one: "add to do: new map before friday"'); } catch (e) { return zeg('⚠️ ' + e.message); } }
         // 🗒️ DEV-NOTITIE
         const nt = orig.match(/^(?:notitie|note|noteer|schrijf op)\s*[:,-]?\s*(.+)$/i);
         if (nt) { try { const d = await vraag('devnotes'); await vraag('devnotessave', { text: (d.text ? d.text + '\n' : '') + `• ${vandaag()}: ${nt[1].trim()}` }); return zeg(`🗒️ Written on the DEV PAD: "${nt[1].trim()}"`); } catch (e) { return zeg('⚠️ ' + e.message); } }
@@ -129,7 +178,7 @@
         return false;   // (geen opdracht: dan kijkt Bob of het een vraag/check is)
     }
     window.bobDevOpdracht = opdracht;
-    window.BOB_DEV_HELP = '🛠️ Things I can DO (just type them):\n🎬 "start the rift event" • "stop the show"\n⚡ "start a mini event"\n🎉 "double xp on for 3 hours" • "snow off"\n📢 "message: new update tomorrow!" • "message off"\n🔧 "maintenance on in robot arena" • "maintenance off"\n🏷️ "sale 25% in blokkenland" • "stop the sale"\n🔀 "switch the shop off in robot arena" • "switch race on"\n🗳️ "poll: which map? lava / ice / jungle" • "stop the poll"\n🎁 "make a gift card of 500 bolts for 10 players" • "promo WINTER2026 1000 bolts 50x"\n✅ "add to do: X" • "move X to doing" • "X is done" • "delete to do X"\n🗒️ "note: X" • 📝 "patch notes robot arena: X"\n🐞 "clear all bugs" • 📊 "stats"\n(Dutch works too: "zet dubbel xp aan", "maak bij to do ...")';
+    window.BOB_DEV_HELP = '🛠️ Things I can DO (just type them):\n🎬 "start the rift event" • "stop the show"\n⚡ "start a mini event"\n🎉 "double xp on for 3 hours" • "snow off"\n📢 "message: new update tomorrow!" • "message off"\n🔧 "maintenance on in robot arena" • "maintenance off"\n🏷️ "sale 25% in blokkenland" • "stop the sale"\n🔀 "switch the shop off in robot arena" • "switch race on"\n🗳️ "poll: which map? lava / ice / jungle" • "stop the poll"\n🎁 "make a gift card of 500 bolts for 10 players" • "promo WINTER2026 1000 bolts 50x"\n✅ "add to do: X" • "move X to doing" • "X is done" • "delete to do X"\n📅 "add to do: new map before friday" • "set deadline of X to 20-12" • "X must be done tomorrow" • "deadlines"\n🗒️ "note: X" • 📝 "patch notes robot arena: X"\n🐞 "clear all bugs" • 📊 "stats"\n(Dutch works too: "zet dubbel xp aan", "maak bij to do ...")';
     if (window.BOB_DEV_GEEN_PANEEL) return;   // (de Dev Hub heeft zijn eigen Bob-paneel: die gebruikt alleen het opdrachtenboek)
 
     // =====================================================================
@@ -178,7 +227,26 @@
         inhoud.querySelector('.typ button').onclick = stuur; veld.onkeydown = e => { if (e.key === 'Enter') stuur(); };
         zeg('Hi! I\'m Bob, your dev assistant 🤖\nI can check everything, and I can DO things for you: start shows and events, maintenance, sales, polls, gift cards, to-dos... Type "help" to see them all!', [['🩺 CHECK EVERYTHING', alles], ['🛠️ SHOW COMMANDS', () => zeg(window.BOB_DEV_HELP)]]);
         setTimeout(() => veld.focus(), 50);
+        kijkDeadlines(true);
     }
+    // ⏰ BOB HOUDT DE DEADLINES IN DE GATEN: na het inloggen, en daarna elke 10 minuten (ook als het paneel dicht is)
+    const toast = document.createElement('div');
+    toast.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:2147482999;max-width:min(340px,calc(100vw - 28px));display:none;cursor:pointer;background:#14532d;color:#fff;border:2px solid #4ade80;border-radius:14px;padding:10px 14px;font:600 14px system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.5)';
+    toast.onclick = () => { toast.style.display = 'none'; window.bobDevOpen(); kijkDeadlines(true); };
+    document.body.appendChild(toast);
+    const gemeld = new Set();
+    async function kijkDeadlines(inPaneel) {
+        if (!dev) return;
+        try {
+            const d = deadlines((await vraag('todo')).todo);
+            if (inPaneel) { if (d.bijna.length) zeg('⏰ DEADLINE ALERT!\n' + d.tekst.split('\n').slice(0, d.bijna.length).join('\n')); return; }
+            const nieuw = d.bijna.filter(x => !gemeld.has(x.text + x.due + x.dagen)); if (!nieuw.length) return;
+            nieuw.forEach(x => gemeld.add(x.text + x.due + x.dagen));
+            if (paneel.classList.contains('open') && log) zeg('⏰ DEADLINE ALERT!\n' + d.kort);
+            else { toast.textContent = '🤖 Bob: ' + d.kort + ' (click me)'; toast.style.display = 'block'; clearTimeout(toast.tik); toast.tik = setTimeout(() => { toast.style.display = 'none'; }, 15000); }
+        } catch (e) { /* (geen internet? dan later opnieuw) */ }
+    }
+    setTimeout(() => kijkDeadlines(false), 8000); setInterval(() => kijkDeadlines(false), 10 * 60 * 1000);
     function zeg(tekst, knoppen = [], jij = false) {
         if (!log) return null; const b = document.createElement('div'); b.className = 'ber' + (jij ? ' jij' : ''); b.textContent = tekst;
         knoppen.forEach(([t, f]) => { const k = document.createElement('button'); k.textContent = t; k.className = 'ga'; k.style.display = 'block'; k.style.marginTop = '6px'; k.onclick = f; b.appendChild(k); });
@@ -205,11 +273,11 @@
         },
         async economie() { const d = await vraag('reportget'), dagen = [], regels = [], stil = []; for (let i = 0; i < 7; i++) dagen.push(new Date(Date.now() - i * 86400000).toISOString().slice(0, 10)); Object.keys(SPEL).forEach(g => { let e = 0, s = 0; dagen.forEach(dg => { const x = d.econ && d.econ[dg] && d.econ[dg][g]; if (x) { e += x.e; s += x.s; } }); if (!e && !s) return stil.push(SPEL[g]); regels.push(`${SPEL[g]}: +${e.toLocaleString()} / -${s.toLocaleString()} ${GELD[g]} ${s > e * 1.5 ? '📉 spending a lot' : e > s * 3 ? '📈 saving a lot (maybe make a sale?)' : '⚖️ OK'}`); }); return { goed: true, tekst: `Last 7 days:\n${regels.join('\n') || 'No data yet.'}${stil.length ? '\n😴 Quiet: ' + stil.join(', ') : ''}` }; },
         async shops() { const l = await laadLive(), d = await vraag('reportget'), gepland = Object.keys(SPEL).filter(g => l.shops && l.shops[g] && l.shops[g].date === vandaag() && l.shops[g].items.length); const best = Object.entries(d.buys || {}).flatMap(([g, b]) => Object.entries(b).map(([k, n]) => [g, k, n])).sort((a, c) => c[2] - a[2])[0]; return { goed: true, tekst: `${gepland.length ? 'Today you picked the shop of: ' + gepland.map(g => SPEL[g]).join(', ') + '.' : 'Today all shops are random.'}${best ? `\n🏆 Best seller ever: ${SPEL[best[0]]}: ${best[1]} (${best[2]}×)` : ''}` }; },
-        async todo() { const t = (await vraag('todo')).todo || [], bezig = t.filter(x => x.col === 'bezig'), idee = t.filter(x => x.col === 'idee'), klaar = t.filter(x => x.col === 'klaar'); return { goed: bezig.length <= 5, tekst: `🔨 ${bezig.length} doing • 💡 ${idee.length} ideas • ✅ ${klaar.length} done.${bezig.length ? '\nNow doing: ' + bezig.slice(0, 3).map(x => '"' + String(x.text).slice(0, 40) + '"').join(', ') : ''}${idee.length ? '\nNewest idea: "' + String(idee[idee.length - 1].text).slice(0, 50) + '"' : ''}` }; },
+        async todo() { const t = (await vraag('todo')).todo || [], bezig = t.filter(x => x.col === 'bezig'), idee = t.filter(x => x.col === 'idee'), klaar = t.filter(x => x.col === 'klaar'); return { goed: bezig.length <= 5, tekst: `🔨 ${bezig.length} doing • 💡 ${idee.length} ideas • ✅ ${klaar.length} done.${bezig.length ? '\nNow doing: ' + bezig.slice(0, 3).map(x => '"' + String(x.text).slice(0, 40) + '"').join(', ') : ''}${idee.length ? '\nNewest idea: "' + String(idee[idee.length - 1].text).slice(0, 50) + '"' : ''}${deadlines(t).tekst ? '\n\n📅 DEADLINES\n' + deadlines(t).tekst : ''}` , goed2: !deadlines(t).bijna.length }; },
         async straks() { const nu = new Date(); let i = 0; while (i < 40 && seizoenFinale(i) < nu) i++; const s = SHOWS[i]; let mini = null; for (let d = 0; d < 8 && !mini; d++) { const dag = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() + d); if (dag.getDay() !== 6) continue; for (const u of [15, 20]) { const t2 = new Date(dag); t2.setHours(u, 0, 0, 0); if (!mini && t2.getTime() + 600000 > nu) mini = t2; } } return { goed: true, tekst: `${s ? `🎬 Next finale: ${s[1]} on ${seizoenFinale(i).toLocaleDateString()} 19:00 (in ${duur(seizoenFinale(i) - nu)})` : ''}${mini ? `\n⚡ Next mini-event: ${mini.toLocaleDateString()} ${mini.getHours()}:00 (in ${duur(mini - nu)})` : ''}` }; }
     };
     const NAMEN = { server: '🩺 Server', sites: '🌐 Sites', bugs: '🐞 Bugs', versies: '🏷️ Versions', gifts: '🎁 Gift cards', live: '📡 Live now', economie: '⚖️ Economy', shops: '🛍️ Shops', todo: '✅ To-dos', straks: '🗓️ What\'s next' };
-    async function check(n) { const w = zeg(NAMEN[n] + ': checking... 🔍'); try { const r = await CHECKS[n](); w.remove(); zeg(NAMEN[n] + '\n' + ok(r.goed, r.tekst)); return r; } catch (e) { w.remove(); zeg(NAMEN[n] + '\n⚠️ I couldn\'t check this: ' + e.message); return { goed: false }; } }
+    async function check(n) { const w = zeg(NAMEN[n] + ': checking... 🔍'); try { const r = await CHECKS[n](); if (r.goed2 === false) r.goed = false; w.remove(); zeg(NAMEN[n] + '\n' + ok(r.goed, r.tekst)); return r; } catch (e) { w.remove(); zeg(NAMEN[n] + '\n⚠️ I couldn\'t check this: ' + e.message); return { goed: false }; } }
     async function alles() { zeg('Okay, I\'ll check EVERYTHING for you! 🕵️'); const fout = []; for (const n of Object.keys(CHECKS)) { const r = await check(n); if (r && r.goed === false) fout.push(NAMEN[n]); } zeg(fout.length ? `📋 Done! Look at: ${fout.join(', ')}. The rest is fine ✅` : '📋 Done! Everything looks great. Go build something cool! 🚀'); }
     const WOORDEN = [
         [/alles|everything|check all|status|hoe gaat|how is/, 'alles'], [/bug|fout|error|crash|kapot|broken/, 'bugs'], [/online|site|bereikbaar|down|offline/, 'sites'], [/server|portier|doorman|cloud/, 'server'],
