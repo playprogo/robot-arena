@@ -140,6 +140,7 @@ function tekenCheats() {
         toonPopup(`🛡️ ${GOD_OPTIES[k][0]} ${GOD_OPTIES[k][1]}: ${opslag.godOpties[k] ? 'ON' : 'OFF'}`, '#4ade80'); tekenCheats();
     }));
     const verder = vak.querySelector('[data-verder]'); if (verder) verder.addEventListener('click', e => { e.stopPropagation(); wisselCheats(); });
+    if (opslag.dev && window.bobDevKnop) bobDevKnop(vak, 'cheatKnop cheatVerder');   // 🤖 Bob, de dev-assistent (bobdev.js)
 }
 function wisselCheats() {
     if (!cheatToegang()) return;
