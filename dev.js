@@ -94,7 +94,7 @@ async function isMMDev(code) {   // 💻 is dit het DEV-account? (alleen de hash
         const c = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
         if (c.length !== 12 || !(window.crypto && crypto.subtle)) return false;
         const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('MMDEV:' + c));
-        return ['f686f089a9b947e4881dc691c71b44b3c0d0469601cf370d8c76cb45abe473ce', '5c0090c7f99e6046f4b6ff056134ecf012c6f18c3e1912eda9549ff24dc164d3', '5d26158c49626c38f56ac63e43f3cf12f2b1afd2657b926dc1d46f660cb56cb3'].includes(Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join(''));   // 2 dev-accounts
+        return ['f686f089a9b947e4881dc691c71b44b3c0d0469601cf370d8c76cb45abe473ce', '5c0090c7f99e6046f4b6ff056134ecf012c6f18c3e1912eda9549ff24dc164d3', '5d26158c49626c38f56ac63e43f3cf12f2b1afd2657b926dc1d46f660cb56cb3', 'c3d082d6cd64f41f54fefe72c9a5f097943d3db041d91e0057c87dd478401f89'].includes(Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join(''));   // 2 dev-accounts
     } catch (e) { return false; }
 }
 async function checkMMDev() {
