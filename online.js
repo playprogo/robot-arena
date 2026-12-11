@@ -64,6 +64,7 @@ async function verbind() {
     if (db) return;
     const basis = 'https://www.gstatic.com/firebasejs/10.12.2/';
     for (const bestand of ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-database-compat.js']) {
+        if (window.firebase && (bestand === 'firebase-app-compat.js' || (bestand.includes('auth') && window.firebase.auth) || (bestand.includes('database') && window.firebase.database))) continue;   // (al geladen, bijv. door mmonline.js)
         await new Promise((ok, fout) => {
             const s = document.createElement('script');
             s.src = basis + bestand; s.onload = ok; s.onerror = () => fout(new Error('Could not load Firebase'));
@@ -71,7 +72,7 @@ async function verbind() {
         });
     }
     fb = window.firebase;
-    if (!fb.apps.length) fb.initializeApp(FIREBASE_CONFIG);
+    if (!fb.apps.some(a => a.name === '[DEFAULT]')) fb.initializeApp(FIREBASE_CONFIG);
     // 🧪 een alt-account gebruikt een tweede "app": die onthoudt een eigen login, dus je krijgt een ander ID
     const app = ALT_ACCOUNT ? (fb.apps.find(a => a.name === 'alt' + ALT_ACCOUNT) || fb.initializeApp(FIREBASE_CONFIG, 'alt' + ALT_ACCOUNT)) : fb.app();
     if (!app.auth().currentUser) await app.auth().signInAnonymously();

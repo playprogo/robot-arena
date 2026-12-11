@@ -1,7 +1,8 @@
 // 🟢 M&M ONLINE-TELLER + 🧪 BOB TEST-ALLES (gedeeld door alle M&M-games, staat helemaal bovenaan in <head>)
-// • Elke minuut zegt de game tegen Firebase: "dit apparaat speelt nu". Alleen een WILLEKEURIG nummer en de tijd,
-//   nooit een naam. Zo kan de Dev Hub zien hoeveel spelers er online zijn, en de website hoeveel er vandaag speelden.
-// • Met ?bobtest=1 (de test-alles-knop in de Dev Hub) stuurt de game geen seintje, maar vertelt hij
+// • Zolang je speelt, staat er in Firebase bij presence/<willekeurig ID> een labeltje, bijv. 'g:ra' (Robot Arena).
+//   Nooit een naam! Sluit je de game, dan haalt Firebase het vanzelf weg. Zo telt de Dev Hub wie er nu speelt.
+//   (Kingdom Defense deed dit al: daar staat 'play', 'event' enz. Daarom doet dit bestand niets in KD.)
+// • Met ?bobtest=1 (de test-alles-knop in de Dev Hub) meldt de game zich niet, maar vertelt hij
 //   na het opstarten of er fouten waren.
 (() => {
     const me = document.currentScript, GAME = (me && me.dataset.game) || '';
@@ -16,19 +17,30 @@
         }, 4000));
         return;
     }
+    if (GAME === 'kd') return;   // (KD meldt zich al zelf)
 
-    // 🟢 online-seintje (elke minuut, alleen als het tabblad zichtbaar is)
-    const DB = 'https://kingdom-devense-default-rtdb.europe-west1.firebasedatabase.app';
-    let id = '';
-    try { id = localStorage.getItem('mm_online_id') || ''; } catch (e) { /* */ }
-    if (!/^[a-z0-9]{12}$/.test(id)) { id = Array.from({ length: 12 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)]).join(''); try { localStorage.setItem('mm_online_id', id); } catch (e) { /* */ } }
-    let laatste = 0;
-    function tik() {
-        if (document.hidden || Date.now() - laatste < 50000) return;
-        laatste = Date.now();
-        fetch(`${DB}/online/${GAME}/${id}.json`, { method: 'PUT', body: '{".sv":"timestamp"}' }).catch(() => {});
+    // 🟢 aanmelden (na 8 seconden, zodat het laden van de game nooit trager wordt)
+    const CONFIG = { apiKey: 'AIzaSyASQ-Xcd-Rvr9t3hx65AHGedX5l3tHf-OM', authDomain: 'kingdom-devense.firebaseapp.com', databaseURL: 'https://kingdom-devense-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'kingdom-devense', storageBucket: 'kingdom-devense.firebasestorage.app', messagingSenderId: '1015479466658', appId: '1:1015479466658:web:458271fb753c5b1d4375fb' };
+    async function laadFirebase() {
+        const basis = 'https://www.gstatic.com/firebasejs/10.12.2/';
+        for (const f of ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-database-compat.js']) {
+            if (window.firebase && (f === 'firebase-app-compat.js' || (f.includes('auth') && window.firebase.auth) || (f.includes('database') && window.firebase.database))) continue;
+            await new Promise((ok, fout) => { const s = document.createElement('script'); s.src = basis + f; s.onload = ok; s.onerror = fout; document.head.appendChild(s); });
+        }
+        return window.firebase;
     }
-    setTimeout(tik, 5000);
-    setInterval(tik, 60000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) tik(); });
+    let bezig = null;
+    const aanmelden = () => bezig || (bezig = (async () => {
+        try {
+            const fb = await laadFirebase();
+            const app = fb.apps.find(a => a.name === 'mmonline') || fb.initializeApp(CONFIG, 'mmonline');   // (een eigen verbinding: zit de game zelf niet in de weg)
+            if (!app.auth().currentUser) await app.auth().signInAnonymously();
+            const ref = app.database().ref('presence/' + app.auth().currentUser.uid);
+            await ref.onDisconnect().remove();
+            await ref.set('g:' + GAME);
+            return true;
+        } catch (e) { bezig = null; return false; /* (geen internet of geblokkeerd: dan tellen we gewoon niet mee) */ }
+    })());
+    window.mmOnlineAanmelden = aanmelden;   // (voor Bob de testbot)
+    setTimeout(aanmelden, 8000);
 })();
