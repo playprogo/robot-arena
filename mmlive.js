@@ -265,10 +265,10 @@
         };
     }
     let fouten = 0;
-    (window.__vroegeFouten || []).filter(b => !/Script error/i.test(b.m) && (window.__hoofdKlaar || !/before initialization/i.test(b.m))).forEach(b => { if (fouten < 5 && !rapport.bugs.some(x => x.m === b.m && x.f === b.f && x.l === b.l)) { fouten++; rapport.bugs.push(b); } });   // (🐞 fouten van vóór dit bestand geladen was)
+    (window.__vroegeFouten || []).filter(b => !/Script error/i.test(b.m) && (window.__hoofdKlaar !== false || !/before initialization/i.test(b.m))).forEach(b => { if (fouten < 5 && !rapport.bugs.some(x => x.m === b.m && x.f === b.f && x.l === b.l)) { fouten++; rapport.bugs.push(b); } });   // (🐞 fouten van vóór dit bestand geladen was)
     addEventListener('error', e => {
         if (fouten >= 5 || !e.message || /Script error/i.test(e.message)) return;
-        if (!window.__hoofdKlaar && /before initialization/i.test(e.message)) return;   // (gevolg-fouten van een spel dat niet kon starten: de échte fout is al gemeld)
+        if (window.__hoofdKlaar === false && /before initialization/i.test(e.message)) return;   // (gevolg-fouten van een spel dat niet kon starten: de échte fout is al gemeld)
         const f = String(e.filename || '').split('/').pop().split('?')[0], m = String(e.message).slice(0, 160);
         if (rapport.bugs.some(b => b.m === m && b.f === f && b.l === e.lineno)) return;
         fouten++; rapport.bugs.push({ m, f, l: e.lineno || 0 });

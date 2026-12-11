@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="mmonline.js" data-game="ra"></script>
 <script>/* 🧪 NIEUWE-SPELER-MODUS (?verse=1, vanuit de Dev Hub): het spel ziet een lege opslag en bewaart NIETS echt */
 (function(){try{if(!/[?&]verse=1/.test(location.search))return;var m={};var f={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null},get length(){return Object.keys(m).length}};
 Object.defineProperty(window,'localStorage',{value:f,configurable:true});window.MM_VERSE=true;
@@ -15,7 +16,7 @@ function toonFout(tekst, waar) {
         v.textContent = `🐞 ERROR (send to Claude): ${tekst}${waar ? ' @ ' + waar : ''}`;
     } catch (e) { /* */ }
 }
-window.__vroegeFouten = [];   // (🐞 ook de ALLEREERSTE fout onthouden, zodat de Bug Catcher die ziet)
+window.__vroegeFouten = []; window.__hoofdKlaar = false;   // (🐞 ook de ALLEREERSTE fout onthouden, zodat de Bug Catcher die ziet)
 window.addEventListener('error', e => { toonFout(e.message, (e.filename || '').split('/').pop() + ':' + e.lineno); if (window.__vroegeFouten.length < 5 && e.message) window.__vroegeFouten.push({ m: String(e.message).slice(0, 160), f: String(e.filename || '').split('/').pop().split('?')[0], l: e.lineno || 0 }); });
 </script>
 <meta charset="UTF-8">
@@ -4072,6 +4073,7 @@ window.__hoofdKlaar = true;   // ✅ het hoofdscript is helemaal goed opgestart
 <script src="sidekicks.js"></script>
 <script src="wapens3.js"></script>
 <script src="holohud.js"></script>
+<script src="partkrachten.js"></script>
 <script src="povopties.js"></script>
 <script src="devwapens.js"></script>
 <script src="mmlive.js" data-game="ra" data-events="dubbelXP,dubbelBolts,sneeuw" data-plek="bottom:92px;left:50%;transform:translateX(-50%)"></script>
