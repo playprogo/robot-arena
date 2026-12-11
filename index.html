@@ -15,7 +15,8 @@ function toonFout(tekst, waar) {
         v.textContent = `🐞 ERROR (send to Claude): ${tekst}${waar ? ' @ ' + waar : ''}`;
     } catch (e) { /* */ }
 }
-window.addEventListener('error', e => toonFout(e.message, (e.filename || '').split('/').pop() + ':' + e.lineno));
+window.__vroegeFouten = [];   // (🐞 ook de ALLEREERSTE fout onthouden, zodat de Bug Catcher die ziet)
+window.addEventListener('error', e => { toonFout(e.message, (e.filename || '').split('/').pop() + ':' + e.lineno); if (window.__vroegeFouten.length < 5 && e.message) window.__vroegeFouten.push({ m: String(e.message).slice(0, 160), f: String(e.filename || '').split('/').pop().split('?')[0], l: e.lineno || 0 }); });
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -787,6 +788,8 @@ window.addEventListener('error', e => toonFout(e.message, (e.filename || '').spl
 
 <!-- Three.js: het hulpmiddel dat 3D tekent. De andere bestanden maken het "gloei-effect" (bloom). -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>/* 🛟 lukte de 3D-bibliotheek niet (slecht of geblokkeerd internet)? dan een reserve-adres proberen */ if (!window.THREE) document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>');</script>
+<script>if (!window.THREE) document.write('<script src="https://unpkg.com/three@0.128.0/build/three.min.js"><\/script>');</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
@@ -4018,6 +4021,7 @@ addEventListener('resize', () => {
     renderer.setSize(innerWidth, innerHeight);
     if (composer) composer.setSize(innerWidth, innerHeight);
 });
+window.__hoofdKlaar = true;   // ✅ het hoofdscript is helemaal goed opgestart
 </script>
 <script src="online.js"></script>
 <script src="shop.js"></script>
@@ -4080,5 +4084,14 @@ addEventListener('resize', () => {
 <script src="arena3.js"></script>
 <script src="party.js"></script>
 <script src="opslagherstel.js"></script>
+<script>
+// 😵 startte het spel niet (bijvoorbeeld door slecht internet)? Laat dan een duidelijk scherm zien in plaats van een kapot spel
+if (!window.__hoofdKlaar) {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;z-index:100000;display:grid;place-items:center;background:#020617;color:#e2e8f0;font-family:Rajdhani,system-ui,sans-serif;text-align:center;padding:20px';
+    d.innerHTML = '<div><div style="font-size:64px">😵</div><h1 style="font-family:Orbitron,sans-serif;color:#22d3ee">ROBOT ARENA COULD NOT START</h1><p style="font-size:18px">Check your internet connection and try again.<br>(On a school network some websites can be blocked.)</p><button style="font:700 18px Orbitron,sans-serif;padding:12px 28px;border-radius:12px;border:0;background:linear-gradient(90deg,#22d3ee,#a855f7);color:#fff;cursor:pointer" onclick="location.reload()">🔄 TRY AGAIN</button></div>';
+    document.body.appendChild(d);
+}
+</script>
 </body>
 </html>
