@@ -11,5 +11,6 @@ window.mmBobTest = async check => {
     await check('🔧 Part powers', () => { const oud = opslag.bouw; opslag.bouw = { hoofd: 'hoorns', benen: 'rupsen' }; const ok = deelKracht('schade') > 1 && deelKracht('leven') > 1; opslag.bouw = oud; return ok || 'powers not working'; });
     await check('🛒 Shop opens', () => { toonTab('shop'); tekenShop(); return document.getElementById('tab-shop').textContent.length > 40 || 'shop is empty'; });
     await check('🎒 Locker opens', () => { toonTab('locker'); lockerTab = 'bouw'; tekenLocker(); return document.getElementById('tab-locker').textContent.includes('Balanced') || 'locker is empty'; });
+    await check('🌍 M&M Mega', () => { if (!window.mmWereld) return 'mmwereld.js not loaded'; const p0 = mmWereld.W.p; mmWereld.punten(5, 'test'); document.querySelectorAll('.mmwToast').forEach(t => t.remove()); return mmWereld.W.p === p0 + 5 || 'no points'; });
     await check('💾 Save', () => { bewaar(); return true; });
 };

@@ -222,12 +222,34 @@
         inhoud.innerHTML = `<div class="log"></div><div class="knoppen"></div><div class="typ"><input placeholder='Ask or tell me... (type "help" for all commands)'><button class="ga">➤</button></div>`;
         log = inhoud.querySelector('.log');
         const vak = inhoud.querySelector('.knoppen'), knop = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; vak.appendChild(b); };
-        knop('🩺 Check everything', alles); Object.keys(CHECKS).forEach(n => knop(NAMEN[n], () => check(n))); knop('🛠️ Commands', () => zeg(window.BOB_DEV_HELP)); knop('🔒 Log out', () => { dev = null; try { sessionStorage.removeItem('mmbobdev'); } catch (e) { /* */ } tekenSlot(); });
+        knop('🩺 Check everything', alles); Object.keys(CHECKS).forEach(n => knop(NAMEN[n], () => check(n))); knop('🛠️ Commands', () => zeg(window.BOB_DEV_HELP)); knop('🎬 Record gameplay', opnemen); knop('🔒 Log out', () => { dev = null; try { sessionStorage.removeItem('mmbobdev'); } catch (e) { /* */ } tekenSlot(); });
         const veld = inhoud.querySelector('input'), stuur = () => { const v = veld.value; veld.value = ''; bobVraag(v); };
         inhoud.querySelector('.typ button').onclick = stuur; veld.onkeydown = e => { if (e.key === 'Enter') stuur(); };
         zeg('Hi! I\'m Bob, your dev assistant 🤖\nI can check everything, and I can DO things for you: start shows and events, maintenance, sales, polls, gift cards, to-dos... Type "help" to see them all!', [['🩺 CHECK EVERYTHING', alles], ['🛠️ SHOW COMMANDS', () => zeg(window.BOB_DEV_HELP)]]);
         setTimeout(() => veld.focus(), 50);
         kijkDeadlines(true);
+    }
+    // 🎬 OPNEMEN: een filmpje van het spel (blijft op JOUW computer, gaat nergens online). Bekijken: Dev Hub → 🎬 STUDIO
+    let rec = null;
+    async function opnemen() {
+        if (rec) { rec.stop(); return; }
+        let stream = null;
+        try { if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false, preferCurrentTab: true }); } catch (e) { /* (geen toestemming gegeven) */ }
+        if (!stream) { const doek = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0]; if (doek && doek.captureStream) stream = doek.captureStream(30); }
+        if (!stream || typeof MediaRecorder === 'undefined') return zeg('🎬 Recording does not work in this browser (try Chrome).');
+        const type = ['video/webm;codecs=vp9', 'video/webm', 'video/mp4'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+        const stukjes = []; rec = new MediaRecorder(stream, type ? { mimeType: type } : {});
+        rec.ondataavailable = e => { if (e.data.size) stukjes.push(e.data); };
+        rec.onstop = () => {
+            stream.getTracks().forEach(t => t.stop()); rec = null;
+            const blob = new Blob(stukjes, { type: type.split(';')[0] || 'video/webm' }), a = document.createElement('a');
+            a.href = URL.createObjectURL(blob); a.download = `mm-recording-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${type.includes('mp4') ? 'mp4' : 'webm'}`; a.click();
+            zeg('🎬 Recording saved in your Downloads! Open it in the Dev Hub → 🎬 STUDIO to watch it in slow motion.');
+        };
+        stream.getVideoTracks()[0].onended = () => { if (rec) rec.stop(); };
+        rec.start(500); setTimeout(() => { if (rec) rec.stop(); }, 60000);
+        zeg('🎬 RECORDING... (max 60 seconds). Play the game! Press "🎬 Record gameplay" again to stop.');
+        paneel.classList.remove('open');
     }
     // ⏰ BOB HOUDT DE DEADLINES IN DE GATEN: na het inloggen, en daarna elke 10 minuten (ook als het paneel dicht is)
     const toast = document.createElement('div');
