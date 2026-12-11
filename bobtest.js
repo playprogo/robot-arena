@@ -9,7 +9,7 @@ window.mmBobTest = async check => {
     await check('💔 Get hit', () => { const l0 = leven; auw(5); return leven < l0 || dood || 'health did not change'; });
     await check('🔫 Shoot', () => { schieten(); frames(5); return true; });
     await check('🔧 Part powers', () => { const oud = opslag.bouw; opslag.bouw = { hoofd: 'hoorns', benen: 'rupsen' }; const ok = deelKracht('schade') > 1 && deelKracht('leven') > 1; opslag.bouw = oud; return ok || 'powers not working'; });
-    await check('🛒 Shop opens', () => { toonTab('shop'); tekenShop(); return document.getElementById('tab-shop').innerText.length > 40 || 'shop is empty'; });
-    await check('🎒 Locker opens', () => { toonTab('locker'); lockerTab = 'bouw'; tekenLocker(); return document.getElementById('tab-locker').innerText.includes('Balanced') || 'locker is empty'; });
+    await check('🛒 Shop opens', () => { toonTab('shop'); tekenShop(); return document.getElementById('tab-shop').textContent.length > 40 || 'shop is empty'; });
+    await check('🎒 Locker opens', () => { toonTab('locker'); lockerTab = 'bouw'; tekenLocker(); return document.getElementById('tab-locker').textContent.includes('Balanced') || 'locker is empty'; });
     await check('💾 Save', () => { bewaar(); return true; });
 };
