@@ -10,11 +10,31 @@
     const fouten = [];
     addEventListener('error', e => { if (fouten.length < 5 && e.message && !/Script error/i.test(e.message)) fouten.push(`${String(e.message).slice(0, 120)} @ ${String(e.filename || '').split('/').pop().split('?')[0]}:${e.lineno || 0}`); });
 
-    // 🧪 test-alles: alleen als de Dev Hub ons in een onzichtbaar venstertje opent
+    // 🧪 test-alles: alleen als de Dev Hub ons in een onzichtbaar venstertje opent.
+    //    Dan laadt de game ook zijn eigen bobtest.js: Bob speelt een stukje en controleert de belangrijkste dingen.
     if (/[?&]bobtest=1/.test(location.search) && window.parent !== window) {
-        addEventListener('load', () => setTimeout(() => {
-            try { parent.postMessage({ mmTest: GAME, ok: !fouten.length && window.__hoofdKlaar !== false, fouten: fouten.slice(0, 5) }, '*'); } catch (e) { /* */ }
-        }, 4000));
+        window.__bobtest = true;
+        // 🚫 testpotjes tellen nergens mee (geen statistieken, geen records, geen cloud saves)
+        const echtFetch = window.fetch.bind(window);
+        window.fetch = (u, o) => (String(u).includes('/api/cloud-save') && o && /"action":"(report|save|recordsubmit|devpot|giftredeem|pollvote|vote|showvote|fanartsubmit)"/.test(String(o.body || ''))) ? Promise.resolve(new Response('{"ok":true}', { status: 200, headers: { 'Content-Type': 'application/json' } })) : echtFetch(u, o);
+        if (navigator.sendBeacon) navigator.sendBeacon = () => true;
+        const laad = src => new Promise((ok, fout) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fout; document.head.appendChild(s); });
+        addEventListener('load', () => setTimeout(async () => {
+            const checks = [['🚀 Starts without errors', !fouten.length && window.__hoofdKlaar !== false, fouten[0] || '']];
+            try { await laad(((me && me.src) || '').replace(/mmonline\.js.*$/, 'bobtest.js') + '?t=' + Date.now()); } catch (e) { /* (deze game heeft nog geen bobtest.js) */ }
+            if (typeof window.mmBobTest === 'function') {
+                const check = async (naam, fn) => {
+                    const voor = fouten.length;
+                    try {
+                        const r = await Promise.race([Promise.resolve().then(fn), new Promise((_, nee) => setTimeout(() => nee(new Error('took too long')), 10000))]);
+                        const nieuw = fouten.slice(voor);
+                        checks.push([naam, r !== false && typeof r !== 'string' && !nieuw.length, typeof r === 'string' ? r : nieuw[0] || '']);
+                    } catch (e) { checks.push([naam, false, String((e && e.message) || e).slice(0, 140)]); }
+                };
+                try { await window.mmBobTest(check); } catch (e) { checks.push(['🤖 Test script', false, String(e.message || e).slice(0, 140)]); }
+            }
+            try { parent.postMessage({ mmTest: GAME, ok: checks.every(c => c[1]), fouten: fouten.slice(0, 5), checks }, '*'); } catch (e) { /* */ }
+        }, 3000));
         return;
     }
     if (GAME === 'kd') return;   // (KD meldt zich al zelf)
