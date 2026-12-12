@@ -14,6 +14,9 @@
     const WOORD = { ra: 'BOB', kd: 'BREAKS', sn: 'ALL', ag: 'CHAINS', bl: 'OF', mc: 'EVIL' };   // 🔐 samen: BOB BREAKS ALL CHAINS OF EVIL
     const WACHTWOORD = VOLGORDE.map(g => WOORD[g]).join('');
     const KLEUREN = ['#22d3ee', '#a855f7', '#f472b6', '#facc15', '#4ade80', '#ef4444', '#f97316', '#3b82f6'];
+    // 📖 M&M WORLD CHAPTERS: speel je een chapter uit in M&M World, dan krijg je hier een exclusieve stijlkleur + bonus
+    const CHAPTER_BELONING = { 1: ['#7c3aed', '🌀 RIFT PURPLE', 'Evil Bob\'s rifts are closed!'], 2: ['#39ff14', '👾 GLITCH GREEN', 'The Glitch is defeated!'], 3: ['#fbbf24', '👑 BOB GOLD', 'Bob got his code back: BOB PRIME!'], 4: ['#2563eb', '👁️ IRIS BLUE', 'IRIS was rebooted. She is a friend now!'] };
+    const alleKleuren = () => [...KLEUREN, ...(W.ch || []).map(c => CHAPTER_BELONING[c] && CHAPTER_BELONING[c][0]).filter(Boolean)];
 
     // 🗓️ het seizoen (zelfde klok als Robot Arena en Kingdom Defense: 3,5 week)
     const start = i => { if (i <= 0) return new Date(2026, 11, 1); const d = new Date(2027, 0, 3); d.setDate(d.getDate() + Math.round((i - 1) * 24.5)); return d; };
@@ -95,7 +98,7 @@
     }
     function kiesKleur(k) { W.kleur = k; W.kleurT = Date.now(); bewaarW(); pasKleurToe(k); sync(); toast('🎨 M&M style saved! Other games take it over (with the same account code)'); }
     function neemKleurOver() { if (wolk && wolk.k && (wolk.kt || 0) > (W.kleurT || 0)) { W.kleur = wolk.k; W.kleurT = wolk.kt; bewaarW(); pasKleurToe(wolk.k); toast('🎨 Your M&M style was taken over from another game!'); } }
-    setTimeout(async () => { if (W.kleur) pasKleurToe(W.kleur); const m = await vraag('mega', {}); if (m) { wolk = m; neemKleurOver(); verwerkPost(m); if (W.gered && !m.r) sync(); } }, 4000);   // (Bob al eerder bevrijd? Dan laten we het de server alsnog weten)
+    setTimeout(async () => { if (W.kleur) pasKleurToe(W.kleur); const m = await vraag('mega', {}); if (m) { wolk = m; neemKleurOver(); verwerkPost(m); verwerkChapters(m); if (W.gered && !m.r) sync(); } }, 4000);   // (Bob al eerder bevrijd? Dan laten we het de server alsnog weten)
 
     // ================= 😈 DE EINDBAAS (als je het wachtwoord weet) =================
     function eindbaas() {
@@ -139,15 +142,25 @@
     function nieuwePost(tekst) { post.unshift({ t: Date.now(), tekst, nieuw: true }); bewaarPost(); tekenKnop(); toast('📬 New message from Bob!'); }
     if (!post.length) { post.push({ t: Date.now(), tekst: "👋 Hi! I'm Bob. From now on I'll send you news from your OTHER M&M games here. (Use the same M&M account code in every game!)", nieuw: true }); bewaarPost(); }
     function verwerkPost(m) {
-        const oud = lees('mm_post_snap', null), nu = { c: m.c || [], r: !!m.r, v: !!m.v, w: m.w || 0, s: m.s || SEIZOEN, g: m.g || {} };
+        const oud = lees('mm_post_snap', null), nu = { c: m.c || [], r: !!m.r, v: !!m.v, w: m.w || 0, s: m.s || SEIZOEN, g: m.g || {}, h: m.h || [] };
         try { localStorage.setItem('mm_post_snap', JSON.stringify(nu)); } catch (e) { /* */ }
         if (!oud) return;   // (de eerste keer: alleen onthouden, nog geen post)
         nu.c.filter(x => !oud.c.includes(x) && x !== GAME).forEach(x => nieuwePost(`💾 You found my chip in ${SPELLEN[x] || x}! That's ${nu.c.length}/6 secret words.`));
         if (nu.r && !oud.r && !W.gered) nieuwePost("🤖 You freed me! THANK YOU! But... Evil Bob escaped into the servers. Go to 🌐 M&M World!");
         if (nu.w > oud.w) nieuwePost(`🌐 You reached level ${nu.w} in M&M World! ${nu.w >= 25 ? 'You did it!' : 'Keep going, the virus is getting weaker...'}`);
+        nu.h.filter(x => !(oud.h || []).includes(x)).forEach(x => nieuwePost(`📖 You beat CHAPTER ${x} in 🌐 M&M World! ${CHAPTER_BELONING[x] ? CHAPTER_BELONING[x][2] : ''}`));
         if (nu.v && !oud.v) nieuwePost('✅ You deleted the Evil Bob virus! The whole M&M universe is safe. You are a true Virus Hunter. ☣');
         if (nu.s === oud.s) Object.entries(nu.g).forEach(([x, n]) => { const d = n - (oud.g[x] || 0); if (x !== GAME && d >= 20) nieuwePost(`🏆 +${d} Mega Season points in ${SPELLEN[x] || x}! (now ${n})`); });
         else nieuwePost(`🗓️ A new Mega Season started: ${SEIZOEN}! Everybody starts at 0 points again.`);
+    }
+    /** 📖 nieuwe M&M World-chapters uitgespeeld? Dan de beloning in DEZE game (1x per chapter) */
+    function verwerkChapters(m) {
+        W.ch = W.ch || [];
+        (m.h || []).filter(c => CHAPTER_BELONING[c] && !W.ch.includes(c)).forEach(c => {
+            W.ch.push(c); bewaarW();
+            const [kleur, naam, zin] = CHAPTER_BELONING[c], b1 = beloon(), b2 = beloon();
+            setTimeout(() => groot(`📖 M&M WORLD: CHAPTER ${c} CLEARED!`, `${zin}<br><br>🎨 New M&M style color: <b style="color:${kleur}">${naam}</b> (pick it in 🌍)<br>🎁 ${b1} + ${b2}`), 600 + c * 300);
+        });
     }
     const knop = document.createElement('button'); knop.id = 'mmwKnop'; knop.onclick = e => { e.stopPropagation(); open(); };
     const tekenKnop = () => { const n = post.filter(x => x.nieuw).length; knop.textContent = `🌍 ${W.p}${n ? ` 📬${n}` : ''}`; knop.title = 'M&M Mega: mega season, Bob\'s adventure, M&M style'; };
@@ -173,11 +186,12 @@
                 <p style="margin:0 0 6px;font-size:14px">Evil Bob kidnapped Bob! In every game a hidden <b>💾 chip</b> shows up sometimes while you play. Click it for a secret word. 6 words = the password.</p>
                 <div style="display:flex;gap:6px;flex-wrap:wrap">${VOLGORDE.map((x, i) => `<span style="padding:4px 8px;border-radius:8px;background:#1e293b;font-size:13px">${i + 1}. ${SPELLEN[x].split(' ')[0]} ${alleClues.has(x) ? `<b>${WOORD[x]}</b>` : '❓'}</span>`).join('')}</div>
                 ${W.gered ? '<p style="color:#4ade80;margin-top:8px">🏅 You already freed Bob in this game! 🌐 <b>M&M World</b> is unlocked for your account code.</p>' : `<div style="display:flex;gap:6px;margin-top:8px"><input id="mmwWacht" placeholder="Type the password (6 words)" style="flex:1;padding:8px;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff"><button id="mmwGo" style="padding:8px 12px;border-radius:8px;border:0;background:#ef4444;color:#fff;font-weight:700">😈 FIGHT</button></div><p id="mmwFout" style="color:#fca5a5;font-size:13px;min-height:16px"></p>`}
+                <h3>📖 M&M WORLD CHAPTERS</h3><div style="display:flex;gap:6px;flex-wrap:wrap;font-size:13px">${[1, 2, 3, 4].map(c => `<span style="padding:4px 8px;border-radius:8px;background:#1e293b;border:1px solid ${(W.ch || []).includes(c) ? CHAPTER_BELONING[c][0] : '#334155'}">CH${c} ${(W.ch || []).includes(c) ? '✅ ' + CHAPTER_BELONING[c][1] : '🔒'}</span>`).join('')}</div><p style="margin:4px 0 0;font-size:12px;color:#94a3b8">Beat a chapter in 🌐 M&M World = an exclusive style color + bonus here.</p>
                 <h3>📬 BOB'S POST</h3>
                 <div style="display:grid;gap:6px;max-height:180px;overflow-y:auto">${post.slice(0, 10).map(x => `<div style="background:${x.nieuw ? '#0e7490' : '#1e293b'};border-radius:8px;padding:6px 10px;font-size:13px">${x.nieuw ? '🆕 ' : ''}${x.tekst}<div style="opacity:.6;font-size:11px">${new Date(x.t).toLocaleDateString('en-GB')}</div></div>`).join('')}</div>
                 <h3>🎨 M&M STYLE</h3>
                 <p style="margin:0 0 6px;font-size:14px">One color for all games: ${GAME === 'ra' ? 'your robot' : GAME === 'mc' ? 'your cars' : GAME === 'bl' ? 'your sweater' : 'the M&M buttons'} here, and the same in the other games (with the same code).</p>
-                <div style="display:flex;gap:8px;flex-wrap:wrap">${KLEUREN.map(k => `<button data-mmkleur="${k}" style="width:34px;height:34px;border-radius:50%;background:${k};border:3px solid ${W.kleur === k ? '#fff' : '#334155'}"></button>`).join('')}</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">${alleKleuren().map(k => `<button data-mmkleur="${k}" style="width:34px;height:34px;border-radius:50%;background:${k};border:3px solid ${W.kleur === k ? '#fff' : '#334155'}"></button>`).join('')}</div>
                 <button id="mmwDicht" style="margin-top:16px;width:100%;padding:10px;border-radius:10px;border:0;background:#334155;color:#fff;font-weight:700">✕ CLOSE</button>`;
             kaart.querySelector('#mmwDicht').onclick = () => laag.remove();
             kaart.querySelectorAll("[data-mmkleur]").forEach(b => { b.onclick = () => { kiesKleur(b.dataset.mmkleur); teken(); }; });
@@ -186,7 +200,7 @@
         };
         teken();
         setTimeout(() => { post.forEach(x => { x.nieuw = false; }); bewaarPost(); tekenKnop(); }, 1500);   // (gelezen)
-        const m = await vraag('mega', {}); if (m) { wolk = m; neemKleurOver(); verwerkPost(m); if (laag.isConnected) teken(); }
+        const m = await vraag('mega', {}); if (m) { wolk = m; neemKleurOver(); verwerkPost(m); verwerkChapters(m); if (laag.isConnected) teken(); }
     }
     // ================= ☣ HET EVIL BOB-VIRUS =================
     // Heb je Bob bevrijd? Dan is Evil Bob als VIRUS de servers in gevlucht... en dat merk je in je games:
@@ -319,5 +333,5 @@
     }
     if (GAME === 'kd' || GAME === 'mc' || GAME === 'ra') { setTimeout(async () => { hubSkins = await haalHubSkins(); pasHubSkinsToe(); }, 3500); setInterval(pasHubSkinsToe, 5000); }
     setInterval(() => { if (!window.__bobtest && wolk && wolk.v && !W.exclusief) { maakExclusiefBestaand(); geefExclusief(); } }, 2000);
-    window.mmWereld = { punten, vindAanwijzing, eindbaas, kiesKleur, open, get W() { return W; }, WACHTWOORD, besmet, glitch, gluur, geefExclusief, maakExclusiefBestaand, verwerkPost, get post() { return post; } };
+    window.mmWereld = { punten, vindAanwijzing, eindbaas, kiesKleur, open, get W() { return W; }, WACHTWOORD, besmet, glitch, gluur, geefExclusief, maakExclusiefBestaand, verwerkPost, verwerkChapters, get post() { return post; } };
 })();
