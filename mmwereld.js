@@ -117,7 +117,7 @@
             klaar = true; clearInterval(beweeg); clearInterval(laser); clearInterval(klok); laag.remove();
             if (!gewonnen) return groot('😈 EVIL BOB ESCAPED...', 'Try again! (open 🌍 and type the password again)');
             W.gered = true; bewaarW(); const b = [beloon(), beloon(), beloon()];
-            groot('🎉 BOB IS FREE!', `You beat Evil Bob in ${SPELLEN[GAME]}! 🏅 Bob Saver • ${b[0]} ×3<br><br>🤖 Bob: <i>"Thank you! But... Evil Bob escaped into the SERVERS of M&M Studios as a VIRUS! Take my 💾 antivirus datastick. Dive into the servers and delete him for good!"</i><br><br>🌐 <b>M&M WORLD IS UNLOCKED</b> for your M&M account code!${code() ? '' : '<br><small>(Turn on Cloud Save with your M&M account code, so M&M World knows you did it!)</small>'}`); punten(50, 'Evil Bob defeated'); sync();
+            groot('🎉 BOB IS FREE!', `You beat Evil Bob in ${SPELLEN[GAME]}! 🏅 Bob Saver • ${b[0]} ×3<br><br>🤖 Bob: <i>"Thank you! But... Evil Bob escaped into the SERVERS of M&M Studios as a VIRUS! Take my 💾 antivirus datastick. Dive into the servers and delete him for good!"</i><br><br>☣ <b>Watch out:</b> the virus will glitch your games until you beat him in M&M World!<br><br>🌐 <b>M&M WORLD IS UNLOCKED</b> for your M&M account code!${code() ? '' : '<br><small>(Turn on Cloud Save with your M&M account code, so M&M World knows you did it!)</small>'}`); punten(50, 'Evil Bob defeated'); sync();
         }
         zet(); teken();
     }
@@ -158,15 +158,53 @@
                 ${W.gered ? '<p style="color:#4ade80;margin-top:8px">🏅 You already freed Bob in this game! 🌐 <b>M&M World</b> is unlocked for your account code.</p>' : `<div style="display:flex;gap:6px;margin-top:8px"><input id="mmwWacht" placeholder="Type the password (6 words)" style="flex:1;padding:8px;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff"><button id="mmwGo" style="padding:8px 12px;border-radius:8px;border:0;background:#ef4444;color:#fff;font-weight:700">😈 FIGHT</button></div><p id="mmwFout" style="color:#fca5a5;font-size:13px;min-height:16px"></p>`}
                 <h3>🎨 M&M STYLE</h3>
                 <p style="margin:0 0 6px;font-size:14px">One color for all games: ${GAME === 'ra' ? 'your robot' : GAME === 'mc' ? 'your cars' : GAME === 'bl' ? 'your sweater' : 'the M&M buttons'} here, and the same in the other games (with the same code).</p>
-                <div style="display:flex;gap:8px;flex-wrap:wrap">${KLEUREN.map(k => `<button data-kleur="${k}" style="width:34px;height:34px;border-radius:50%;background:${k};border:3px solid ${W.kleur === k ? '#fff' : '#334155'}"></button>`).join('')}</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">${KLEUREN.map(k => `<button data-mmkleur="${k}" style="width:34px;height:34px;border-radius:50%;background:${k};border:3px solid ${W.kleur === k ? '#fff' : '#334155'}"></button>`).join('')}</div>
                 <button id="mmwDicht" style="margin-top:16px;width:100%;padding:10px;border-radius:10px;border:0;background:#334155;color:#fff;font-weight:700">✕ CLOSE</button>`;
             kaart.querySelector('#mmwDicht').onclick = () => laag.remove();
-            kaart.querySelectorAll('[data-kleur]').forEach(b => { b.onclick = () => { kiesKleur(b.dataset.kleur); teken(); }; });
+            kaart.querySelectorAll("[data-mmkleur]").forEach(b => { b.onclick = () => { kiesKleur(b.dataset.mmkleur); teken(); }; });
             const go = kaart.querySelector('#mmwGo');
             if (go) go.onclick = () => { const w = kaart.querySelector('#mmwWacht').value.toUpperCase().replace(/[^A-Z]/g, ''); if (w !== WACHTWOORD) { kaart.querySelector('#mmwFout').textContent = '🔒 That is not the password. Collect all 6 words!'; return; } laag.remove(); eindbaas(); };
         };
         teken();
         const m = await vraag('mega', {}); if (m) { wolk = m; neemKleurOver(); if (laag.isConnected) teken(); }
     }
-    window.mmWereld = { punten, vindAanwijzing, eindbaas, kiesKleur, open, get W() { return W; }, WACHTWOORD };
+    // ================= ☣ HET EVIL BOB-VIRUS =================
+    // Heb je Bob bevrijd? Dan is Evil Bob als VIRUS de servers in gevlucht... en dat merk je in je games:
+    // glitches, Evil Bob die gluurt, en sommige functies werken niet meer. Genezen: versla Evil Bob in 🌐 M&M World (level 25).
+    const besmet = () => !window.__bobtest && (W.gered || !!(wolk && wolk.r)) && !(wolk && wolk.v) && !W.genezen;
+    const KAPOT = ['#mmKistKnop', '#mmTrofeeKnop', '[data-mmkleur]'];   // (de wekelijkse kist, het trofeeënpad en je M&M-stijl kiezen)
+    let virusAan = false, glitchBezig = false;
+    function virusFout() { groot('☣ ERROR 0xEV1L', 'Evil Bob has corrupted this feature! 😈<br><br>🌐 Dive into <b>M&M World</b> and delete the virus (level 25) to fix your games.'); }
+    addEventListener('click', e => { if (!virusAan || !e.target.closest) return; if (KAPOT.some(k => e.target.closest(k))) { e.preventDefault(); e.stopImmediatePropagation(); virusFout(); } }, true);   // (true = wij zijn eerder dan de game zelf)
+    function glitch() {   // 📺 een korte glitch: strepen, trillen, "EVIL BOB", en heel even werkt klikken niet
+        if (!virusAan || glitchBezig || document.hidden) return; glitchBezig = true;
+        const g = document.createElement('div'); g.style.cssText = 'position:fixed;inset:0;z-index:99996;pointer-events:auto;overflow:hidden;mix-blend-mode:screen';
+        for (let i = 0; i < 9; i++) { const b = document.createElement('div'); b.style.cssText = `position:absolute;left:0;right:0;top:${Math.random() * 100}%;height:${4 + Math.random() * 30}px;background:${['#ef4444', '#22d3ee', '#d946ef', '#4ade80'][i % 4]};opacity:.55;transform:translateX(${(Math.random() - 0.5) * 80}px)`; g.appendChild(b); }
+        const t = document.createElement('div'); t.textContent = Math.random() < 0.5 ? '☣ EVIL BOB ☣' : 'ERR0R: V1RU5 D3TECTED'; t.style.cssText = 'position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);font:900 clamp(28px,6vw,70px) monospace;color:#ef4444;text-shadow:4px 0 #22d3ee,-4px 0 #d946ef;letter-spacing:6px'; g.appendChild(t);
+        document.body.appendChild(g);
+        const html = document.documentElement, oud = html.style.filter; let n = 0;
+        const tril = setInterval(() => { html.style.filter = `hue-rotate(${Math.random() * 360}deg) saturate(2)`; g.style.transform = `translate(${(Math.random() - 0.5) * 16}px,${(Math.random() - 0.5) * 10}px)`; if (++n > 12) { clearInterval(tril); html.style.filter = oud; g.remove(); glitchBezig = false; } }, 90);
+    }
+    function gluur() {   // 😈 Evil Bob gluurt vanaf de rand van je scherm
+        if (!virusAan || document.hidden) return;
+        const kant = Math.random() < 0.5 ? 'left' : 'right', d = document.createElement('div');
+        d.innerHTML = `<div style="font-size:64px;filter:drop-shadow(0 0 12px #ef4444)">😈</div><div style="background:#000c;border:2px solid #ef4444;border-radius:10px;padding:6px 10px;font:700 13px system-ui;color:#fca5a5;max-width:200px">${['I\'m inside your game... 😈', 'You freed Bob? Cute. Now I own the servers!', 'Your features are MINE now.', 'Come find me in M&M World... if you dare.', 'Glitch glitch glitch... hehehe'][Math.floor(Math.random() * 5)]}</div>`;
+        d.style.cssText = `position:fixed;${kant}:-260px;top:${20 + Math.random() * 50}%;z-index:99994;display:flex;align-items:center;gap:6px;flex-direction:${kant === 'left' ? 'row' : 'row-reverse'};transition:${kant} .6s;pointer-events:none`;
+        document.body.appendChild(d); requestAnimationFrame(() => { d.style[kant] = '6px'; }); setTimeout(() => { d.style[kant] = '-260px'; }, 3800); setTimeout(() => d.remove(), 4600);
+    }
+    const bordje = document.createElement('div');
+    bordje.style.cssText = 'position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:9001;background:#450a0acc;border:1px solid #ef4444;color:#fecaca;font:700 12px system-ui;padding:4px 10px;border-radius:8px;cursor:pointer;display:none;animation:mmVirusPuls 1.4s infinite';
+    bordje.textContent = '☣ EVIL BOB VIRUS • delete him in 🌐 M&M World'; bordje.onclick = e => { e.stopPropagation(); virusFout(); };
+    css.textContent += '@keyframes mmVirusPuls { 50% { box-shadow: 0 0 14px #ef4444; } }';
+    document.body ? document.body.appendChild(bordje) : addEventListener('DOMContentLoaded', () => document.body.appendChild(bordje));
+    let glitchTik = 20, gluurTik = 45;
+    setInterval(() => {
+        const nu = besmet();
+        if (nu !== virusAan) { virusAan = nu; bordje.style.display = nu ? 'block' : 'none'; if (nu) setTimeout(() => toast('☣ Something is wrong... Evil Bob is in your game!'), 3000); }
+        if (wolk && wolk.v && !W.genezen && W.gered) { W.genezen = true; bewaarW(); groot('✅ VIRUS DELETED!', 'You defeated Evil Bob in 🌐 M&M World. Your games are clean again! 🎉'); }
+        if (!virusAan) return;
+        if (--glitchTik <= 0) { glitchTik = 25 + Math.random() * 30; glitch(); }
+        if (--gluurTik <= 0) { gluurTik = 50 + Math.random() * 60; gluur(); }
+    }, 1000);
+    window.mmWereld = { punten, vindAanwijzing, eindbaas, kiesKleur, open, get W() { return W; }, WACHTWOORD, besmet, glitch, gluur };
 })();
