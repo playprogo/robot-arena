@@ -37,7 +37,7 @@
     }
     const vraag = async (action, extra) => { const c = code(); if (!c || window.__bobtest) return null; try { const r = await fetch(DOORMAN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, code: c, season: SEIZOEN, ...extra }) }); return r.ok ? (await r.json()).me : null; } catch (e) { return null; } };
     let syncTik = null;
-    function sync() { clearTimeout(syncTik); syncTik = setTimeout(async () => { const m = await vraag('megasave', { game: GAME, points: W.p, clue: W.clue, color: W.kleur, colorAt: W.kleurT }); if (m) { wolk = m; neemKleurOver(); } }, 15000); }
+    function sync() { clearTimeout(syncTik); syncTik = setTimeout(async () => { const m = await vraag('megasave', { game: GAME, points: W.p, clue: W.clue, freed: !!W.gered, color: W.kleur, colorAt: W.kleurT }); if (m) { wolk = m; neemKleurOver(); } }, 15000); }
 
     // 🎁 een beloning in DEZE game (elke game heeft zijn eigen trofee-bonus)
     function beloon() {
@@ -95,7 +95,7 @@
     }
     function kiesKleur(k) { W.kleur = k; W.kleurT = Date.now(); bewaarW(); pasKleurToe(k); sync(); toast('🎨 M&M style saved! Other games take it over (with the same account code)'); }
     function neemKleurOver() { if (wolk && wolk.k && (wolk.kt || 0) > (W.kleurT || 0)) { W.kleur = wolk.k; W.kleurT = wolk.kt; bewaarW(); pasKleurToe(wolk.k); toast('🎨 Your M&M style was taken over from another game!'); } }
-    setTimeout(async () => { if (W.kleur) pasKleurToe(W.kleur); const m = await vraag('mega', {}); if (m) { wolk = m; neemKleurOver(); } }, 4000);
+    setTimeout(async () => { if (W.kleur) pasKleurToe(W.kleur); const m = await vraag('mega', {}); if (m) { wolk = m; neemKleurOver(); if (W.gered && !m.r) sync(); } }, 4000);   // (Bob al eerder bevrijd? Dan laten we het de server alsnog weten)
 
     // ================= 😈 DE EINDBAAS (als je het wachtwoord weet) =================
     function eindbaas() {
@@ -117,7 +117,7 @@
             klaar = true; clearInterval(beweeg); clearInterval(laser); clearInterval(klok); laag.remove();
             if (!gewonnen) return groot('😈 EVIL BOB ESCAPED...', 'Try again! (open 🌍 and type the password again)');
             W.gered = true; bewaarW(); const b = [beloon(), beloon(), beloon()];
-            groot('🎉 BOB IS FREE!', `You beat Evil Bob in ${SPELLEN[GAME]}! 🏅 Bob Saver • ${b[0]} ×3`); punten(50, 'Evil Bob defeated');
+            groot('🎉 BOB IS FREE!', `You beat Evil Bob in ${SPELLEN[GAME]}! 🏅 Bob Saver • ${b[0]} ×3<br><br>🤖 Bob: <i>"Thank you! But... Evil Bob escaped into the SERVERS of M&M Studios as a VIRUS! Take my 💾 antivirus datastick. Dive into the servers and delete him for good!"</i><br><br>🌐 <b>M&M WORLD IS UNLOCKED</b> for your M&M account code!${code() ? '' : '<br><small>(Turn on Cloud Save with your M&M account code, so M&M World knows you did it!)</small>'}`); punten(50, 'Evil Bob defeated'); sync();
         }
         zet(); teken();
     }
@@ -155,7 +155,7 @@
                 <h3>🤖 BOB'S ADVENTURE</h3>
                 <p style="margin:0 0 6px;font-size:14px">Evil Bob kidnapped Bob! In every game a hidden <b>💾 chip</b> shows up sometimes while you play. Click it for a secret word. 6 words = the password.</p>
                 <div style="display:flex;gap:6px;flex-wrap:wrap">${VOLGORDE.map((x, i) => `<span style="padding:4px 8px;border-radius:8px;background:#1e293b;font-size:13px">${i + 1}. ${SPELLEN[x].split(' ')[0]} ${alleClues.has(x) ? `<b>${WOORD[x]}</b>` : '❓'}</span>`).join('')}</div>
-                ${W.gered ? '<p style="color:#4ade80;margin-top:8px">🏅 You already freed Bob in this game!</p>' : `<div style="display:flex;gap:6px;margin-top:8px"><input id="mmwWacht" placeholder="Type the password (6 words)" style="flex:1;padding:8px;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff"><button id="mmwGo" style="padding:8px 12px;border-radius:8px;border:0;background:#ef4444;color:#fff;font-weight:700">😈 FIGHT</button></div><p id="mmwFout" style="color:#fca5a5;font-size:13px;min-height:16px"></p>`}
+                ${W.gered ? '<p style="color:#4ade80;margin-top:8px">🏅 You already freed Bob in this game! 🌐 <b>M&M World</b> is unlocked for your account code.</p>' : `<div style="display:flex;gap:6px;margin-top:8px"><input id="mmwWacht" placeholder="Type the password (6 words)" style="flex:1;padding:8px;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff"><button id="mmwGo" style="padding:8px 12px;border-radius:8px;border:0;background:#ef4444;color:#fff;font-weight:700">😈 FIGHT</button></div><p id="mmwFout" style="color:#fca5a5;font-size:13px;min-height:16px"></p>`}
                 <h3>🎨 M&M STYLE</h3>
                 <p style="margin:0 0 6px;font-size:14px">One color for all games: ${GAME === 'ra' ? 'your robot' : GAME === 'mc' ? 'your cars' : GAME === 'bl' ? 'your sweater' : 'the M&M buttons'} here, and the same in the other games (with the same code).</p>
                 <div style="display:flex;gap:8px;flex-wrap:wrap">${KLEUREN.map(k => `<button data-kleur="${k}" style="width:34px;height:34px;border-radius:50%;background:${k};border:3px solid ${W.kleur === k ? '#fff' : '#334155'}"></button>`).join('')}</div>
