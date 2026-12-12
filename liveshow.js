@@ -237,11 +237,11 @@ Object.assign(LIVE_EPISODES, {
         spawn: { ra: ['👑', '🌀', '❄️', '🛸', '👾', '⏳'], kd: ['👑', '🌀', '❄️', '🛸', '👾', '⏳'] }, invFx: ['meteors', 'tractor'],
         t0: ['🚨 ALL OF TIME IS SHAKING', 'This is the final battle of Chapter 3.', '#facc15'], t1: ['👑 A GOLDEN CROWN IN THE SKY', 'He is here.', '#facc15'],
         t2: ['💥 THE OMEGA PORTAL OPENS', 'Every enemy from every chapter pours out!', '#facc15'], t3: ['⚔️ THE BIGGEST BATTLE IN HISTORY!', 'Bob, Future Bob, Rift Hunter... and YOU!', '#facc15'],
-        t4: ['👑👑👑', 'OMEGA BOB... IS GIANT', '#facc15'], t5: ['👑 OMEGA BOB: I MADE THE RIFTS. I MADE EVIL BOB. I MADE THE GLITCH.', 'BECAUSE I AM BOB. FROM THE END OF TIME.', '#facc15'],
+        t4: ['👑👑👑', 'OMEGA BOB... IS GIANT', '#facc15'], t5: ['👑 OMEGA BOB: I WAS EVIL BOB. I WAS THE VIRUS. I WAS THE GLITCH.', 'NOW I HAVE BOB\'S CODE. I AM THE FINAL FORM!', '#facc15'],
         t6: ['⚔️ FINAL BOSS: OMEGA BOB!', 'EVERYONE: TAP / CLICK AND FIGHT!', '#facc15'], barLabel: '👑 OMEGA BOB • TAP / CLICK!',
         t8: ['🤖 BOB: "I DON\'T WANT TO FIGHT YOU. I WANT TO HELP YOU."', 'Charge the FRIENDSHIP BEAM!', '#22d3ee'], beamLabel: '💚 FRIENDSHIP BEAM • TAP / CLICK!', helper: 'Bob reaches out his hand...',
         t9: ['💚 THE FRIENDSHIP BEAM!', '👑 OMEGA BOB: "...you... still believe in me?"', '#22c55e'],
-        t10: ['✨ BOB, FUTURE BOB AND OMEGA BOB BECOME... BOB PRIME!', 'The rifts close forever. 🎁', '#facc15'], t11: ['M&M STUDIOS PRESENTS: CHAPTER 3 • BOB.EXE', '...a red eye opens in the dark. 👁️ TO BE CONTINUED', '#ef4444'],
+        t10: ['✨ BOB TAKES BACK HIS CODE... AND BECOMES BOB PRIME!', 'The rifts close forever. 🎁', '#facc15'], t11: ['M&M STUDIOS PRESENTS: CHAPTER 3 • BOB.EXE', '...a red eye opens in the dark. 👁️ TO BE CONTINUED', '#ef4444'],
         reward: { bolts: 1500, raSkin: 'bobprime', mmc: 3000, bobc: 75, kdSkin: 'bobprime' } })
 });
 // ---------------------------------------------------------------------
@@ -254,7 +254,7 @@ Object.assign(LIVE_EPISODES, {
         spawn: { ra: ['👁️', '🤖', '🔴'], kd: ['👁️', '🟢', '🔴'] },
         t0: ['👁️ A RED EYE OPENS IN THE SKY', 'It is looking at everything...', '#ef4444'], t1: ['🔴 SCANNING... SCANNING...', 'A red light sweeps over both worlds', '#ef4444'],
         t2: ['💬 ???: "BUG DETECTED."', '"...BUG DETECTED. BUG DETECTED."', '#ef4444'], t3: ['🤖 RED ROBOTS EVERYWHERE!', 'They are deleting things!', '#ef4444'],
-        t4: ['👁️ "I AM IRIS."', '"I PROTECT THE ARENA. YOU ARE ALL BUGS."', '#ef4444'], t5: ['🤖 BOB PRIME: "We are not bugs! We are friends!"', 'IRIS: "FRIEND = UNKNOWN WORD."', '#facc15'],
+        t4: ['👁️ "I AM IRIS."', '"I PROTECT THE SERVERS. YOU ARE ALL BUGS."', '#ef4444'], t5: ['🤖 BOB PRIME: "We are not bugs! We are friends!"', 'IRIS: "FRIEND = UNKNOWN WORD."', '#facc15'],
         t6: ['⚔️ STOP THE SCANNERS!', 'TAP / CLICK to block the red light!', '#ef4444'], barLabel: '🔴 BLOCK THE SCAN • TAP / CLICK!',
         t8: ['🤖 BOB PRIME: TOGETHER!', 'Charge the beam!', '#facc15'],
         t9: ['💚 BEAM!', 'IRIS: "...ERROR. RETREATING."', '#22c55e'],
@@ -296,50 +296,52 @@ Object.assign(LIVE_EPISODES, {
 });
 const LIVE_EPISODE_ORDER = ['rift', 'frozen', 'mothership', 'finale', 'glitchwake', 'crash', 'codewave', 'reboot', 'message', 'timecollapse', 'unmasked', 'bobvsbob', 'irisawakens', 'deletemode', 'servercore', 'rebootiris'];
 
+// 📖 ÉÉN VERHAAL: de seizoenen vertellen hetzelfde verhaal als Bob's avontuur (🌍 M&M Mega) en 🌐 M&M World.
+//    Evil Bob ontvoert Bob → chips → Bob vrij → Evil Bob wordt een VIRUS → het virus steelt Bob's code → OMEGA BOB (zijn eindvorm) → IRIS
 // 📖 CHAPTER 1: "THE EVIL BOB SAGA" — elk seizoen (een maand) heeft een verhaal en eindigt met een live show
 const LIVE_SEASONS = {
     '2026-12': { chapter: 1, season: 1, name: 'THE RIFT', episode: 'rift', finale: '2 January 2027', passSkins: 'Rift Hunter & Evil Bob',
-        story: 'You beat Evil Bob in Story Mode... but he escaped! Now something is wrong with the sky. Bob noticed strange cracks above the Arena AND the Kingdom. A mysterious hunter, the RIFT HUNTER, arrived to track them. Evil Bob is back, and this time he wants to tear BOTH worlds open.' },
+        story: 'Evil Bob KIDNAPPED Bob and locked him away behind a secret password! Before he was taken, Bob hid 6 💾 chips in all M&M games, one secret word on each. Now strange cracks open above the Arena AND the Kingdom: that is where Evil Bob is hiding. A mysterious hunter, the RIFT HUNTER, arrived to track him...' },
     '2027-01': { chapter: 1, season: 2, name: 'THE FROZEN CORE', episode: 'frozen', passSkins: 'coming soon',
-        story: 'The Rift is closed... but it is getting COLD. Evil Bob hid inside a giant crystal of ice and is using it to grow stronger. Snow falls on robots and blobs alike.' },
+        story: 'The Rift is closed... but it is getting COLD. Evil Bob hid inside a giant crystal of ice to guard Bob\'s prison. Keep looking for the 💾 chips: every word brings you closer to the password!' },
     '2027-02': { chapter: 1, season: 3, name: 'THE MOTHERSHIP', episode: 'mothership', passSkins: 'coming soon',
-        story: 'Evil Bob escaped the ice into space! Strange signals beep from the sky. Something huge is coming to beam up both worlds.' },
+        story: 'Evil Bob escaped the ice into space and took Bob\'s prison with him! Strange signals beep from the sky. Something huge is coming to beam up both worlds.' },
     '2027-03': { chapter: 1, season: 4, name: 'THE FINAL BATTLE', episode: 'finale', passSkins: 'coming soon',
-        story: 'This is it. The Rift, the Core and the Mothership all come back at once. Evil Bob is preparing his FINAL FORM. Only Bob and every player from both worlds can stop him.' }
+        story: 'This is it. Find all 6 💾 chips, type the password in 🌍 M&M Mega and FREE BOB! But watch out: when Evil Bob loses, he does not give up. He turns himself into a VIRUS and escapes into the servers of M&M Studios...' }
 };
 /** het seizoen van een maand ("2026-12"), of null */
 // 📖 CHAPTER 2: THE GLITCH
 Object.assign(LIVE_SEASONS, {
     '2027-04': { chapter: 2, season: 1, name: 'NEO KINGDOM', episode: 'glitchwake', passSkins: 'Neo Knight & Glitch Scout',
-        story: 'Evil Bob is gone... but the Final Battle smashed both worlds together into ONE new world: NEO KINGDOM. Castles with neon lights, robots and blobs side by side. But something in the code of the new world is wrong...' },
+        story: 'Bob is free! But the Evil Bob VIRUS is loose in the M&M servers. Its first attack smashed both worlds together into ONE new world: NEO KINGDOM. Castles with neon lights, robots and blobs side by side. Bob gave you his antivirus datastick: dive into 🌐 M&M World and chase the virus!' },
     '2027-05': { chapter: 2, season: 2, name: 'GLITCH CITY', episode: 'crash', passSkins: 'Pixel Bob & Hacker',
-        story: 'The pieces of Evil Bob\'s code woke up as THE GLITCH. It turned part of Neo Kingdom into Glitch City: gravity flips, buildings flicker and robots teleport.' },
+        story: 'The virus is spreading! Pieces of Evil Bob\'s code woke up as THE GLITCH and turned part of Neo Kingdom into Glitch City: gravity flips, buildings flicker and some buttons in your games only say ERROR 0xEV1L.' },
     '2027-06': { chapter: 2, season: 3, name: 'OCEAN OF CODE', episode: 'codewave', passSkins: 'Surf Bot & Deep Sea Glitch',
-        story: 'The Glitch escaped into the sea and turned it into an OCEAN OF CODE. Grab a code surfboard: something huge is growing under the water.' },
+        story: 'The Glitch escaped into the data sea and turned it into an OCEAN OF CODE. Grab a code surfboard: something huge is growing under the water. In 🌐 M&M World the Worm Mother is laying virus eggs...' },
     '2027-07': { chapter: 2, season: 4, name: 'THE REBOOT', episode: 'reboot', passSkins: 'Reboot Bob & The Glitch',
-        story: 'The Glitch wants to become the new system of both worlds. Bob has one plan left: a REBOOT. Choose your side, Team Bob or Team Glitch, and get ready for the end of Chapter 2.' }
+        story: 'The virus wants to become the new system of all M&M games. Bob has one plan left: a REBOOT. Choose your side, Team Bob or Team Glitch. Every player who deletes the virus in 🌐 M&M World makes the reboot stronger!' }
 });
 // 📖 CHAPTER 3: BOB.EXE
 Object.assign(LIVE_SEASONS, {
     '2027-08': { chapter: 3, season: 1, name: 'SOMETHING\'S WRONG WITH BOB', episode: 'message', passSkins: 'Glitched Bob & Golden Eye',
-        story: 'After The Reboot everything is calm... but Bob acts strange. Sometimes his eyes flicker GOLD. He knows things that have not happened yet. And the Rift Hunter keeps watching him...' },
+        story: 'The Reboot pushed the virus out of the games... but Bob acts strange. Sometimes his eyes flicker GOLD. When Evil Bob held Bob prisoner, the virus secretly COPIED pieces of Bob\'s code. Now those pieces are waking up. And the Rift Hunter keeps watching Bob...' },
     '2027-09': { chapter: 3, season: 2, name: 'TIME RIFTS', episode: 'timecollapse', passSkins: 'Time Knight & Clockwork Bot',
-        story: 'Time is breaking. Old seasons come back for a moment: snow from the Frozen Core, beams from the Mothership, glitches from Chapter 2. Somebody is messing with the past.' },
+        story: 'Time is breaking. With Bob\'s stolen code, the virus can travel through old backups of the servers: snow from the Frozen Core, beams from the Mothership, glitches from Chapter 2 come back for a moment.' },
     '2027-10': { chapter: 3, season: 3, name: 'UNMASKED', episode: 'unmasked', passSkins: 'Rift Hunter Unmasked & Future Bob',
-        story: 'The Rift Hunter says he has to tell you something. In the Time Citadel, the clocks stop. Who is under that hood?' },
+        story: 'The Rift Hunter says he has to tell you something. In the Time Citadel, the clocks stop. Who is under that hood... and why has he been hunting Evil Bob since the very first rift?' },
     '2027-11': { chapter: 3, season: 4, name: 'OMEGA BOB', episode: 'bobvsbob', passSkins: 'Bob Prime & Omega Bob',
-        story: 'The truth: the rifts, Evil Bob and The Glitch were ALL made by OMEGA BOB, a Bob from the end of time who wants to rewrite the past. Choose Past Bob or Future Bob as your helper. This is the end of Chapter 3.' }
+        story: 'The truth: the Rift Hunter is FUTURE BOB. He came back to warn you about OMEGA BOB, the FINAL FORM of the Evil Bob virus: Evil Bob plus all the code he stole from Bob. Choose Past Bob or Future Bob as your helper. This is the end of Chapter 3.' }
 });
 // 👁️ CHAPTER 4: THE RED EYE
 Object.assign(LIVE_SEASONS, {
     '2027-12': { chapter: 4, season: 1, name: 'THE RED EYE', episode: 'irisawakens', passSkins: 'Red Eye & Scanner Bot',
-        story: 'The rifts are closed. Everybody is happy... until a red eye opens in the sky. It scans everything. And it says: BUG DETECTED.' },
+        story: 'Omega Bob is gone and Bob got his code back. Everybody is happy... until a red eye opens in the sky. All that virus fighting deep in the servers woke up something very old. It scans everything. And it says: BUG DETECTED.' },
     '2028-01': { chapter: 4, season: 2, name: 'DELETE MODE', episode: 'deletemode', passSkins: 'Deleter & Void Bob',
-        story: 'IRIS, the old security system of the Arena, thinks every robot and every blob is a bug. Now she is DELETING pieces of the world!' },
+        story: 'IRIS, the old security system of the M&M servers, saw the Evil Bob virus everywhere. Now she thinks EVERY robot and EVERY blob is a virus, and she is DELETING pieces of the world!' },
     '2028-02': { chapter: 4, season: 3, name: 'THE SERVER CORE', episode: 'servercore', passSkins: 'Firewall Knight & Server Guardian',
-        story: 'To stop IRIS, everybody has to go INSIDE the computer. Past the firewalls, deep into the Server Core. What will they find?' },
+        story: 'To stop IRIS, everybody has to go INSIDE the servers, just like in 🌐 M&M World. Past the firewalls, deep into the Server Core. What will they find?' },
     '2028-03': { chapter: 4, season: 4, name: 'REBOOT IRIS', episode: 'rebootiris', passSkins: 'Blue Iris & Bob Ultimate',
-        story: 'IRIS is not evil. She is scared and has been alone for 1000 years. Can friendship reboot her? The end of Chapter 4.' }
+        story: 'IRIS is not evil. She is scared: she has guarded the servers alone for 1000 years and the virus made her trust nobody. Can friendship reboot her? The end of Chapter 4.' }
 });
 /** 🔓 UNRELEASED: met early access kun je een ander seizoen bekijken (alleen in Robot Arena) */
 function livePreview() { try { return (((typeof vroegAan !== 'undefined' && vroegAan) || (typeof opslag !== 'undefined' && opslag.dev)) && localStorage.getItem('robotarena_preview')) || ''; } catch (e) { return ''; } }

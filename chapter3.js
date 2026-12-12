@@ -199,7 +199,7 @@ Object.assign(SEIZOEN_SPEL, {
     '2027-11': { naam: 'OMEGA BOB', icoon: '👑', munt: '⭐', muntNaam: 'Season XP', perTier: 25, mechaniek: 'bobkeuze', logNaam: 'OMEGA LOGS',
         uitleg: c3Uitleg('CHOOSE YOUR BOB below: PAST BOB gives you 2 helper drones and slowly heals you • FUTURE BOB gives a golden drone and TIME STOP (L): all robots freeze!'),
         tiers: [{ bolts: 250 }, { bolts: 300 }, { emote: 4 }, { bolts: 400 }, { wapen: 'regenboog' }, { bolts: 500 }, { emote: 13 }, { bolts: 600 }, { bolts: 750 }, { speler: 'bobprime' }],
-        logs: c3Logs('OMEGA LOG', ['The truth: Rift Hunter is FUTURE BOB.', 'And there is a third Bob. From the END of time.', 'His name is OMEGA BOB. He made the rifts. He made Evil Bob. He made The Glitch.', 'Why? He lost all his friends in the future. He wants to rewrite the past.', 'Past Bob: "We can stop him by FIGHTING."', 'Future Bob: "We can stop him by being SMARTER."', 'Everybody has to choose: Past Bob or Future Bob.', 'Omega Bob\'s crown is visible in the sky.', 'Bob: "Maybe he does not need to be defeated. Maybe he needs a friend."', 'Bob vs Bob vs Bob. 🎬 BOB VS BOB']),
+        logs: c3Logs('OMEGA LOG', ['The truth: Rift Hunter is FUTURE BOB.', 'Future Bob saw what is coming: OMEGA BOB.', 'Omega Bob is the FINAL FORM of the Evil Bob virus: Evil Bob + all the code he stole from Bob.', 'Why? Because a virus only knows how to copy. It never had a single friend.', 'Past Bob: "We can stop him by FIGHTING."', 'Future Bob: "We can stop him by being SMARTER."', 'Everybody has to choose: Past Bob or Future Bob.', 'Omega Bob\'s crown is visible in the sky.', 'Bob: "Maybe he does not need to be defeated. Maybe he needs a friend."', 'Bob vs Bob vs Bob. 🎬 BOB VS BOB']),
         roadmap: [{ datum: '2027-11-01', tekst: '👑 Choose Past Bob or Future Bob' }, { datum: '2027-11-12', tekst: '⏸️ Time Stop lasts longer' }, { datum: '2027-11-20', tekst: '💚 Past Bob heals faster' }, { datum: '2027-11-30', tekst: '🎬 CHAPTER FINALE: BOB VS BOB' }] }
 });
 
@@ -443,14 +443,14 @@ Object.assign(SEIZOEN_MISSIES, {
     '2027-11': [
         { titel: 'THREE BOBS', arena: 'kasteel', soorten: ['rusher', 'schutter', 'tank', 'drone'], max: 6,
           stappen: [{ type: 'kills', aantal: 16, tekst: 'Defend the castle from Omega Bob\'s army' }, { type: 'generatoren', aantal: 4, tekst: 'Break the 4 omega pylons' }],
-          voor: [['futurebob', 'Omega Bob made EVERYTHING. The rifts. Evil Bob. The Glitch.'], ['bob', 'But why?!'], ['futurebob', 'In his future, he lost all his friends. He wants to rewrite the past.'], ['jij', 'Then we show him he is not alone.']],
+          voor: [['futurebob', 'Omega Bob is Evil Bob. The virus. The Glitch. ALL of it, in its final form.'], ['bob', 'But he has MY code inside him?!'], ['futurebob', 'Yes. He stole it when you were his prisoner. A virus can only copy... it never had a friend.'], ['jij', 'Then we show him he is not alone.']],
           tijdens: { 1: [['futurebob', 'The pylons give him power. Break them!']] },
-          na: [['omega', 'You think you can stop ME? I AM YOU. 👑'], ['bob', 'Then you know I never give up.']] },
+          na: [['omega', 'You think you can stop ME? I HAVE YOUR CODE. 👑'], ['bob', 'Then you know I never give up.']] },
         { titel: 'BOB VS BOB', arena: 'citadel', soorten: ['tank', 'rusher', 'drone'], max: 6,
           stappen: [{ type: 'kernen', aantal: 4, tekst: 'Collect the 4 friendship cores' }, { type: 'baas', baas: 'evilbob', tekst: 'Fight OMEGA BOB (round 1)' }],
-          voor: [['omega', 'Welcome to the end of time, little Bobs.'], ['bob', 'I do not want to fight you. I want to HELP you.'], ['omega', 'HELP? Nobody helped ME!']],
+          voor: [['omega', 'Welcome to the end of the servers, little Bobs.'], ['bob', 'I do not want to fight you. I want to HELP you.'], ['omega', 'HELP? Nobody helped ME!']],
           tijdens: { 1: [['omega', 'Friendship cores?! Those do not work on me! ...do they?']] },
-          na: [['omega', '...why would you still believe in me?'], ['bob', 'Because you are me. And I believe in me.'], ['futurebob', 'The final battle comes at the end of the season. Together. 🎬']] }
+          na: [['omega', '...why would you still believe in me?'], ['bob', 'Because a part of you is still me. And I believe in me.'], ['futurebob', 'The final battle comes at the end of the season. Together. 🎬']] }
     ]
 });
 
