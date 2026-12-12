@@ -6,7 +6,7 @@
 //   na het opstarten of er fouten waren.
 (() => {
     const me = document.currentScript, GAME = (me && me.dataset.game) || '';
-    if (!/^(ra|kd|sn|ag|bl|mc)$/.test(GAME)) return;
+    if (!/^(ra|kd|sn|ag|bl|mc|mw)$/.test(GAME)) return;
     const fouten = [];
     addEventListener('error', e => { if (fouten.length < 5 && e.message && !/Script error/i.test(e.message)) fouten.push(`${String(e.message).slice(0, 120)} @ ${String(e.filename || '').split('/').pop().split('?')[0]}:${e.lineno || 0}`); });
 
@@ -49,7 +49,20 @@
         }
         return window.firebase;
     }
-    let bezig = null;
+    let bezig = null, laatsteLabel = '';
+    /** waar ben je? (max 4 tekens, zodat 'g:xx:' + dit nooit langer is dan 9) */
+    function waar() {
+        try {
+            if (GAME === 'ra') return typeof gestart !== 'undefined' && gestart ? 'M' + String(typeof modus !== 'undefined' && modus ? modus : '').slice(0, 3) : 'L';
+            if (GAME === 'sn') return 'n' + game.night;
+            if (GAME === 'ag') return 'r' + Math.min(999, game.ronde);
+            if (GAME === 'bl') return slot ? 'd' + Math.min(999, dag) : 'm';
+            if (GAME === 'mc') return ik.binnen ? 'in' : wijkVan(Math.floor((ik.x - WEG) / BLOK), Math.floor((ik.z - WEG) / BLOK)).slice(0, 4);
+            if (GAME === 'mw') return spelBezig ? String(levelNr) : 'm';
+        } catch (e) { /* */ }
+        return '';
+    }
+    const label = () => { const w = waar().replace(/[^A-Za-z0-9]/g, '').slice(0, 4); return 'g:' + GAME + (w ? ':' + w : ''); };
     const aanmelden = () => bezig || (bezig = (async () => {
         try {
             const fb = await laadFirebase();
@@ -57,7 +70,9 @@
             if (!app.auth().currentUser) await app.auth().signInAnonymously();
             const ref = app.database().ref('presence/' + app.auth().currentUser.uid);
             await ref.onDisconnect().remove();
-            await ref.set('g:' + GAME);
+            await ref.set(label());
+            // 🗺️ elke 30 seconden: WAAR ben je in de game? (heel kort, max 9 tekens, bijv. 'g:sn:n3' = nacht 3. Nooit een naam!)
+            setInterval(() => { const l = label(); if (l !== laatsteLabel) { laatsteLabel = l; ref.set(l).catch(() => {}); } }, 30000);
             return true;
         } catch (e) { bezig = null; return false; /* (geen internet of geblokkeerd: dan tellen we gewoon niet mee) */ }
     })());

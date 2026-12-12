@@ -95,7 +95,7 @@
     }
     function kiesKleur(k) { W.kleur = k; W.kleurT = Date.now(); bewaarW(); pasKleurToe(k); sync(); toast('🎨 M&M style saved! Other games take it over (with the same account code)'); }
     function neemKleurOver() { if (wolk && wolk.k && (wolk.kt || 0) > (W.kleurT || 0)) { W.kleur = wolk.k; W.kleurT = wolk.kt; bewaarW(); pasKleurToe(wolk.k); toast('🎨 Your M&M style was taken over from another game!'); } }
-    setTimeout(async () => { if (W.kleur) pasKleurToe(W.kleur); const m = await vraag('mega', {}); if (m) { wolk = m; neemKleurOver(); if (W.gered && !m.r) sync(); } }, 4000);   // (Bob al eerder bevrijd? Dan laten we het de server alsnog weten)
+    setTimeout(async () => { if (W.kleur) pasKleurToe(W.kleur); const m = await vraag('mega', {}); if (m) { wolk = m; neemKleurOver(); verwerkPost(m); if (W.gered && !m.r) sync(); } }, 4000);   // (Bob al eerder bevrijd? Dan laten we het de server alsnog weten)
 
     // ================= 😈 DE EINDBAAS (als je het wachtwoord weet) =================
     function eindbaas() {
@@ -132,8 +132,25 @@
         .mmwBalk { height: 10px; border-radius: 5px; background: #1e293b; overflow: hidden; } .mmwBalk i { display: block; height: 100%; background: var(--mm-stijl, #22d3ee); }
         .mmwToast { position: fixed; left: 50%; top: 14%; transform: translateX(-50%); z-index: 99999; background: #0f172a; border: 2px solid var(--mm-stijl, #22d3ee); color: #fff; padding: 8px 14px; border-radius: 12px; font: 700 14px system-ui; pointer-events: none; transition: opacity .4s; }`;
     document.head.appendChild(css);
+    // 📬 BOB'S POSTKANTOOR: Bob vertelt je wat er in je ANDERE M&M-games is gebeurd (via je account-code)
+    const lees = (k, std) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || std; } catch (e) { return std; } };
+    let post = lees('mm_post', []);
+    const bewaarPost = () => { try { localStorage.setItem('mm_post', JSON.stringify(post.slice(0, 25))); } catch (e) { /* */ } };
+    function nieuwePost(tekst) { post.unshift({ t: Date.now(), tekst, nieuw: true }); bewaarPost(); tekenKnop(); toast('📬 New message from Bob!'); }
+    if (!post.length) { post.push({ t: Date.now(), tekst: "👋 Hi! I'm Bob. From now on I'll send you news from your OTHER M&M games here. (Use the same M&M account code in every game!)", nieuw: true }); bewaarPost(); }
+    function verwerkPost(m) {
+        const oud = lees('mm_post_snap', null), nu = { c: m.c || [], r: !!m.r, v: !!m.v, w: m.w || 0, s: m.s || SEIZOEN, g: m.g || {} };
+        try { localStorage.setItem('mm_post_snap', JSON.stringify(nu)); } catch (e) { /* */ }
+        if (!oud) return;   // (de eerste keer: alleen onthouden, nog geen post)
+        nu.c.filter(x => !oud.c.includes(x) && x !== GAME).forEach(x => nieuwePost(`💾 You found my chip in ${SPELLEN[x] || x}! That's ${nu.c.length}/6 secret words.`));
+        if (nu.r && !oud.r && !W.gered) nieuwePost("🤖 You freed me! THANK YOU! But... Evil Bob escaped into the servers. Go to 🌐 M&M World!");
+        if (nu.w > oud.w) nieuwePost(`🌐 You reached level ${nu.w} in M&M World! ${nu.w >= 25 ? 'You did it!' : 'Keep going, the virus is getting weaker...'}`);
+        if (nu.v && !oud.v) nieuwePost('✅ You deleted the Evil Bob virus! The whole M&M universe is safe. You are a true Virus Hunter. ☣');
+        if (nu.s === oud.s) Object.entries(nu.g).forEach(([x, n]) => { const d = n - (oud.g[x] || 0); if (x !== GAME && d >= 20) nieuwePost(`🏆 +${d} Mega Season points in ${SPELLEN[x] || x}! (now ${n})`); });
+        else nieuwePost(`🗓️ A new Mega Season started: ${SEIZOEN}! Everybody starts at 0 points again.`);
+    }
     const knop = document.createElement('button'); knop.id = 'mmwKnop'; knop.onclick = e => { e.stopPropagation(); open(); };
-    const tekenKnop = () => { knop.textContent = `🌍 ${W.p}`; knop.title = 'M&M Mega: mega season, Bob\'s adventure, M&M style'; };
+    const tekenKnop = () => { const n = post.filter(x => x.nieuw).length; knop.textContent = `🌍 ${W.p}${n ? ` 📬${n}` : ''}`; knop.title = 'M&M Mega: mega season, Bob\'s adventure, M&M style'; };
     document.body ? document.body.appendChild(knop) : addEventListener('DOMContentLoaded', () => document.body.appendChild(knop));
     tekenKnop();
     function toast(t) { const d = document.createElement('div'); d.className = 'mmwToast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => { d.style.opacity = 0; }, 2200); setTimeout(() => d.remove(), 2700); }
@@ -156,6 +173,8 @@
                 <p style="margin:0 0 6px;font-size:14px">Evil Bob kidnapped Bob! In every game a hidden <b>💾 chip</b> shows up sometimes while you play. Click it for a secret word. 6 words = the password.</p>
                 <div style="display:flex;gap:6px;flex-wrap:wrap">${VOLGORDE.map((x, i) => `<span style="padding:4px 8px;border-radius:8px;background:#1e293b;font-size:13px">${i + 1}. ${SPELLEN[x].split(' ')[0]} ${alleClues.has(x) ? `<b>${WOORD[x]}</b>` : '❓'}</span>`).join('')}</div>
                 ${W.gered ? '<p style="color:#4ade80;margin-top:8px">🏅 You already freed Bob in this game! 🌐 <b>M&M World</b> is unlocked for your account code.</p>' : `<div style="display:flex;gap:6px;margin-top:8px"><input id="mmwWacht" placeholder="Type the password (6 words)" style="flex:1;padding:8px;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff"><button id="mmwGo" style="padding:8px 12px;border-radius:8px;border:0;background:#ef4444;color:#fff;font-weight:700">😈 FIGHT</button></div><p id="mmwFout" style="color:#fca5a5;font-size:13px;min-height:16px"></p>`}
+                <h3>📬 BOB'S POST</h3>
+                <div style="display:grid;gap:6px;max-height:180px;overflow-y:auto">${post.slice(0, 10).map(x => `<div style="background:${x.nieuw ? '#0e7490' : '#1e293b'};border-radius:8px;padding:6px 10px;font-size:13px">${x.nieuw ? '🆕 ' : ''}${x.tekst}<div style="opacity:.6;font-size:11px">${new Date(x.t).toLocaleDateString('en-GB')}</div></div>`).join('')}</div>
                 <h3>🎨 M&M STYLE</h3>
                 <p style="margin:0 0 6px;font-size:14px">One color for all games: ${GAME === 'ra' ? 'your robot' : GAME === 'mc' ? 'your cars' : GAME === 'bl' ? 'your sweater' : 'the M&M buttons'} here, and the same in the other games (with the same code).</p>
                 <div style="display:flex;gap:8px;flex-wrap:wrap">${KLEUREN.map(k => `<button data-mmkleur="${k}" style="width:34px;height:34px;border-radius:50%;background:${k};border:3px solid ${W.kleur === k ? '#fff' : '#334155'}"></button>`).join('')}</div>
@@ -166,7 +185,8 @@
             if (go) go.onclick = () => { const w = kaart.querySelector('#mmwWacht').value.toUpperCase().replace(/[^A-Z]/g, ''); if (w !== WACHTWOORD) { kaart.querySelector('#mmwFout').textContent = '🔒 That is not the password. Collect all 6 words!'; return; } laag.remove(); eindbaas(); };
         };
         teken();
-        const m = await vraag('mega', {}); if (m) { wolk = m; neemKleurOver(); if (laag.isConnected) teken(); }
+        setTimeout(() => { post.forEach(x => { x.nieuw = false; }); bewaarPost(); tekenKnop(); }, 1500);   // (gelezen)
+        const m = await vraag('mega', {}); if (m) { wolk = m; neemKleurOver(); verwerkPost(m); if (laag.isConnected) teken(); }
     }
     // ================= ☣ HET EVIL BOB-VIRUS =================
     // Heb je Bob bevrijd? Dan is Evil Bob als VIRUS de servers in gevlucht... en dat merk je in je games:
@@ -271,6 +291,33 @@
         groot('🏆 EXCLUSIVE M&M STUDIOS REWARD', `You beat Evil Bob in 🌐 M&M World and saved the whole M&M universe!<br><br><b>${EXCLUSIEF[GAME]}</b><br><br><small>☣ Only for Virus Hunters: you can't get this any other way!</small>`);
     }
     if (W.exclusief) maakExclusiefBestaand();
+
+    // ================= 🖌️ SKINS UIT DE DEV HUB (Skin-maker) =================
+    // 🤖 Robot Arena: een Hub-skin kan ook een VORM hebben (koop je de kleur, dan krijg je de vorm erbij)
+    // 🏰 Kingdom Defense: torenskins (in de dagelijkse shop, betalen met BobC) • 🏙️ M&M City: autolak in de garage
+    let hubSkins = null;
+    async function haalHubSkins() {
+        if (window.MM_LIVE && window.MM_LIVE.skins) return window.MM_LIVE.skins;
+        if (window.__bobtest) return null;
+        try { const r = await fetch(DOORMAN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'live' }) }); return r.ok ? ((await r.json()).live || {}).skins || null : null; } catch (e) { return null; }
+    }
+    function pasHubSkinsToe() {
+        const sk = hubSkins || (window.MM_LIVE && window.MM_LIVE.skins); if (!sk) return;
+        try {
+            if (GAME === 'ra' && typeof opslag !== 'undefined' && typeof SPELER_SKINS !== 'undefined') (sk.ra || []).forEach(k => {
+                if (!k.vorm || k.vorm === 'standaard') return;
+                if (SPELER_SKINS[k.id]) SPELER_SKINS[k.id].vorm = k.vorm;
+                opslag.vormSkins = opslag.vormSkins || ['standaard'];
+                if (opslag.spelerSkins.includes(k.id) && !opslag.vormSkins.includes(k.vorm)) { opslag.vormSkins.push(k.vorm); if (typeof bewaar === 'function') bewaar(); toast(`🎨 ${k.naam}: the ${k.vorm.toUpperCase()} shape is now yours too! (🎒 Locker)`); }
+            });
+            if (GAME === 'kd' && typeof TOWER_SKINS !== 'undefined' && typeof sunsetTint === 'function') (sk.kd || []).forEach(k => {
+                if (TOWER_SKINS[k.id]) return;
+                TOWER_SKINS[k.id] = { name: k.naam, icon: '🖌️', unlock: null, bobshop: k.prijs, hub: true, plate: { tint: sunsetTint(k.kleur2, '#0f172a'), lighten: '#101820' }, top: { tint: sunsetTint(k.kleur, k.kleur2), lighten: '#202020' }, effect: typeof liveRing === 'function' ? liveRing(k.kleur, k.kleur2) : undefined };
+            });
+            if (GAME === 'mc' && typeof GARAGE !== 'undefined') (sk.mc || []).forEach(k => { if (!GARAGE.some(x => x[1] === '🖌️ ' + k.naam)) GARAGE.push([k.kleur, '🖌️ ' + k.naam, k.prijs]); });
+        } catch (e) { /* */ }
+    }
+    if (GAME === 'kd' || GAME === 'mc' || GAME === 'ra') { setTimeout(async () => { hubSkins = await haalHubSkins(); pasHubSkinsToe(); }, 3500); setInterval(pasHubSkinsToe, 5000); }
     setInterval(() => { if (!window.__bobtest && wolk && wolk.v && !W.exclusief) { maakExclusiefBestaand(); geefExclusief(); } }, 2000);
-    window.mmWereld = { punten, vindAanwijzing, eindbaas, kiesKleur, open, get W() { return W; }, WACHTWOORD, besmet, glitch, gluur, geefExclusief, maakExclusiefBestaand };
+    window.mmWereld = { punten, vindAanwijzing, eindbaas, kiesKleur, open, get W() { return W; }, WACHTWOORD, besmet, glitch, gluur, geefExclusief, maakExclusiefBestaand, verwerkPost, get post() { return post; } };
 })();
