@@ -206,5 +206,38 @@
         if (--glitchTik <= 0) { glitchTik = 25 + Math.random() * 30; glitch(); }
         if (--gluurTik <= 0) { gluurTik = 50 + Math.random() * 60; gluur(); }
     }, 1000);
-    window.mmWereld = { punten, vindAanwijzing, eindbaas, kiesKleur, open, get W() { return W; }, WACHTWOORD, besmet, glitch, gluur };
+    // ================= 🏆 EXCLUSIEVE BELONING: wie M&M World uitspeelt (Evil Bob verslagen) =================
+    // Elke game geeft iets wat je NERGENS anders kunt krijgen: de "☣ Virus Hunter"-spullen.
+    const EXCLUSIEF = {
+        ra: '🎨 "☣ Virus Hunter" robot colors + 5000 bolts', kd: '🏰 "☣ Virus Hunter" tower skin + a bonus', mc: '🚗 "☣ Virus Hunter" neon car paint + 5000 bolts',
+        bl: '🎧 "Antivirus headset" hat + a bonus', sn: '🎭 "☣ Virus Hunter" ghost costume + a bonus', ag: '🖥️ "☣ Antivirus Terminal" screen style + a bonus'
+    };
+    function maakExclusiefBestaand() {   // (elke keer bij het opstarten: het exclusieve ding moet in de game bestaan, zodat je hem kunt gebruiken)
+        try {
+            if (GAME === 'ra' && typeof SPELER_SKINS !== 'undefined') SPELER_SKINS.virusjager = { naam: '☣ Virus Hunter', exclusief: true, metaal: '#052e16', donker: '#020617', accent: '#4ade80', accent2: '#ef4444', kleur: '#22c55e', fel: '#bbf7d0' };
+            if (GAME === 'kd' && typeof TOWER_SKINS !== 'undefined' && typeof sunsetTint === 'function') TOWER_SKINS.virusHunter = { name: '☣ Virus Hunter', icon: '☣', unlock: null, crossover: true, plate: { tint: sunsetTint('#14532d', '#020617'), lighten: '#06200f' }, top: { tint: sunsetTint('#4ade80', '#ef4444'), lighten: '#0a2a10' }, effect: typeof liveRing === 'function' ? liveRing('rgba(74, 222, 128, 0.9)', 'rgba(239, 68, 68, 0.85)') : undefined };
+            if (GAME === 'mc' && typeof GARAGE !== 'undefined' && !GARAGE.some(x => x[1] === '☣ Virus Hunter')) GARAGE.push(['#39ff14', '☣ Virus Hunter', 0]);
+            if (GAME === 'bl' && typeof HOEDEN !== 'undefined') { HOEDEN.virusjager = ['🎧', 'Antivirus-koptelefoon', 'Antivirus headset']; if (!tekenPoppetje.mmVirus) { const oud = tekenPoppetje; tekenPoppetje = function (g, sx, sy, ...rest) { oud(g, sx, sy, ...rest); if (typeof skin !== 'undefined' && skin.hoed === 'virusjager') { g.fillStyle = '#111827'; g.fillRect(sx - 2, sy - 4, 24, 3); g.fillStyle = '#4ade80'; g.fillRect(sx - 4, sy + 1, 5, 9); g.fillRect(sx + 19, sy + 1, 5, 9); g.fillStyle = '#334155'; g.fillRect(sx + 9, sy - 11, 2, 7); g.fillStyle = Math.sin(performance.now() / 200) > 0 ? '#ef4444' : '#4ade80'; g.fillRect(sx + 8, sy - 14, 4, 4); } }; tekenPoppetje.mmVirus = true; } }
+            if (GAME === 'sn' && typeof KOSTUUMS !== 'undefined') { KOSTUUMS.virus = ['☣', 'Virus Hunter']; if (typeof zetKostuum === 'function') zetKostuum('virus'); }
+            if (GAME === 'ag' && typeof STIJLEN !== 'undefined' && !STIJLEN.some(x => x[0] === 'layout-virus')) {
+                STIJLEN.push(['layout-virus', '☣ Antivirus Terminal']);
+                css.textContent += 'body.layout-virus { background: radial-gradient(#052e16, #000) !important; color: #4ade80 !important; font-family: monospace !important; } body.layout-virus * { border-color: #22c55e !important; } body.layout-virus #game-title { color: #4ade80 !important; text-shadow: 0 0 12px #22c55e, 3px 0 #ef4444 !important; }';
+            }
+        } catch (e) { /* */ }
+    }
+    function geefExclusief() {
+        try {
+            if (GAME === 'ra' && typeof opslag !== 'undefined') { if (!opslag.spelerSkins.includes('virusjager')) opslag.spelerSkins.push('virusjager'); opslag.gekozen.speler = 'virusjager'; if (typeof trekSpelerSkinAan === 'function') trekSpelerSkinAan('virusjager'); opslag.bolts += 5000; bewaar(); }
+            if (GAME === 'kd' && typeof game !== 'undefined' && game.progress) { game.progress.data.ownedSkins = game.progress.data.ownedSkins || {}; game.progress.data.ownedSkins.virusHunter = true; game.progress.save(); }
+            if (GAME === 'mc' && typeof autoKleur !== 'undefined') { autoKleur = '#39ff14'; try { autos.filter(a => a.eigen).forEach(a => a.model.userData.lijf.material.color.set('#39ff14')); } catch (e) { /* */ } bolts += 5000; bewaar(); }
+            if (GAME === 'bl' && typeof skin !== 'undefined') { skin.hoed = 'virusjager'; if (typeof bewaarSkin === 'function') bewaarSkin(); }
+            if (GAME === 'ag' && typeof game !== 'undefined' && game.screen) { const i = STIJLEN.findIndex(x => x[0] === 'layout-virus'); if (i >= 0) { game.screen.stijl = i - 1; game.screen.nextStyle(false); try { localStorage.setItem('ag_stijl', String(i)); } catch (e) { /* */ } } }
+            if (GAME !== 'ra' && GAME !== 'mc') for (let i = 0; i < 3; i++) beloon();   // (+ een flinke bonus in de munten van die game)
+        } catch (e) { /* */ }
+        W.exclusief = true; bewaarW();
+        groot('🏆 EXCLUSIVE M&M STUDIOS REWARD', `You beat Evil Bob in 🌐 M&M World and saved the whole M&M universe!<br><br><b>${EXCLUSIEF[GAME]}</b><br><br><small>☣ Only for Virus Hunters: you can't get this any other way!</small>`);
+    }
+    if (W.exclusief) maakExclusiefBestaand();
+    setInterval(() => { if (!window.__bobtest && wolk && wolk.v && !W.exclusief) { maakExclusiefBestaand(); geefExclusief(); } }, 2000);
+    window.mmWereld = { punten, vindAanwijzing, eindbaas, kiesKleur, open, get W() { return W; }, WACHTWOORD, besmet, glitch, gluur, geefExclusief, maakExclusiefBestaand };
 })();
