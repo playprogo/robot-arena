@@ -209,16 +209,49 @@
     // ================= 🏆 EXCLUSIEVE BELONING: wie M&M World uitspeelt (Evil Bob verslagen) =================
     // Elke game geeft iets wat je NERGENS anders kunt krijgen: de "☣ Virus Hunter"-spullen.
     const EXCLUSIEF = {
-        ra: '🎨 "☣ Virus Hunter" robot colors + 5000 bolts', kd: '🏰 "☣ Virus Hunter" tower skin + a bonus', mc: '🚗 "☣ Virus Hunter" neon car paint + 5000 bolts',
+        ra: '🤖 "☣ Virus Hunter" robot SKIN + matching colors + 5000 bolts (🎒 Locker)', kd: '🏰 "☣ Virus Hunter" tower skin + a bonus', mc: '🚗 "☣ Virus Hunter" neon car paint + 5000 bolts',
         bl: '🎧 "Antivirus headset" hat + a bonus', sn: '🎭 "☣ Virus Hunter" ghost costume + a bonus', ag: '🖥️ "☣ Antivirus Terminal" screen style + a bonus'
     };
     function maakExclusiefBestaand() {   // (elke keer bij het opstarten: het exclusieve ding moet in de game bestaan, zodat je hem kunt gebruiken)
         try {
             if (GAME === 'ra' && typeof SPELER_SKINS !== 'undefined') SPELER_SKINS.virusjager = { naam: '☣ Virus Hunter', exclusief: true, metaal: '#052e16', donker: '#020617', accent: '#4ade80', accent2: '#ef4444', kleur: '#22c55e', fel: '#bbf7d0' };
+            if (GAME === 'ra' && typeof VORM_SKINS !== 'undefined' && typeof maakVormModel === 'function') {   // 🤖 de VIRUS HUNTER-robot (een echte skin, geen kleur)
+                VORM_SKINS.virusHunter = { naam: '☣ Virus Hunter', seizoenPas: 'exclusief', uitleg: 'EXCLUSIVE: beat Evil Bob in M&M World! Antivirus suit, laptop backpack and a datastick.' };
+                if (typeof VORM_ICOON !== 'undefined') VORM_ICOON.virusHunter = '☣';
+                if (typeof VORM_KOP !== 'undefined') VORM_KOP.virusHunter = [2.05, 0];
+                if (!maakVormModel.mmVirus) {
+                    const oudModel = maakVormModel;
+                    maakVormModel = function (id, kleur) {
+                        if (id !== 'virusHunter') return oudModel(id, kleur);
+                        const g = new THREE.Group(), benen = [];
+                        const m = (c, extra = {}) => new THREE.MeshStandardMaterial({ color: c, metalness: 0.4, roughness: 0.5, ...extra }), licht = c => new THREE.MeshBasicMaterial({ color: c });
+                        const deel = (geo, mt, x, y, z, ouder = g) => { const d = new THREE.Mesh(geo, mt); d.position.set(x, y, z); d.castShadow = true; ouder.add(d); return d; };
+                        const pak = m(kleur || '#166534'), donker = m('#0f172a'), groen = licht('#4ade80'), rood = licht('#ef4444');
+                        [-0.16, 0.16].forEach(x => { const heup = new THREE.Group(); heup.position.set(x, 0.8, 0); g.add(heup); deel(new THREE.BoxGeometry(0.2, 0.75, 0.2), pak, 0, -0.37, 0, heup); deel(new THREE.BoxGeometry(0.26, 0.12, 0.4), donker, 0, -0.75, -0.06, heup); deel(new THREE.BoxGeometry(0.22, 0.05, 0.22), groen, 0, -0.5, 0, heup); benen.push({ heup, kant: Math.sign(x) }); });
+                        deel(new THREE.BoxGeometry(0.6, 0.7, 0.38), pak, 0, 1.2, 0);                                   // het antivirus-pak
+                        deel(new THREE.BoxGeometry(0.62, 0.06, 0.4), groen, 0, 0.98, 0); deel(new THREE.BoxGeometry(0.62, 0.06, 0.4), groen, 0, 1.42, 0);   // gloeiende strepen
+                        deel(new THREE.CircleGeometry(0.11, 3), rood, 0, 1.22, -0.2).rotation.y = Math.PI;               // ☣ op de borst
+                        deel(new THREE.BoxGeometry(0.5, 0.42, 0.08), m('#334155', { metalness: 0.8 }), 0, 1.25, 0.24);  // 💻 laptop op zijn rug
+                        deel(new THREE.BoxGeometry(0.16, 0.16, 0.01), licht('#22d3ee'), 0, 1.25, 0.285);
+                        deel(new THREE.SphereGeometry(0.26, 16, 12), pak, 0, 1.75, 0);                                  // helm
+                        deel(new THREE.BoxGeometry(0.4, 0.14, 0.1), new THREE.MeshStandardMaterial({ color: '#052e16', emissive: '#22c55e', emissiveIntensity: 1.2, metalness: 0.9, roughness: 0.1 }), 0, 1.77, -0.21);   // groen vizier
+                        deel(new THREE.CylinderGeometry(0.015, 0.015, 0.25, 6), donker, 0.12, 2.05, 0); deel(new THREE.SphereGeometry(0.05, 8, 8), groen, 0.12, 2.19, 0);   // antenne
+                        [-0.4, 0.4].forEach(x => deel(new THREE.BoxGeometry(0.15, 0.52, 0.15), pak, x, 1.2, 0));
+                        deel(new THREE.BoxGeometry(0.07, 0.18, 0.07), groen, 0.4, 0.86, -0.08);                         // 💾 de datastick in zijn hand
+                        g.userData.benen = benen; g.userData.onderstel = benen.map(b => b.heup);
+                        return g;
+                    };
+                    maakVormModel.mmVirus = true;
+                }
+            }
             if (GAME === 'kd' && typeof TOWER_SKINS !== 'undefined' && typeof sunsetTint === 'function') TOWER_SKINS.virusHunter = { name: '☣ Virus Hunter', icon: '☣', unlock: null, crossover: true, plate: { tint: sunsetTint('#14532d', '#020617'), lighten: '#06200f' }, top: { tint: sunsetTint('#4ade80', '#ef4444'), lighten: '#0a2a10' }, effect: typeof liveRing === 'function' ? liveRing('rgba(74, 222, 128, 0.9)', 'rgba(239, 68, 68, 0.85)') : undefined };
             if (GAME === 'mc' && typeof GARAGE !== 'undefined' && !GARAGE.some(x => x[1] === '☣ Virus Hunter')) GARAGE.push(['#39ff14', '☣ Virus Hunter', 0]);
             if (GAME === 'bl' && typeof HOEDEN !== 'undefined') { HOEDEN.virusjager = ['🎧', 'Antivirus-koptelefoon', 'Antivirus headset']; if (!tekenPoppetje.mmVirus) { const oud = tekenPoppetje; tekenPoppetje = function (g, sx, sy, ...rest) { oud(g, sx, sy, ...rest); if (typeof skin !== 'undefined' && skin.hoed === 'virusjager') { g.fillStyle = '#111827'; g.fillRect(sx - 2, sy - 4, 24, 3); g.fillStyle = '#4ade80'; g.fillRect(sx - 4, sy + 1, 5, 9); g.fillRect(sx + 19, sy + 1, 5, 9); g.fillStyle = '#334155'; g.fillRect(sx + 9, sy - 11, 2, 7); g.fillStyle = Math.sin(performance.now() / 200) > 0 ? '#ef4444' : '#4ade80'; g.fillRect(sx + 8, sy - 14, 4, 4); } }; tekenPoppetje.mmVirus = true; } }
-            if (GAME === 'sn' && typeof KOSTUUMS !== 'undefined') { KOSTUUMS.virus = ['☣', 'Virus Hunter']; if (typeof zetKostuum === 'function') zetKostuum('virus'); }
+            if (GAME === 'sn' && typeof KOSTUUMS !== 'undefined' && typeof zetKostuum === 'function') {   // 🎭 klik op het kostuum-bordje = Virus Hunter aan/uit
+                KOSTUUMS.virus = ['☣', 'Virus Hunter (click = off)'];
+                const zet = () => { zetKostuum(W.kostuumUit ? new Date().getMonth() + 1 : 'virus'); const l = document.getElementById('kostuumLabel'); if (l) { l.style.cursor = 'pointer'; l.title = 'Click: Virus Hunter costume on/off'; if (W.kostuumUit) l.textContent += ' (click = ☣ Virus Hunter)'; l.onclick = e => { e.stopPropagation(); W.kostuumUit = !W.kostuumUit; bewaarW(); zet(); toast(W.kostuumUit ? '🎭 Monthly costume' : '☣ Virus Hunter costume'); }; } };
+                zet();
+            }
             if (GAME === 'ag' && typeof STIJLEN !== 'undefined' && !STIJLEN.some(x => x[0] === 'layout-virus')) {
                 STIJLEN.push(['layout-virus', '☣ Antivirus Terminal']);
                 css.textContent += 'body.layout-virus { background: radial-gradient(#052e16, #000) !important; color: #4ade80 !important; font-family: monospace !important; } body.layout-virus * { border-color: #22c55e !important; } body.layout-virus #game-title { color: #4ade80 !important; text-shadow: 0 0 12px #22c55e, 3px 0 #ef4444 !important; }';
@@ -227,7 +260,7 @@
     }
     function geefExclusief() {
         try {
-            if (GAME === 'ra' && typeof opslag !== 'undefined') { if (!opslag.spelerSkins.includes('virusjager')) opslag.spelerSkins.push('virusjager'); opslag.gekozen.speler = 'virusjager'; if (typeof trekSpelerSkinAan === 'function') trekSpelerSkinAan('virusjager'); opslag.bolts += 5000; bewaar(); }
+            if (GAME === 'ra' && typeof opslag !== 'undefined') { if (!opslag.spelerSkins.includes('virusjager')) opslag.spelerSkins.push('virusjager'); opslag.gekozen.speler = 'virusjager'; if (typeof trekSpelerSkinAan === 'function') trekSpelerSkinAan('virusjager'); opslag.vormSkins = opslag.vormSkins || ['standaard']; if (!opslag.vormSkins.includes('virusHunter')) opslag.vormSkins.push('virusHunter'); opslag.bolts += 5000; bewaar(); }
             if (GAME === 'kd' && typeof game !== 'undefined' && game.progress) { game.progress.data.ownedSkins = game.progress.data.ownedSkins || {}; game.progress.data.ownedSkins.virusHunter = true; game.progress.save(); }
             if (GAME === 'mc' && typeof autoKleur !== 'undefined') { autoKleur = '#39ff14'; try { autos.filter(a => a.eigen).forEach(a => a.model.userData.lijf.material.color.set('#39ff14')); } catch (e) { /* */ } bolts += 5000; bewaar(); }
             if (GAME === 'bl' && typeof skin !== 'undefined') { skin.hoed = 'virusjager'; if (typeof bewaarSkin === 'function') bewaarSkin(); }
