@@ -235,7 +235,7 @@
     setInterval(() => {
         const nu = besmet();
         if (nu !== virusAan) { virusAan = nu; bordje.style.display = nu ? 'block' : 'none'; if (nu) setTimeout(() => toast('☣ Something is wrong... Evil Bob is in your game!'), 3000); }
-        if (wolk && wolk.v && !W.genezen && W.gered) { W.genezen = true; bewaarW(); groot('✅ VIRUS DELETED!', 'You defeated Evil Bob in 🌐 M&M World. Your games are clean again! 🎉'); }
+        if (wolk && wolk.v && !W.genezen && (W.gered || wolk.r)) { W.genezen = true; bewaarW(); groot('✅ VIRUS DELETED!', 'You defeated Evil Bob in 🌐 M&M World. Your games are clean again! 🎉'); }
         if (!virusAan) return;
         if (--glitchTik <= 0) { glitchTik = 25 + Math.random() * 30; glitch(); }
         if (--gluurTik <= 0) { gluurTik = 50 + Math.random() * 60; gluur(); }
@@ -333,5 +333,7 @@
     }
     if (GAME === 'kd' || GAME === 'mc' || GAME === 'ra') { setTimeout(async () => { hubSkins = await haalHubSkins(); pasHubSkinsToe(); }, 3500); setInterval(pasHubSkinsToe, 5000); }
     setInterval(() => { if (!window.__bobtest && wolk && wolk.v && !W.exclusief) { maakExclusiefBestaand(); geefExclusief(); } }, 2000);
+    // 🔄 elke 3 minuten opnieuw kijken wat de server weet (zo zie je nieuws uit M&M World zonder de game te herstarten)
+    setInterval(async () => { if (document.hidden || window.__bobtest) return; const m = await vraag('mega', {}); if (m) { wolk = m; neemKleurOver(); verwerkPost(m); verwerkChapters(m); } }, 180000);
     window.mmWereld = { punten, vindAanwijzing, eindbaas, kiesKleur, open, get W() { return W; }, WACHTWOORD, besmet, glitch, gluur, geefExclusief, maakExclusiefBestaand, verwerkPost, verwerkChapters, get post() { return post; } };
 })();
