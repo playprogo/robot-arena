@@ -93,6 +93,7 @@ function modiKill(robot) {
 /** mag je dit wapen kiezen? (true = nee, het zit op slot) */
 function modiWapenSlot(id) {
     if (modus === 'gungame' && mv && !mv.wissel) { toonPopup('🔫 GUN GAME: get a kill for the next weapon!', '#fde047'); return true; }
+    if (typeof versus !== 'undefined' && versus && typeof partyVariant !== 'undefined' && partyVariant === 'gungame' && typeof gunStap !== 'undefined' && id !== GUNGAME_WAPENS[gunStap]) { toonPopup('🔫 GUN GAME: get a kill for the next weapon!', '#fde047'); return true; }   // (ook in Party Gun Game: P1 én P2)
     if (modus === 'storm' && mv && !mv.wissel) { toonPopup('⛈️ NO WEAPONS! Just run!', '#a855f7'); return true; }
     return false;
 }

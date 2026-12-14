@@ -38,7 +38,7 @@ function brMatchmaking() {
             clearInterval(zoek);
             vak.innerHTML = `<h2>👑 BATTLE ROYALE</h2>
                 <div class="brMatch">👤 1 PLAYER (YOU) + 🤖 ${BR_SPELERS - 1} BOTS</div>
-                <div style="color:#94a3b8;max-width:420px">Online matchmaking with real players is coming later. For now you fight ${BR_SPELERS - 1} bots. They fight each other too! Stay inside the storm circle. Last robot standing wins!</div>
+                <div style="color:#94a3b8;max-width:420px">You fight ${BR_SPELERS - 1} bots. They fight each other too! Stay inside the storm circle. Last robot standing wins!</div><div style="color:#fde047;max-width:420px;margin-top:6px">🪂 Want to play WITH a friend? Go to 🌐 ONLINE, make a room and pick 🪂 BR DUO!</div>
                 <button class="knop" id="brStart">🪂 DROP IN!</button><button class="terug" id="brTerug">◀ BACK</button>`;
             document.getElementById('brStart').addEventListener('click', e => { e.stopPropagation(); vak.classList.add('verborgen'); startBR(); });
             document.getElementById('brTerug').addEventListener('click', e => { e.stopPropagation(); vak.classList.add('verborgen'); });
@@ -59,7 +59,7 @@ function startBR() {
         const hoek = (i / (BR_SPELERS - 1)) * Math.PI * 2, r = 10 + Math.random() * (half - 16);
         const bot = spawnRobot('brbot', Math.cos(hoek) * r, Math.sin(hoek) * r, false);
         bot.userData.brNaam = namen[i];
-        bot.userData.materialen[1].color.setHSL(Math.random(), 0.75, 0.5);   // elke bot een eigen kleur
+        bot.userData.brKleur = Math.random(); bot.userData.materialen[1].color.setHSL(bot.userData.brKleur, 0.75, 0.5);   // elke bot een eigen kleur
         bot.userData.herlaad = 3 + Math.random() * 2;   // even wachten bij de start
         naamBordje(bot, namen[i]);
     }
@@ -88,11 +88,12 @@ const brLevend = () => vijanden.filter(v => v.userData.soort.aanval === 'br');
 function brDenkt(robot, dt) {
     const u = robot.userData, s = u.soort;
     u.zoekTimer = (u.zoekTimer || 0) - dt;
-    if (u.zoekTimer <= 0 || (u.doelwit && u.doelwit !== 'jij' && !vijanden.includes(u.doelwit))) {
+    if (u.zoekTimer <= 0 || (u.doelwit && u.doelwit !== 'jij' && !u.doelwit.vriend && !vijanden.includes(u.doelwit))) {
         u.zoekTimer = 1;
         let beste = 24, doelwit = null;
         if (!dood) { const d = Math.hypot(camera.position.x - robot.position.x, camera.position.z - robot.position.z); if (d < beste) { beste = d; doelwit = 'jij'; } }
         brLevend().forEach(b => { if (b === robot) return; const d = b.position.distanceTo(robot.position); if (d < beste) { beste = d; doelwit = b; } });
+        if (coop && coop.br) brDuoSpelers().forEach(sp => { const d = Math.hypot(sp.x - robot.position.x, sp.z - robot.position.z); if (d < beste) { beste = d; doelwit = sp; } });   // 🪂 je vrienden
         u.doelwit = doelwit;
     }
     // buiten de storm? dan eerst naar binnen!
@@ -107,7 +108,7 @@ function brDenkt(robot, dt) {
         u.kijkRichting = { x: dx / d, z: dz / d };
         return { x: dx / d, z: dz / d };
     }
-    const doel = u.doelwit === 'jij' ? camera.position : u.doelwit.position;
+    const doel = u.doelwit === 'jij' ? camera.position : u.doelwit.vriend ? u.doelwit.plek : u.doelwit.position;
     const dx = doel.x - robot.position.x, dz = doel.z - robot.position.z, d = Math.hypot(dx, dz) || 1;
     const naar = { x: dx / d, z: dz / d };
     u.kijkRichting = naar;
@@ -116,7 +117,7 @@ function brDenkt(robot, dt) {
     else if (d < 5) beweeg = { x: -naar.x, z: -naar.z };
     else beweeg = { x: -naar.z * u.kant * 0.8, z: naar.x * u.kant * 0.8 };   // zijwaarts
     if (Math.random() < dt * 0.4) u.kant *= -1;
-    if (u.herlaad <= 0 && d < 16 && (u.doelwit !== 'jij' || kanZien(robot))) {
+    if (u.herlaad <= 0 && d < 16 && (u.doelwit !== 'jij' || kanZien(robot)) ) {
         u.herlaad = BR_BOT_VUUR[0] + Math.random() * (BR_BOT_VUUR[1] - BR_BOT_VUUR[0]);
         brSchiet(robot, doel);
     }
@@ -145,11 +146,11 @@ function brRaak(robot, schade, doder) {
 function brBotWeg(robot) {
     if (modus !== 'br' || robot.userData.soort.aanval !== 'br') return;
     const doder = robot.userData.brDoder || 'jij';
-    const naam = doder === 'jij' ? 'YOU' : doder === 'storm' ? '⛈️ STORM' : doder.userData.brNaam;
+    const naam = doder === 'jij' ? (coop && coop.br ? 'TEAM' : 'YOU') : doder === 'storm' ? '⛈️ STORM' : doder.userData.brNaam;
     if (doder === 'jij') { br.kills++; toonPopup(`💥 YOU DESTROYED ${robot.userData.brNaam.toUpperCase()}!`, '#fde047'); }
     killRegel(naam, robot.userData.brNaam, doder === 'jij');
     if (Math.random() < 0.5) maakPowerUp(robot.position.clone());   // loot!
-    setTimeout(() => { if (modus === 'br' && !dood && !gewonnen && brLevend().length === 0) brEindScherm(true); }, 400);
+    setTimeout(() => { if (modus === 'br' && (!dood || (coop && coop.br)) && !gewonnen && brLevend().length === 0) brEindScherm(true); }, 400);   // (in duo wint het hele team, ook wie neer ligt)
 }
 function killRegel(doder, slachtoffer, jij) {
     const feed = document.getElementById('killFeed');
@@ -165,9 +166,10 @@ function updateBR(dt) {
     if (modus !== 'br' || !br) return;
     // ⛈️ de storm
     const fase = BR_STORM[Math.min(br.fase, BR_STORM.length - 1)];
-    br.tijd -= dt;
+    const gast = coop && coop.br && coopGast();   // 🪂 de gast krijgt de storm van de host
+    if (!gast) br.tijd -= dt;
     const fGrootte = fase[2] * half;   // (de grootte is een deel van de map)
-    if (!br.krimpt && br.tijd <= 0) { br.krimpt = true; br.tijd = fase[1]; br.vanStraal = br.straal; toonBanner('⛈️ THE STORM IS CLOSING IN!', 'GET INSIDE THE CIRCLE!', true); }
+    if (gast) { /* (storm van de host) */ } else if (!br.krimpt && br.tijd <= 0) { br.krimpt = true; br.tijd = fase[1]; br.vanStraal = br.straal; toonBanner('⛈️ THE STORM IS CLOSING IN!', 'GET INSIDE THE CIRCLE!', true); }
     else if (br.krimpt) {
         br.straal = fGrootte + (br.vanStraal - fGrootte) * Math.max(0, br.tijd / fase[1]);
         if (br.tijd <= 0) { br.krimpt = false; br.fase++; br.tijd = BR_STORM[Math.min(br.fase, BR_STORM.length - 1)][0]; }
@@ -179,7 +181,8 @@ function updateBR(dt) {
         br.stormTik = 0.5;
         const schade = fase[3] * 0.5;
         if (gestart && !dood && Math.hypot(camera.position.x, camera.position.z) > br.straal) { auw(schade / (VIJAND_SCHADE * moei().schade)); toonPopup('⛈️ YOU ARE IN THE STORM!', '#c084fc'); }
-        brLevend().forEach(b => { if (Math.hypot(b.position.x, b.position.z) > br.straal) brRaak(b, schade * 0.15, 'storm'); });
+        if (!gast) brLevend().forEach(b => { if (Math.hypot(b.position.x, b.position.z) > br.straal) brRaak(b, schade * 0.15, 'storm'); });
+        if (coop && coop.br) brDuoCheck();   // 🪂 reviven + is het hele team neer?
     }
     // 🔴 bot-kogels: raken andere bots of jou
     for (let i = brKogels.length - 1; i >= 0; i--) {
@@ -189,7 +192,9 @@ function updateBR(dt) {
         const p = k.mesh.position;
         let weg = k.tijd <= 0 || Math.abs(p.x) > half - 0.5 || Math.abs(p.z) > half - 0.5 || p.y < 0;
         if (!weg && kisten.some(kist => Math.abs(kist.position.x - p.x) < 1.05 && Math.abs(kist.position.z - p.z) < 1.05 && p.y < 2.05)) weg = true;
+        if (k.beeld) { if (weg) { scene.remove(k.mesh); brKogels.splice(i, 1); } continue; }   // 🪂 gast: deze kogel is alleen om te zien (de host bepaalt wie geraakt wordt)
         if (!weg && !dood && p.distanceTo(camera.position) < 0.7) { auw(BR_BOT_SCHADE, vijanden.includes(k.van) ? k.van : null); weg = true; }
+        if (!weg && coop && coop.br) { const sp = brDuoSpelers().find(x => Math.hypot(x.x - p.x, x.z - p.z) < 0.7 && Math.abs(x.plek.y - 0.3 - p.y) < 1.2); if (sp) { stuur('raak', { to: sp.id, dmg: Math.round(BR_BOT_SCHADE * VIJAND_SCHADE * moei().schade * 100) / 100 }); weg = true; } }
         if (!weg) {
             const geraakt = brLevend().find(b => b !== k.van && Math.hypot(b.position.x - p.x, b.position.z - p.z) < 0.8 && p.y < 2.4);
             if (geraakt) { brRaak(geraakt, BR_BOT_TEGEN_BOT, vijanden.includes(k.van) ? k.van : 'storm'); vonken(p.clone(), '#fde047', 4, 3); weg = true; }
@@ -208,7 +213,7 @@ function updateBR(dt) {
     // 📊 HUD
     const el = document.getElementById('brInfo');
     el.classList.toggle('verborgen', !gestart || !spelBezig);
-    const levend = brLevend().length + (dood ? 0 : 1);
+    const levend = brLevend().length + (dood ? 0 : 1) + (coop && coop.br ? brDuoSpelers().length : 0);
     el.textContent = `👥 ${levend} ALIVE • 💀 ${br.kills} KILLS • ⛈️ ${br.krimpt ? 'CLOSING!' : `STORM IN ${Math.ceil(br.tijd)}s`}`;
 }
 
@@ -313,4 +318,103 @@ function openKist(k) {
         toonPopup('📦 +25 HEALTH + POWER-UP!', '#4ade80');
     }
     setTimeout(() => scene.remove(k.mesh), 4000);
+}
+
+// =====================================================================
+// 🪂 BR DUO: Battle Royale MET je vrienden (via een online kamer, net als co-op)
+//   De HOST bestuurt de bots en de storm en stuurt alles 10x per seconde door (online.js: updateCoop).
+//   De map is bij iedereen precies hetzelfde: we bouwen hem met een "zaadje" (seed) uit de kamercode.
+//   Neer? Dan lig je op de grond. Een teammaatje dat 3 seconden naast je staat, haalt je terug (REVIVE).
+//   Het hele team neer = verloren. Alle bots weg = het hele team wint!
+// =====================================================================
+/** 🌱 een toevalsgenerator met een zaadje: dezelfde code = dezelfde "toevallige" getallen op elke computer */
+function brZaad(tekst) { let h = 1779033703; for (const c of String(tekst)) h = Math.imul(h ^ c.charCodeAt(0), 3432918353); return () => { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; }
+/** de andere spelers in de kamer die nog leven */
+function brDuoSpelers() {
+    if (typeof laatsteSpelers === 'undefined') return [];
+    return Object.entries(laatsteSpelers).filter(([id, sp]) => id !== mijnId && sp && sp.hp > 0).map(([id, sp]) => ({ id, x: sp.x, z: sp.z, vriend: true, plek: new THREE.Vector3(sp.x, sp.y, sp.z) }));
+}
+function startBrDuo() {
+    coop = { start: Date.now(), br: true };
+    versus = null;
+    modus = 'br';
+    document.body.classList.add('br');
+    vijanden.slice().forEach(v => scene.remove(v)); vijanden.length = 0;
+    levensBalken.forEach(b => scene.remove(b)); levensBalken.length = 0;
+    vijandKogels.forEach(k => scene.remove(k.mesh)); vijandKogels.length = 0;
+    spawnRij = []; golfPauze = 0; golfTotaal = 0; golf = 0;
+    // 🗺️ dezelfde map voor iedereen
+    const rnd = brZaad(typeof kamerCode !== 'undefined' && kamerCode ? kamerCode : 'MM'), echt = Math.random;
+    Math.random = rnd;
+    let landX = 0, landZ = 0;
+    try { maakGroteMap(); landX = (rnd() - 0.5) * (half - 10); landZ = (rnd() - 0.5) * (half - 10); } finally { Math.random = echt; }
+    // 🤖 de bots (alleen de host maakt ze; de anderen krijgen ze via de host)
+    if (!coopGast()) {
+        const aantal = BR_SPELERS - Math.max(2, Object.keys(laatsteSpelers || {}).length), namen = BR_NAMEN.slice().sort(() => Math.random() - 0.5);
+        for (let i = 0; i < aantal; i++) {
+            const hoek = (i / aantal) * Math.PI * 2, r = 10 + Math.random() * (half - 16);
+            const bot = spawnRobot('brbot', Math.cos(hoek) * r, Math.sin(hoek) * r, false);
+            bot.userData.brNaam = namen[i]; bot.userData.brKleur = Math.random(); bot.userData.materialen[1].color.setHSL(bot.userData.brKleur, 0.75, 0.5);
+            bot.userData.herlaad = 4 + Math.random() * 2;
+            naamBordje(bot, namen[i]);
+        }
+    }
+    const muur = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 14, 64, 1, true), new THREE.MeshBasicMaterial({ color: '#a855f7', transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
+    muur.position.y = 7; scene.add(muur);
+    br = { straal: half * 1.45, vanStraal: half * 1.45, fase: 0, tijd: BR_STORM[0][0], krimpt: false, muur, kills: 0, lootTimer: 6, stormTik: 0, revive: {} };
+    muur.scale.set(br.straal, 1, br.straal);
+    // 🪂 jullie landen samen
+    const n = (typeof mijnNummer !== 'undefined' ? mijnNummer : 1) - 1;
+    camera.position.set(landX + (n % 2) * 2.5, 1.6, landZ + Math.floor(n / 2) * 2.5);
+    bob.visible = false;
+    Object.entries(laatsteSpelers || {}).forEach(([id, sp]) => { if (id !== mijnId) spelerBijwerken(id, sp); });
+    startSpelen();
+    setTimeout(() => toonBanner('🪂 BR DUO', 'YOUR TEAM VS THE BOTS • LAST TEAM STANDING WINS'), 600);
+}
+/** host: wat de anderen nodig hebben (de storm en de kogels) */
+function brDuoPakket() {
+    if (!br) return {};
+    const r2 = x => Math.round(x * 100) / 100;
+    return { b: { s: r2(br.straal), f: br.fase, t: r2(br.tijd), kr: br.krimpt ? 1 : 0, kl: br.kills }, k: brKogels.filter(k => !k.beeld).slice(0, 40).map(k => [r2(k.mesh.position.x), r2(k.mesh.position.y), r2(k.mesh.position.z), r2(k.snelheid.x), r2(k.snelheid.y), r2(k.snelheid.z)]) };
+}
+/** gast: de storm en de kogels van de host overnemen */
+function brDuoOntvang(data) {
+    if (!br || !coopGast()) return;
+    if (data.b) { br.straal = data.b.s; br.fase = data.b.f; br.tijd = data.b.t; br.krimpt = !!data.b.kr; br.kills = data.b.kl || 0; }
+    for (let i = brKogels.length - 1; i >= 0; i--) if (brKogels[i].beeld) { scene.remove(brKogels[i].mesh); brKogels.splice(i, 1); }
+    (data.k || []).forEach(([x, y, z, a, b, c]) => {
+        const bol = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), neon('#f87171')); bol.position.set(x, y, z); scene.add(bol);
+        brKogels.push({ mesh: bol, snelheid: new THREE.Vector3(a, b, c), tijd: 0.5, beeld: true });
+    });
+}
+/** 💥 je bent neer: wachten op een revive (of verliezen als je hele team neer is) */
+function brDuoNeer() {
+    dood = true;
+    stuurMijnStaat();
+    toonBanner('💥 YOU ARE DOWN!', 'A TEAMMATE CAN REVIVE YOU: THEY STAND NEXT TO YOU FOR 3 SECONDS', true);
+    if (!brDuoSpelers().length) brEindScherm(false);
+}
+/** 💚 je bent gerevived! */
+function brDuoGerevived() {
+    if (!dood || !br || br.klaar) return;
+    dood = false;
+    leven = Math.round(maxLeven() * 0.4); toonLeven();
+    document.getElementById('rood').style.opacity = 0;
+    schildTijd = 2;
+    if (typeof stopKillcam === 'function') stopKillcam();
+    stuurMijnStaat();
+    toonBanner('💚 REVIVED!', 'YOUR TEAMMATE GOT YOU BACK • 40% HEALTH');
+}
+/** elke halve seconde: reviven en kijken of het hele team neer is */
+function brDuoCheck() {
+    if (!br || br.klaar) return;
+    if (dood && !brDuoSpelers().length) { brEindScherm(false); return; }   // het hele team is neer
+    if (dood) return;
+    Object.entries(laatsteSpelers || {}).forEach(([id, sp]) => {
+        if (id === mijnId || !sp || sp.hp > 0) { delete br.revive[id]; return; }
+        const dichtbij = Math.hypot(sp.x - camera.position.x, sp.z - camera.position.z) < 2.6;
+        br.revive[id] = dichtbij ? (br.revive[id] || 0) + 0.5 : 0;
+        if (dichtbij) toonPopup(`💚 REVIVING... ${Math.min(3, br.revive[id]).toFixed(1)} / 3s`, '#4ade80');
+        if (br.revive[id] >= 3) { br.revive[id] = 0; stuur('revive', { to: id }); toonPopup('💚 TEAMMATE REVIVED!', '#4ade80'); }
+    });
 }

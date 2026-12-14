@@ -37,6 +37,9 @@
         }, 3000));
         return;
     }
+    // 🎮 "ik word gespeeld" (1x per bezoek, voor de Game of the Week op de website: alleen de naam van de game, niks over jou)
+    setTimeout(() => { try { if (sessionStorage.getItem('mm_gespeeld_' + GAME)) return; sessionStorage.setItem('mm_gespeeld_' + GAME, '1'); } catch (e) { return; }
+        fetch('https://kingdom-devense.vercel.app/api/cloud-save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'played', game: GAME }) }).catch(() => {}); }, 20000);
     if (GAME === 'kd') return;   // (KD meldt zich al zelf)
 
     // 🟢 aanmelden (na 8 seconden, zodat het laden van de game nooit trager wordt)

@@ -121,7 +121,7 @@ let laatsteMeta = null;
             e.stopPropagation(); if (!isHost) return;
             const pm = PARTY_MODI.find(m => m.id === k.dataset.partymodus); if (!pm) return;
             versusModus = pm.basis; partyVariant = pm.variant;
-            stuur('modus', { a: VERSUS_MODI.findIndex(m => m.id === versusModus) }); stuur('variant', { v: partyVariant }); geluid('raak'); tekenLobbyModi();
+            stuur('modus', { a: VERSUS_MODI.findIndex(m => m.id === versusModus), v: partyVariant }); stuur('variant', { v: partyVariant }); geluid('raak'); tekenLobbyModi();
         }));
         lijst.querySelector('#partyWeg').addEventListener('click', e => { e.stopPropagation(); partyVerlaat(); });
         const m = partyModusNu();
@@ -151,7 +151,7 @@ let laatsteMeta = null;
             if (inParty()) tekenLobbyModi(); return;
         }
         const r = oud(e);
-        if (e && e.type === 'modus' && e.from !== mijnId) { partyVariant = ''; if (inParty()) tekenLobbyModi(); }
+        if (e && e.type === 'modus' && e.from !== mijnId) { partyVariant = ['', 'oneshot', 'gungame', 'endless', 'daily'].includes(e.v) ? e.v : ''; if (inParty()) tekenLobbyModi(); }   // 🐛 fix: de variant zit nu in het modus-bericht (vroeger wiste dit bericht de Gun Game van P2)
         if (e && e.type === 'dood' && e.to === mijnId && versus && partyVariant === 'gungame') gunGameVolgende();   // 🔫 een kill: volgend wapen
         return r;
     };
@@ -212,7 +212,7 @@ addEventListener('beforeunload', () => {
 // ---------------------------------------------------------------------
 {
     const oud = hostStart;
-    hostStart = function () { if (isHost) stuur('variant', { v: partyVariant }); oud(); };   // (nog één keer, voor de zekerheid)
+    hostStart = function () { oud(); if (isHost) stuur('variant', { v: partyVariant }); };   // (NA de start: dan komt de variant als laatste binnen)   // (nog één keer, voor de zekerheid)
     const oudRaak = raakMij;
     raakMij = function (schade, van) { return oudRaak(versus && partyVariant === 'oneshot' ? 9999 : schade, van); };   // 💀 één treffer = af
     const oudCoop = startCoop;

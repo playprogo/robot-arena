@@ -3921,7 +3921,8 @@ function gameLoop() {
     // 🤖 robots: denken (lopen + aanvallen), zweven, naar jou kijken, antenne knippert, wit flitsen als ze geraakt worden
     vijanden.forEach(robot => {
         const u = robot.userData;
-        if (coop && !coopGast()) { if (gestart && !gewonnen) coopDenkt(robot, dt); }   // 🤝 host: robots kiezen de dichtstbijzijnde speler
+        if (coop && coop.br && !coopGast()) { if (gestart && !gewonnen) robotDenkt(robot, dt); }   // 🪂 BR DUO (host): de bots met het Battle Royale-brein
+        else if (coop && !coopGast()) { if (gestart && !gewonnen) coopDenkt(robot, dt); }   // 🤝 host: robots kiezen de dichtstbijzijnde speler
         else if (!coop && spelBezig && !dood && !gewonnen && !(typeof cutsceneBezig === 'function' && cutsceneBezig()) && performance.now() - startTijd > WACHTTIJD * 1000) robotDenkt(robot, dagRegel('turbo') ? dt * 1.5 : dt);   // 📅 TURBO
         if (u.soort.blob) {   // 🟢 blobs stuiteren: omhoog = uitrekken, op de grond = plat
             const sprong = Math.abs(Math.sin(tijd * 5 + u.fase)), sc = u.soort.schaal;

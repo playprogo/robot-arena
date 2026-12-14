@@ -25,6 +25,7 @@ const VERSUS_MODI = [
     { id: 'ffa',  naam: '⚔ FREE FOR ALL', uitleg: 'Everybody against everybody. First to 10 kills wins!' },
     { id: 'team', naam: '👥 2 VS 2',       uitleg: 'Team BLUE (P1 + P3) against team RED (P2 + P4). Your team needs 10 kills. You can\'t hurt your teammate!' },
     { id: 'coop', naam: '🤝 CO-OP', uitleg: 'Fight the robot waves TOGETHER! Beat all 10 waves as a team. Down? You come back after 5 seconds.' },
+    { id: 'brduo', naam: '🪂 BR DUO', uitleg: 'Battle Royale WITH your friends! Your team against the bots on the big BR map. Down? A teammate can revive you (stand next to them for 3 seconds). Last team standing wins!' },
     { id: 'koth', naam: '👑 KING OF THE HILL', uitleg: 'Stand in the golden circle in the middle. Alone in the circle = 1 point per second. First to 60 wins!' }
 ];
 const KOTH_DOEL = 60;             // King of the Hill: zoveel seconden op de heuvel = winnen
@@ -40,7 +41,7 @@ function tekenModusKeuze() {
         e.stopPropagation();
         if (!isHost) return;
         versusModus = k.dataset.vmodus;
-        stuur('modus', { a: VERSUS_MODI.findIndex(m => m.id === versusModus) });   // de anderen horen welke modus het wordt
+        stuur('modus', { a: VERSUS_MODI.findIndex(m => m.id === versusModus), v: typeof partyVariant !== 'undefined' ? partyVariant : '' });   // (v = de party-variant zit in HETZELFDE bericht, anders kan hij wegvallen)   // de anderen horen welke modus het wordt
         tekenModusKeuze();
     }));
 }
@@ -191,7 +192,7 @@ function metaBijwerken(meta) {
 
 function hostStart() {
     if (!isHost || Object.keys(laatsteSpelers).length < 2) return;
-    stuur('modus', { a: VERSUS_MODI.findIndex(m => m.id === versusModus) });   // nog één keer, voor wie later binnenkwam
+    stuur('modus', { a: VERSUS_MODI.findIndex(m => m.id === versusModus), v: typeof partyVariant !== 'undefined' ? partyVariant : '' });   // (v = de party-variant zit in HETZELFDE bericht, anders kan hij wegvallen)   // nog één keer, voor wie later binnenkwam
     setTimeout(() => kamerRef.child('meta/state').set('play'), 400);
 }
 
@@ -200,6 +201,7 @@ function hostStart() {
 // ---------------------------------------------------------------------
 function startVersus() {
     if (versusModus === 'coop') { startCoop(); return; }
+    if (versusModus === 'brduo' && typeof startBrDuo === 'function') { startBrDuo(); return; }   // 🪂 battle royale met vrienden (br.js)
     versus = { klaar: false };
     // geen robots, geen waves, geen Bob: alleen jullie!
     vijanden.slice().forEach(v => scene.remove(v)); vijanden.length = 0;
@@ -264,6 +266,7 @@ function spelerBijwerken(id, s) {
     sp.doel.set(s.x, s.y - 1.6, s.z);
     sp.r = s.r; sp.hp = s.hp; sp.k = s.k || 0; sp.d = s.d || 0;
     sp.model.visible = s.hp > 0;
+    if (coop && coop.br) { sp.model.visible = true; sp.model.rotation.z = s.hp > 0 ? 0 : Math.PI / 2; }   // 🪂 een neergegaan teammaatje ligt op de grond (je kunt hem reviven)
 }
 
 function spelerWeg(id) {
@@ -495,7 +498,7 @@ function updateVersus(dt) {
 //   - de GASTEN laten die robots zien. Raken ze een robot? Dan sturen ze een "rraak"-bericht
 //     naar de host, en de host doet de schade.
 // =====================================================================
-const SOORT_LIJST = Object.keys(ROBOT_SOORTEN);   // robotsoort <-> nummer (zo is het bericht kleiner)
+const soortLijst = () => Object.keys(ROBOT_SOORTEN);   // (live: ook robotsoorten die LATER worden toegevoegd, zoals de BR-bot)   // robotsoort <-> nummer (zo is het bericht kleiner)
 let coopTimer = 0;
 function startCoop() {
     coop = { start: Date.now() };
@@ -516,6 +519,7 @@ function startCoop() {
 }
 /** gast: dood → na 5 seconden terug (er is geen game over in co-op, behalve als de host weggaat) */
 function coopDood() {
+    if (coop && coop.br && typeof brDuoNeer === 'function') { brDuoNeer(); return; }   // 🪂 in BR DUO: neer, wachten op een revive
     dood = true;
     stuurMijnStaat();
     toonBanner('💥 YOU ARE DOWN', 'BACK IN 5 SECONDS • YOUR TEAM FIGHTS ON!', true);
@@ -541,6 +545,7 @@ function coopGebeurtenis(e) {
         const robot = vijanden.find(v => v.userData.netId === e.to);
         if (robot) raakRobot(robot, Math.min(100, Number(e.dmg) || 0));
     } else if (e.type === 'schot') laserStraal(new THREE.Vector3(e.x, e.y, e.z), new THREE.Vector3(e.a, e.b, e.c), SPELER_KLEUREN[(laatsteSpelers[e.from] || {}).n] || '#fff', 0.03, 0.1);
+    else if (e.type === 'revive' && e.to === mijnId && typeof brDuoGerevived === 'function') brDuoGerevived(e.from);   // 🪂 je teammaatje haalt je terug!
     else if (e.type === 'emote') { const s = spelers[e.from]; if (s && typeof EMOTES !== 'undefined' && EMOTES[e.a]) emojiBoven(s.model, EMOTES[e.a], e.a); }
 }
 /** host: alle robots doorsturen • gast: de robots van de host laten zien */
@@ -555,10 +560,13 @@ function updateCoop(dt) {
     const r = {}, r2 = n => Math.round(n * 100) / 100;
     vijanden.forEach(v => {
         if (!v.userData.netId) return;
-        r[v.userData.netId] = { s: SOORT_LIJST.indexOf(Object.keys(ROBOT_SOORTEN).find(k => ROBOT_SOORTEN[k] === v.userData.soort)), x: r2(v.position.x), y: r2(v.position.y), z: r2(v.position.z),
+        r[v.userData.netId] = { s: soortLijst().indexOf(Object.keys(ROBOT_SOORTEN).find(k => ROBOT_SOORTEN[k] === v.userData.soort)), x: r2(v.position.x), y: r2(v.position.y), z: r2(v.position.z),
             h: Math.max(0, r2(v.userData.levens)), m: r2(v.userData.maxLevens) };
+        if (coop.br && v.userData.brNaam) { r[v.userData.netId].n = v.userData.brNaam; r[v.userData.netId].c = r2(v.userData.brKleur || 0); }   // 🪂 de naam en kleur van een BR-bot
     });
-    kamerRef.child('robots').set({ w: golf, r }).catch(() => {});
+    const pakket = { w: golf, r };
+    if (coop.br && typeof brDuoPakket === 'function') Object.assign(pakket, brDuoPakket());   // 🪂 + de storm en de kogels
+    kamerRef.child('robots').set(pakket).catch(() => {});
 }
 /** gast: de robotlijst van de host binnenkrijgen */
 function coopRobots(data) {
@@ -569,14 +577,16 @@ function coopRobots(data) {
     Object.entries(lijst).forEach(([id, d]) => {
         let robot = vijanden.find(v => v.userData.netId === id);
         if (!robot) {
-            const soort = SOORT_LIJST[d.s];
+            const soort = soortLijst()[d.s];
             if (!soort) return;
             robot = spawnRobot(soort, d.x, d.z);
             robot.userData.netId = id;
+            if (d.n && typeof naamBordje === 'function') { robot.userData.brNaam = d.n; naamBordje(robot, d.n); if (robot.userData.materialen && robot.userData.materialen[1]) robot.userData.materialen[1].color.setHSL(d.c || 0, 0.75, 0.5); }
         }
         robot.userData.netDoel = { x: d.x, z: d.z };
         robot.userData.levens = d.h; robot.userData.maxLevens = d.m;
     });
+    if (coop && coop.br && typeof brDuoOntvang === 'function') brDuoOntvang(data);   // 🪂 storm + kogels van de host
     updateInfo();
 }
 function updateCoopRobots(dt) {   // gast: robots soepel naar hun plek
