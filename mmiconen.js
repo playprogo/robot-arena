@@ -4,10 +4,12 @@
 //   Werkt ook voor alles wat LATER op de pagina komt (een MutationObserver kijkt mee).
 //   Emoji's die niet in de lijst staan blijven gewoon staan. Invulvelden, lijstjes (select) en de quiz slaan we over:
 //   daar wordt tekst soms door de code vergeleken, en een icoon zou dat kapot maken.
+//   👤 PROFIEL-ICOONTJES (je emoji naast je naam) blijven ALTIJD emoji's: dat is jouw gezichtje in de games!
+//   Zet om zo'n emoji een <span class="mmProfiel">, of gebruik window.mmProfiel(emoji).
 (() => {
     const me = document.currentScript, WAAR = (me && me.dataset.waar) || 'body';
     const GEDEELD = '.mmwKaart, #mmTrofeeVak, #mmNotes, #mmStemvraag, .mmKistOpen, #mmwKnop, #mmTrofeeKnop, #mmKistKnop, #agShopKnop, #duelKnop, .mmwToast, .mmtToast, #mmLiveBericht, #mmLiveEvents';
-    const OVERSLAAN = 'script, style, textarea, input, select, option, canvas, svg, code, pre, .mmQuiz, [data-geen-iconen]';
+    const OVERSLAAN = 'script, style, textarea, input, select, option, canvas, svg, code, pre, .mmQuiz, [data-geen-iconen], .mmProfiel, .hAvatar, .profile-icon, .profile-icons, .friend-icon, #profileChip, #friendsTabProfile, .icoonKeuze, #mmIconen';
     // 📖 welk emoji wordt welk icoon
     const ICOON = {
         '🏠': 'house', '🎁': 'gift', '📡': 'tower-broadcast', '🛍️': 'bag-shopping', '🛍': 'bag-shopping', '📝': 'file-pen', '📰': 'newspaper', '🏆': 'trophy', '📈': 'chart-line',
@@ -53,6 +55,7 @@
     }
     /** de tekst van een element MET de originele emoji's (voor code die tekst vergelijkt) */
     window.mmTekst = el => { let t = ''; const loop = n => n.childNodes.forEach(c => { if (c.nodeType === 3) t += c.nodeValue; else if (c.nodeType === 1) { if (c.classList.contains('mmIc') && c.dataset.emoji) t += c.dataset.emoji; else loop(c); } }); if (el) loop(el); return t; };
+    window.mmProfiel = e => `<span class="mmProfiel">${e}</span>`;   // 👤 profiel-emoji die emoji moet blijven
     window.mmIconen = vervang;   // (andere bestanden kunnen het ook zelf aanroepen)
     const start = () => {
         vervang(document.body);

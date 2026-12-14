@@ -109,7 +109,7 @@ function krijgUitnodiging(van, v) {
 function toonUitnodiging() {
     const u = uitnodigingen[uitnodigingen.length - 1], vak = document.getElementById('uitnodigingVak');
     if (!u) { vak.classList.add('verborgen'); return; }
-    vak.innerHTML = `${icoonVan(u.i)} <b>${bijnaam(u.n)}</b> invites you to their party! <button id="uitJa">${u.vriend ? '✅ JOIN' : '➕ ADD FRIEND & JOIN'}</button><button id="uitNee">✖</button>`;
+    vak.innerHTML = `${(typeof mmProfiel === 'function' ? mmProfiel(icoonVan(u.i)) : icoonVan(u.i))} <b>${bijnaam(u.n)}</b> invites you to their party! <button id="uitJa">${u.vriend ? '✅ JOIN' : '➕ ADD FRIEND & JOIN'}</button><button id="uitNee">✖</button>`;
     vak.classList.remove('verborgen');
     const weg = () => { db.ref(`inv/${mijnVriendcode()}/${u.van}`).remove().catch(() => {}); uitnodigingen = uitnodigingen.filter(x => x !== u); toonUitnodiging(); };
     document.getElementById('uitNee').addEventListener('click', e => { e.stopPropagation(); weg(); });
@@ -165,10 +165,10 @@ function tekenVrienden() {
         return;
     }
     p.innerHTML = `<h3>👥 FRIENDS</h3>
-        <div>${icoonVan(vr.profiel.i)} <b>${bijnaam(vr.profiel.n)}</b> • your friend code: <b style="color:#fde047;letter-spacing:2px">${mooi(mijnVriendcode())}</b></div>
+        <div>${(typeof mmProfiel === 'function' ? mmProfiel(icoonVan(vr.profiel.i)) : icoonVan(vr.profiel.i))} <b>${bijnaam(vr.profiel.n)}</b> • your friend code: <b style="color:#fde047;letter-spacing:2px">${mooi(mijnVriendcode())}</b></div>
         <div><input id="vriendInvoer" maxlength="9" placeholder="FRIEND CODE" autocomplete="off" spellcheck="false"> <button class="klein" id="vriendToevoegen">➕ ADD</button></div>
         <div id="vriendMelding">${vriendenKlaar ? '' : '📡 connecting...'}</div>
-        <div>${vr.lijst.length ? vr.lijst.map(f => `<div class="vriendRij"><span class="stip ${isOnline(f.c) ? 'aan' : ''}"></span><span>${icoonVan(f.i)}</span><span class="naam">${bijnaam(f.n)}</span>
+        <div>${vr.lijst.length ? vr.lijst.map(f => `<div class="vriendRij"><span class="stip ${isOnline(f.c) ? 'aan' : ''}"></span><span>${(typeof mmProfiel === 'function' ? mmProfiel(icoonVan(f.i)) : icoonVan(f.i))}</span><span class="naam">${bijnaam(f.n)}</span>
             ${isOnline(f.c) ? (f.kd || f.i < ICOON_START ? '<small style="color:#fde047">🏰 playing Kingdom Defense</small>' : `<button class="klein" data-uitnodig="${f.c}">📨 INVITE</button>`) : '<small style="color:#64748b">offline</small>'}<button class="klein" data-wegvriend="${f.c}">🗑️</button></div>`).join('')
             : '<div style="color:#64748b;font-size:14px">No friends yet. Give your code to a friend, and add theirs!</div>'}</div>`;
     const inv = document.getElementById('vriendInvoer');

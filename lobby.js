@@ -124,7 +124,7 @@ function tekenLobbyBalk() {
     const naam = document.getElementById('lobbyNaam');
     if (naam) {
         const r = typeof rangVan === 'function' ? rangVan(opslag.rang.rp) : null;
-        const wie = typeof vr !== 'undefined' && vr.profiel ? `${icoonVan(vr.profiel.i)} ${bijnaam(vr.profiel.n)}` : '🤖 YOU';
+        const wie = typeof vr !== 'undefined' && vr.profiel ? `${(typeof mmProfiel === 'function' ? mmProfiel(icoonVan(vr.profiel.i)) : icoonVan(vr.profiel.i))} ${bijnaam(vr.profiel.n)}` : '🤖 YOU';
         naam.innerHTML = `<b>${wie}</b><span>${r ? `<span style="color:${r[2]}">${r[1]} ${r[0]}</span> • ` : ''}LVL ${lvl}${opslag.prestige ? ' • ' + '⭐'.repeat(Math.min(5, opslag.prestige)) : ''}</span>`;
     }
 }
@@ -231,7 +231,7 @@ function openUitnodigKeuze() {
     vak.innerHTML = `<h3>👥 INVITE A FRIEND</h3>` + (!heeftProfiel
         ? `<p>First make your robot profile in 🌐 ONLINE → FRIENDS.</p><button class="uitKnop" data-ga="online">🌐 GO TO FRIENDS</button>`
         : `<p>Your friend code: <b style="color:#fde047;letter-spacing:2px">${mooi(mijnVriendcode())}</b></p>` +
-          (lijst.length ? lijst.map(f => `<div class="vriendRij"><span class="stip ${isOnline(f.c) ? 'aan' : ''}"></span><span>${icoonVan(f.i)}</span><span class="naam">${bijnaam(f.n)}</span>
+          (lijst.length ? lijst.map(f => `<div class="vriendRij"><span class="stip ${isOnline(f.c) ? 'aan' : ''}"></span><span>${(typeof mmProfiel === 'function' ? mmProfiel(icoonVan(f.i)) : icoonVan(f.i))}</span><span class="naam">${bijnaam(f.n)}</span>
               ${isOnline(f.c) ? (f.i < ICOON_START ? '<small style="color:#fde047">🏰 in Kingdom Defense</small>' : `<button class="uitKnop" data-nodig="${f.c}">📨 INVITE</button>`) : '<small style="color:#64748b">offline</small>'}</div>`).join('')
             : '<p style="color:#94a3b8">No friends yet. Add a friend code in 🌐 ONLINE → FRIENDS.</p><button class="uitKnop" data-ga="online">➕ ADD FRIENDS</button>')) +
         `<div id="uitnodigMelding"></div><button class="uitKnop sluit" data-ga="sluit">✖ CLOSE</button>`;
