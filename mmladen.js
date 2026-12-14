@@ -21,7 +21,11 @@
         '2027-12': [4, 1, 'THE RED EYE', ['#1a0000', '#000000'], '#ef4444', '#f8fafc', 'ogen'],
         '2028-01': [4, 2, 'DELETE MODE', ['#111827', '#000000'], '#ef4444', '#64748b', 'glitch'],
         '2028-02': [4, 3, 'THE SERVER CORE', ['#020617', '#000000'], '#22d3ee', '#ef4444', 'sterren'],
-        '2028-03': [4, 4, 'REBOOT IRIS', ['#0b1120', '#020617'], '#3b82f6', '#f8fafc', 'sneeuw']
+        '2028-03': [4, 4, 'REBOOT IRIS', ['#0b1120', '#020617'], '#3b82f6', '#f8fafc', 'sneeuw'],
+        '2028-04': [5, 1, 'THE FIRST LINE OF CODE', ['#021a08', '#000000'], '#22c55e', '#f8fafc', 'glitch'],
+        '2028-05': [5, 2, 'PIXEL WORLD', ['#1e0533', '#0b0420'], '#f472b6', '#22d3ee', 'sterren'],
+        '2028-06': [5, 3, 'THE CREATOR', ['#0b1a3a', '#020617'], '#facc15', '#3b82f6', 'vonken'],
+        '2028-07': [5, 4, 'BOB REBORN', ['#052e16', '#020617'], '#22c55e', '#facc15', 'portaal']
     };
     // 🗓️ welk seizoen is het? (zelfde klok als Robot Arena: 3,5 week per seizoen)
     const start = i => { if (i <= 0) return new Date(2026, 11, 1); const d = new Date(2027, 0, 3); d.setDate(d.getDate() + Math.round((i - 1) * 24.5)); return d; };

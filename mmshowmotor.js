@@ -296,7 +296,59 @@ Object.assign(LIVE_EPISODES, {
         t10: ['💙 THE RED EYE TURNS BLUE!', 'IRIS is your friend now! 🎁', '#3b82f6'], t11: ['M&M STUDIOS PRESENTS: CHAPTER 4 • THE RED EYE', 'IRIS: "Thank you, friends." 💙 THE END... for now', '#3b82f6'],
         reward: { bolts: 1600, raSkin: 'irisblue', mmc: 3200, bobc: 80, kdSkin: 'irisblue' } })
 });
-const LIVE_EPISODE_ORDER = ['rift', 'frozen', 'mothership', 'finale', 'glitchwake', 'crash', 'codewave', 'reboot', 'message', 'timecollapse', 'unmasked', 'bobvsbob', 'irisawakens', 'deletemode', 'servercore', 'rebootiris'];
+
+// ---------------------------------------------------------------------
+// 🤖 CHAPTER 5: "BOB VERSION 0.1" (april t/m juli 2028). Op de allereerste computer van M&M Studios woont Bob v0.1...
+//   en BUG ZERO, de allereerste fout die nooit iemand heeft gerepareerd. Einde: Bug Zero wordt GEFIXT, niet vernietigd.
+// ---------------------------------------------------------------------
+function c5Aflevering(o) { const ep = c2Aflevering(o); ep.colors.villain = o.villain || '#22c55e'; ep.colors.evilA = o.evilA || '#22c55e'; ep.colors.evilB = o.evilB || '#14532d'; return ep; }
+Object.assign(LIVE_EPISODES, {
+    firstline: c5Aflevering({ nr: 17, name: 'HELLO WORLD', icon: '💾', season: 'April 2028', prop: 'portal',
+        a: '#22c55e', b: '#f8fafc', alarm: '34,197,94', sky: '0,8,2', crack: '#bbf7d0', firework: ['#22c55e', '#ffffff', '#facc15'],
+        spawn: { ra: ['💾', '🐛', '🤖'], kd: ['💾', '🐛', '🟢'] },
+        t0: ['💾 IRIS FOUND A SIGNAL', 'From the OLDEST computer of M&M Studios...', '#22c55e'], t1: ['📟 > HELLO WORLD', 'Green letters appear in the sky', '#22c55e'],
+        t2: ['🤖 A TINY PIXEL ROBOT!', '"I am BOB... version 0.1."', '#22c55e'], t3: ['🐛 PIXEL BUGS EVERYWHERE!', 'Something old woke up in the dark...', '#22c55e'],
+        t4: ['🐛 ???: "I AM BUG ZERO."', '"THE FIRST MISTAKE. NOBODY EVER FIXED ME."', '#22c55e'], t5: ['🤖 BOB PRIME: "A tiny me?!"', 'BOB v0.1: "Beep. Hello, future me."', '#facc15'],
+        t6: ['⚔️ STOP THE PIXEL BUGS!', 'TAP / CLICK to type the code!', '#22c55e'], barLabel: '⌨️ TYPE THE CODE • TAP / CLICK!',
+        t8: ['🤖 BOB + BOB v0.1: TOGETHER!', 'Charge the beam!', '#facc15'],
+        t9: ['💚 BEAM!', 'BUG ZERO: "...ERROR. HIDING IN THE PIXELS."', '#22c55e'],
+        t10: ['✅ HELLO, BOB v0.1!', 'Bob has a little brother now 🎁', '#22c55e'], t11: ['BUG ZERO: "I WILL TURN EVERYTHING INTO PIXELS."', 'NEXT SEASON: 👾 PIXEL WORLD', '#f472b6'],
+        reward: { bolts: 1000, raSkin: 'helloworld', mmc: 2000, bobc: 50, kdSkin: 'helloworld' } }),
+    pixelworld: c5Aflevering({ nr: 18, name: 'PIXEL WORLD', icon: '👾', season: 'May 2028', prop: 'final', extraFx: ['snow'],
+        a: '#f472b6', b: '#22d3ee', alarm: '244,114,182', sky: '8,0,12', crack: '#fbcfe8', firework: ['#f472b6', '#22d3ee', '#facc15'],
+        spawn: { ra: ['👾', '🟪', '🤖', '🐛'], kd: ['👾', '🟪', '🟢', '🐛'] }, invFx: ['meteors'],
+        t0: ['👾 EVERYTHING IS TURNING INTO PIXELS', 'Trees, robots, blobs... all 8-bit!', '#f472b6'], t1: ['🟪 THE WORLD LOOKS LIKE AN OLD GAME', 'Beep boop. Bloop.', '#f472b6'],
+        t2: ['🐛 BUG ZERO: "NOW EVERYTHING IS OLD. LIKE ME."', '"NOW NOBODY WILL FORGET ME."', '#22c55e'], t3: ['⚔️ 8-BIT ROBOTS ATTACK!', 'Fight in pixels!', '#f472b6'],
+        t4: ['🤖 BOB v0.1: "He is not evil..."', '"He is a mistake that was left alone. Like me."', '#22c55e'], t5: ['💡 IRIS: "Then we FIX him, not delete him."', 'Sounds familiar? 💙', '#3b82f6'],
+        t6: ['⚔️ UNPIXEL THE WORLD!', 'TAP / CLICK to restore the colors!', '#22d3ee'], barLabel: '🎨 RESTORE COLORS • TAP / CLICK!', barDir: 'up',
+        t8: ['🤖 ALMOST HD AGAIN!', 'Charge the beam!', '#22d3ee'],
+        t9: ['💚 HD BEAM!', 'The colors come back!', '#22d3ee'],
+        t10: ['✅ THE WORLD IS HD AGAIN', 'But BUG ZERO is still hiding... 🎁', '#22d3ee'], t11: ['BOB v0.1: "I know who can fix him: the one who MADE us."', 'NEXT SEASON: ✏️ THE CREATOR', '#f472b6'],
+        reward: { bolts: 1100, raSkin: 'pixel8', mmc: 2200, bobc: 55, kdSkin: 'pixel8' } }),
+    creator: c5Aflevering({ nr: 19, name: 'THE CREATOR', icon: '✏️', season: 'June 2028', prop: 'portal',
+        a: '#facc15', b: '#3b82f6', alarm: '250,204,21', sky: '0,6,20', crack: '#fef08a', firework: ['#facc15', '#3b82f6', '#ffffff'],
+        spawn: { ra: ['✏️', '🐛', '🤖'], kd: ['✏️', '🐛', '🟢'] },
+        t0: ['✏️ AN OLD FOLDER OPENS', '"PROJECT: BOB" • created a long time ago', '#facc15'], t1: ['📐 BLUEPRINTS IN THE SKY', 'Drawings of the very first Bob', '#3b82f6'],
+        t2: ['📜 A MESSAGE FROM THE CREATOR', '"Every version of you matters, Bob."', '#facc15'], t3: ['🐛 BUG ZERO ATTACKS THE FOLDER!', 'He wants to delete the message!', '#22c55e'],
+        t4: ['🤖 BOB v0.1: "The creator is... M&M STUDIOS!"', '"And everybody who plays with us!"', '#facc15'], t5: ['🐛 BUG ZERO: "...WILL THEY FIX ME TOO?"', '...', '#22c55e'],
+        t6: ['⚔️ PROTECT THE MESSAGE!', 'TAP / CLICK!', '#facc15'], barLabel: '📜 PROTECT • TAP / CLICK!',
+        t8: ['🤖 BUILD THE FIX!', 'Charge the beam!', '#facc15'],
+        t9: ['💛 THE MESSAGE IS SAFE!', 'BUG ZERO: "...maybe I can be fixed."', '#facc15'],
+        t10: ['✅ WE KNOW WHO MADE BOB', 'Made with love by M&M Studios 🎁', '#facc15'], t11: ['BOB PRIME + BOB v0.1: "Time for a big update."', 'NEXT SEASON: 🤖 BOB REBORN', '#f472b6'],
+        reward: { bolts: 1200, raSkin: 'creator', mmc: 2400, bobc: 60, kdSkin: 'creator' } }),
+    bobreborn: c5Aflevering({ nr: 20, name: 'BOB REBORN', icon: '🤖', season: 'July 2028', prop: 'final', big: true,
+        a: '#22c55e', b: '#facc15', alarm: '34,197,94', sky: '0,8,4', crack: '#bbf7d0', villain: '#22c55e', firework: ['#22c55e', '#facc15', '#3b82f6', '#f472b6', '#ffffff'],
+        spawn: { ra: ['🐛', '👾', '💾', '🤖'], kd: ['🐛', '👾', '💾', '🟢'] }, invFx: ['meteors', 'tractor'],
+        t0: ['🚨 BUG ZERO IS OUT OF CONTROL', 'He is scared of being fixed!', '#22c55e'], t1: ['🐛🐛🐛 GIANT PIXEL BUG!', 'The first mistake, as big as a castle', '#22c55e'],
+        t2: ['💥 ALL THE BUGS AT ONCE!', 'Pixel bugs, glitches, errors!', '#22c55e'], t3: ['⚔️ THE BIGGEST BATTLE!', 'Every M&M game together!', '#22c55e'],
+        t4: ['🤖 BOB PRIME + BOB v0.1 = ...', '...BOB 5.0!!!', '#facc15'], t5: ['🐛 BUG ZERO: "IF YOU FIX ME... AM I STILL ME?"', 'BOB 5.0: "You will be the BEST you."', '#facc15'],
+        t6: ['⚔️ HOLD BUG ZERO STILL!', 'EVERYONE: TAP / CLICK!', '#22c55e'], barLabel: '🐛 HOLD HIM • TAP / CLICK!',
+        t8: ['🔧 THE BIG FIX!', 'Charge it together!', '#facc15'], beamLabel: '🔧 DEBUG BEAM • TAP / CLICK!',
+        t9: ['🔧 FIXING... 3... 2... 1...', 'BUG ZERO: "...I feel... fixed."', '#22c55e'],
+        t10: ['🐞 BUG ZERO IS FIXED!', 'Every mistake can be fixed. 🎁', '#22c55e'], t11: ['M&M STUDIOS PRESENTS: CHAPTER 5 • BOB VERSION 0.1', 'BOB 5.0: "Thank you for making me." 💚 THE END... for now', '#22c55e'],
+        reward: { bolts: 1800, raSkin: 'bob50', mmc: 3600, bobc: 90, kdSkin: 'bob50' } })
+});
+const LIVE_EPISODE_ORDER = ['rift', 'frozen', 'mothership', 'finale', 'glitchwake', 'crash', 'codewave', 'reboot', 'message', 'timecollapse', 'unmasked', 'bobvsbob', 'irisawakens', 'deletemode', 'servercore', 'rebootiris', 'firstline', 'pixelworld', 'creator', 'bobreborn'];
 
 // 📖 ÉÉN VERHAAL: de seizoenen vertellen hetzelfde verhaal als Bob's avontuur (🌍 M&M Mega) en 🌐 M&M World.
 //    Evil Bob ontvoert Bob → chips → Bob vrij → Evil Bob wordt een VIRUS → het virus steelt Bob's code → OMEGA BOB (zijn eindvorm) → IRIS
@@ -344,6 +396,18 @@ Object.assign(LIVE_SEASONS, {
         story: 'To stop IRIS, everybody has to go INSIDE the servers, just like in 🌐 M&M World. Past the firewalls, deep into the Server Core. What will they find?' },
     '2028-03': { chapter: 4, season: 4, name: 'REBOOT IRIS', episode: 'rebootiris', passSkins: 'Blue Iris & Bob Ultimate',
         story: 'IRIS is not evil. She is scared: she has guarded the servers alone for 1000 years and the virus made her trust nobody. Can friendship reboot her? The end of Chapter 4.' }
+});
+
+// 🤖 CHAPTER 5: BOB VERSION 0.1
+Object.assign(LIVE_SEASONS, {
+    '2028-04': { chapter: 5, season: 1, name: 'THE FIRST LINE OF CODE', episode: 'firstline', passSkins: 'Bob v0.1 & Hello World',
+        story: 'IRIS is a friend now and guards the M&M servers. On the OLDEST computer of M&M Studios she finds a beeping signal: HELLO WORLD. There lives BOB v0.1, the very first pixel version of Bob, left behind when Bob got upgraded. And in the dark, something else grew: BUG ZERO, the first mistake in M&M history.' },
+    '2028-05': { chapter: 5, season: 2, name: 'PIXEL WORLD', episode: 'pixelworld', passSkins: 'Pixel Knight & 8-Bit Bot',
+        story: 'BUG ZERO turns everything into PIXELS: if everything is old, nobody will forget him. Bob v0.1 thinks Bug Zero is not evil... just a mistake that was left alone for too long.' },
+    '2028-06': { chapter: 5, season: 3, name: 'THE CREATOR', episode: 'creator', passSkins: 'Creator Bot & Blueprint',
+        story: 'An old folder opens: PROJECT BOB. Inside: drawings of the first Bob and a message from the CREATOR. Who made Bob? And can the creator fix Bug Zero?' },
+    '2028-07': { chapter: 5, season: 4, name: 'BOB REBORN', episode: 'bobreborn', passSkins: 'Bob 5.0 & Fixed Bug',
+        story: 'Bob Prime and Bob v0.1 join together: BOB 5.0! Bug Zero is scared of being fixed. In the finale, everybody in every M&M game helps with THE BIG FIX. The end of Chapter 5: every mistake can be fixed.' }
 });
 /** 🔓 UNRELEASED: met early access kun je een ander seizoen bekijken (alleen in Robot Arena) */
 function livePreview() { try { return (((typeof vroegAan !== 'undefined' && vroegAan) || (typeof opslag !== 'undefined' && opslag.dev)) && localStorage.getItem('robotarena_preview')) || ''; } catch (e) { return ''; } }
@@ -821,7 +885,11 @@ const UNIEKE_SHOWS = {
     irisawakens:  ['dodge', 'sequence', 'eye', 'pixel'],
     deletemode:   ['balance', 'dodge', 'grid', 'thunder'],
     servercore:   ['boss', 'balance', 'eye', 'rocket'],
-    rebootiris:   ['choice', 'timing', 'eye', 'beam', [['🔄 REBOOT IRIS (give her a good heart)', 'IRIS reboots... with a heart! ❤️'], ['💤 SHUT IRIS DOWN', 'IRIS goes to sleep... for now. 💤']]]
+    rebootiris:   ['choice', 'timing', 'eye', 'beam', [['🔄 REBOOT IRIS (give her a good heart)', 'IRIS reboots... with a heart! ❤️'], ['💤 SHUT IRIS DOWN', 'IRIS goes to sleep... for now. 💤']]],
+    firstline:    ['sequence', 'timing', 'grid', 'pixel'],
+    pixelworld:   ['dodge', 'balance', 'grid', 'shatter'],
+    creator:      ['timing', 'boss', 'clock', 'rings'],
+    bobreborn:    ['choice', 'boss', 'grid', 'beam', [['🔧 FIX BUG ZERO (give him a new start)', 'BUG ZERO becomes a tiny, friendly bug! 🐞'], ['💾 DELETE BUG ZERO', 'BUG ZERO is gone... but Bob looks sad. 💾']]]
 };
 const AFMAKERS = ['beam', 'rings', 'rocket', 'thunder', 'shatter', 'pixel', 'implode'];
 const AFMAKER_NAAM = { rings: 'SHOCKWAVE RINGS', rocket: 'MEGA ROCKET', thunder: 'THUNDER STRIKE', shatter: 'ICE SMASHER', pixel: 'PIXEL BLASTER', implode: 'BLACK HOLE BOMB' };

@@ -22,7 +22,11 @@ const SEIZOEN_LOBBY = {
     '2027-12': { lucht: ['#000000', '#450a0a', '#000000'], vloer: '#0c0a09', ring: ['#ef4444', '#f8fafc'], deeltjes: ['#ef4444', 'zweef'], decor: 'iris' },
     '2028-01': { lucht: ['#000000', '#1f2937', '#000000'], vloer: '#111827', ring: ['#ef4444', '#64748b'], deeltjes: ['#9ca3af', 'op'], decor: 'wissen' },
     '2028-02': { lucht: ['#020617', '#0e7490', '#020617'], vloer: '#0f172a', ring: ['#22d3ee', '#ef4444'], deeltjes: ['#22d3ee', 'op'], decor: 'servers' },
-    '2028-03': { lucht: ['#0b1120', '#2563eb', '#020617'], vloer: '#172554', ring: ['#3b82f6', '#f8fafc'], deeltjes: ['#93c5fd', 'zweef'], decor: 'irisblauw', sterren: true }
+    '2028-03': { lucht: ['#0b1120', '#2563eb', '#020617'], vloer: '#172554', ring: ['#3b82f6', '#f8fafc'], deeltjes: ['#93c5fd', 'zweef'], decor: 'irisblauw', sterren: true },
+    '2028-04': { lucht: ['#000000', '#052e16', '#000000'], vloer: '#020c05', ring: ['#22c55e', '#f8fafc'], deeltjes: ['#22c55e', 'neer'], decor: 'code' },
+    '2028-05': { lucht: ['#0b0420', '#701a75', '#0b0420'], vloer: '#14082e', ring: ['#f472b6', '#22d3ee'], deeltjes: ['#f472b6', 'zweef'], decor: 'pixels', sterren: true },
+    '2028-06': { lucht: ['#0b1a3a', '#1d4ed8', '#020617'], vloer: '#1e3a8a', ring: ['#facc15', '#bfdbfe'], deeltjes: ['#fef08a', 'op'], decor: 'blauwdruk' },
+    '2028-07': { lucht: ['#052e16', '#15803d', '#020617'], vloer: '#14532d', ring: ['#22c55e', '#facc15'], deeltjes: ['#bbf7d0', 'zweef'], decor: 'bob50', sterren: true }
 };
 
 // ---------------------------------------------------------------------
@@ -219,6 +223,41 @@ const LOBBY_DECOR = {
         lDeel(oog, new THREE.SphereGeometry(0.5, 16, 12), lGloei('#0b1120'), 0, 0, 1.8);
         an(t => { oog.lookAt(camera.position); oog.position.y = 4.5 + Math.sin(t) * 0.2; });
         for (let i = 0; i < 8; i++) { const h = lTekst('💙', '#93c5fd', 0.7); h.position.set((Math.random() - 0.5) * 12, 1, -3 - Math.random() * 4); g.add(h); const fase = Math.random() * 10; an(t => { h.position.y = 1 + ((t * 0.6 + fase) % 7); }); }
+    },
+    code(g, an) {   // 💾 HELLO WORLD: een oude groene computer met vallende 0'en en 1'en
+        const kast = lDeel(g, new THREE.BoxGeometry(4, 3, 1.5), lMat('#1f2937'), 0, 3.5, -8);
+        lDeel(g, new THREE.BoxGeometry(3.2, 2.2, 0.05), lGloei('#052e16'), 0, 3.6, -7.22);
+        const tekst = lTekst('HELLO WORLD_', '#22c55e', 0.5); tekst.position.set(0, 3.8, -7.1); g.add(tekst); an(t => { tekst.material.opacity = Math.sin(t * 4) > 0 ? 1 : 0.6; });
+        for (let i = 0; i < 18; i++) { const b = lTekst(i % 3 ? '1' : '0', i % 3 ? '#22c55e' : '#facc15', 0.6); b.position.set((Math.random() - 0.5) * 14, 0, -2 - Math.random() * 7); g.add(b); const f = Math.random() * 10; an(t => { b.position.y = 8 - ((t * 1.5 + f) % 8); }); }
+        void kast;
+    },
+    pixels(g, an) {   // 👾 PIXEL WORLD: een reuzen pixel-monster en zwevende blokjes
+        const PATROON = ['00100000100', '00010001000', '00111111100', '01101110110', '11111111111', '10111111101', '10100000101', '00011011000'];
+        const monster = new THREE.Group(); monster.position.set(0, 5, -9); g.add(monster);
+        PATROON.forEach((rij, r) => [...rij].forEach((b, k) => { if (b === '1') lDeel(monster, new THREE.BoxGeometry(0.42, 0.42, 0.42), lGloei('#f472b6'), (k - 5) * 0.45, (4 - r) * 0.45, 0); }));
+        an(t => { monster.position.y = 5 + Math.sin(t * 1.5) * 0.3; monster.position.x = Math.sin(t * 0.5) * 1.5; });
+        for (let i = 0; i < 20; i++) { const c = lDeel(g, new THREE.BoxGeometry(0.4, 0.4, 0.4), lGloei(['#22d3ee', '#facc15', '#22c55e', '#f472b6'][i % 4]), (Math.random() - 0.5) * 14, 1 + Math.random() * 5, -2 - Math.random() * 7); const f = Math.random() * 10; an(t => { c.rotation.y = t + f; c.position.y += Math.sin(t * 2 + f) * 0.004; }); }
+    },
+    blauwdruk(g, an) {   // ✏️ THE CREATOR: een blauwdruk van Bob en een reuzenpotlood dat tekent
+        const vel = lDeel(g, new THREE.PlaneGeometry(9, 5.5), lGloei('#1e40af'), 0, 3.8, -9);
+        for (let i = -4; i <= 4; i++) lDeel(g, new THREE.BoxGeometry(0.02, 5.4, 0.01), lGloei('#3b82f6'), i, 3.8, -8.98);
+        for (let j = 0; j < 6; j++) lDeel(g, new THREE.BoxGeometry(8.9, 0.02, 0.01), lGloei('#3b82f6'), 0, 1.3 + j, -8.98);
+        lDeel(g, new THREE.BoxGeometry(1.6, 1.3, 0.02), lGloei('#bfdbfe', { transparent: true, opacity: 0.6 }), 0, 4.6, -8.95); lDeel(g, new THREE.BoxGeometry(1.2, 1.6, 0.02), lGloei('#bfdbfe', { transparent: true, opacity: 0.6 }), 0, 3.0, -8.95);   // de tekening van Bob
+        const titel = lTekst('PROJECT: BOB', '#f8fafc', 0.5); titel.position.set(0, 6.1, -8.9); g.add(titel);
+        const potlood = new THREE.Group(); g.add(potlood);
+        lDeel(potlood, new THREE.CylinderGeometry(0.18, 0.18, 2.4, 8), lMat('#facc15'), 0, 0, 0); lDeel(potlood, new THREE.ConeGeometry(0.18, 0.5, 8), lMat('#fde68a'), 0, -1.45, 0);
+        an(t => { potlood.position.set(2.5 + Math.sin(t) * 1.2, 4 + Math.cos(t * 1.3) * 0.8, -8.2); potlood.rotation.z = 0.5; });
+        void vel;
+    },
+    bob50(g, an) {   // 💚 BOB REBORN: een reuzen Bob 5.0-hoofd met pixels in alle kleuren
+        const kop = new THREE.Group(); kop.position.set(0, 4.5, -8.5); g.add(kop);
+        lDeel(kop, new THREE.BoxGeometry(3.2, 2.5, 2.5), lMat('#22c55e'), 0, 0, 0);
+        [-0.7, 0.7].forEach(x => lDeel(kop, new THREE.BoxGeometry(0.55, 0.55, 0.05), lGloei('#facc15'), x, 0.25, 1.27));
+        lDeel(kop, new THREE.BoxGeometry(1.4, 0.2, 0.05), lGloei('#14532d'), 0, -0.6, 1.27);
+        const ring = lDeel(kop, new THREE.TorusGeometry(1.5, 0.1, 8, 40), lGloei('#facc15'), 0, 1.9, 0); ring.rotation.x = Math.PI / 2;
+        const t50 = lTekst('BOB 5.0', '#facc15', 0.6); t50.position.set(0, 2.6, -8.5); g.add(t50);
+        an(t => { kop.rotation.y = Math.sin(t * 0.6) * 0.3; kop.position.y = 4.5 + Math.sin(t) * 0.2; });
+        for (let i = 0; i < 16; i++) { const p = lDeel(g, new THREE.BoxGeometry(0.3, 0.3, 0.3), lGloei(['#22c55e', '#facc15', '#3b82f6', '#f472b6', '#a855f7'][i % 5]), 0, 0, 0); const f = i / 16 * Math.PI * 2; an(t => { p.position.set(Math.cos(t * 0.7 + f) * 5, 3 + Math.sin(t * 2 + f) * 1.2, -7 + Math.sin(t * 0.7 + f) * 2); }); }
     },
     omega(g, an) {   // 👑 OMEGA BOB: een gouden Ω met een rood oog, een kroon en stralen
         const om = new THREE.Group(); om.position.set(1.5, 4.3, -7.5); g.add(om);
