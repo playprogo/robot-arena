@@ -245,8 +245,8 @@ function openUitnodigKeuze() {
         melding.textContent = '📨 ...'; b.disabled = true;
         await nodigUit(b.dataset.nodig);   // (uit vrienden.js: maakt een kamer en stuurt je vriend een popup)
         const m = document.getElementById('vriendMelding');
-        melding.textContent = m ? m.textContent : '';
-        if (typeof kamerCode !== 'undefined' && kamerCode && m && m.textContent.startsWith('📨')) {   // gelukt? dan ga je naar je kamer om op je vriend te wachten
+        melding.textContent = m ? (window.mmTekst ? mmTekst(m) : m.textContent) : '';
+        if (typeof kamerCode !== 'undefined' && kamerCode && m && (window.mmTekst ? mmTekst(m) : m.textContent).startsWith('📨')) {   // gelukt? dan ga je naar je kamer om op je vriend te wachten
             melding.textContent += ' Taking you to your room...';
             setTimeout(() => { vak.classList.add('verborgen'); const oud = document.querySelector('.menuTegels [data-tab="online"]'); if (oud) oud.click(); else toonTab('online'); tekenLobbyNav(); }, 1500);
         } else b.disabled = false;
