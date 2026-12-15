@@ -41,6 +41,30 @@
     setTimeout(() => { try { if (sessionStorage.getItem('mm_gespeeld_' + GAME)) return; sessionStorage.setItem('mm_gespeeld_' + GAME, '1'); } catch (e) { return; }
         fetch('https://kingdom-devense.vercel.app/api/cloud-save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'played', game: GAME }) }).catch(() => {}); }, 20000);
 
+    // 📝 AUTOMATISCHE PATCH NOTES: elke game heeft een bestandje patchnotes.json (de nieuwste update bovenaan).
+    //    Na een update zie je één keer "WHAT'S NEW". Nieuwe spelers krijgen pas een popup bij de VOLGENDE update.
+    setTimeout(() => {
+        if (window.__bobtest) return;
+        fetch('patchnotes.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
+            const n = d && Array.isArray(d.notes) && d.notes[0]; if (!n || !n.id || !n.text) return;
+            const sleutel = 'mm_pn_' + GAME; let gezien = null; try { gezien = localStorage.getItem(sleutel); } catch (e) { return; }
+            if (gezien === String(n.id)) return;
+            try { localStorage.setItem(sleutel, String(n.id)); } catch (e) { /* */ }
+            if (gezien === null) return;   // (nieuwe speler)
+            const el = document.createElement('div');
+            el.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(3,2,10,.8);display:flex;align-items:center;justify-content:center;padding:16px;font:500 16px system-ui,sans-serif';
+            const doos = document.createElement('div');
+            doos.style.cssText = 'background:linear-gradient(160deg,#1e1045,#0b0820);color:#fff;border:2px solid #a855f7;border-radius:18px;padding:20px 22px;max-width:460px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.6)';
+            const h = document.createElement('h2'); h.textContent = "📝 WHAT'S NEW" + (n.version ? ' • v' + n.version : ''); h.style.cssText = 'margin:0 0 4px;font:900 22px system-ui,sans-serif;letter-spacing:1px';
+            const k = document.createElement('small'); k.textContent = (n.date ? new Date(n.date).toLocaleDateString() : ''); k.style.color = '#a0a0c0';
+            const t = document.createElement('div'); t.textContent = n.text; t.style.cssText = 'white-space:pre-wrap;margin:12px 0 16px;line-height:1.5';
+            const b = document.createElement('button'); b.type = 'button'; b.textContent = 'COOL! ✔';
+            b.style.cssText = 'border:0;border-radius:999px;padding:10px 22px;font:800 15px system-ui,sans-serif;color:#fff;cursor:pointer;background:linear-gradient(90deg,#a855f7,#ec4899)';
+            b.addEventListener('click', () => el.remove());
+            doos.append(h, k, t, b); el.appendChild(doos); document.body.appendChild(el);
+        }).catch(() => {});
+    }, 2500);
+
     // 👥 M&M FRIENDS in elke game: meldingen (uitnodigingen + reacties), een 👥-paneel met je vrienden,
     //    met één klik in de kamer van je vriend (Robot Arena + Kingdom Defense), en je M&M Level voor beloningen.
     //    Alleen als je ☁️ Cloud Save aan hebt met je M&M Account-code (en je profiel op m-m-account.vercel.app hebt opgeslagen).
