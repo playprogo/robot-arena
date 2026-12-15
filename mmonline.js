@@ -159,6 +159,7 @@
             paneel.appendChild(a);
         }
         window.mmVriendenKijk = kijk;   // (voor Bob de testbot)
+        window.mmVrienden = { data: () => laatste, naam, icoon: i => IC[i] || '🎮', vraag, code };   // (🎴 M&M Cards gebruikt dit voor ruilen en vriendengevechten)
         setTimeout(() => { kijk(); setInterval(kijk, 30000); }, 15000);
     })();
     if (GAME === 'kd') return;   // (KD meldt zich al zelf)
