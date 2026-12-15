@@ -16,7 +16,7 @@ const BIJNAAM_1 = ['Turbo', 'Brave', 'Mega', 'Super', 'Sneaky', 'Golden', 'Frost
     'Rocket', 'Iron', 'Crystal', 'Laser', 'Magic', 'Speedy', 'Mighty', 'Happy', 'Wild', 'Atomic', 'Play', 'Fly'];   // (dezelfde lijsten als Kingdom Defense)
 const BIJNAAM_2 = ['Blob', 'Knight', 'Tower', 'Dragon', 'Wizard', 'Archer', 'Cannon', 'Ranger', 'Bob', 'King',
     'Queen', 'Builder', 'Slayer', 'Popper', 'Hero', 'Guard', 'Titan', 'Sniper', 'Tesla', 'Robot',
-    'Golem', 'Ghost', 'Fox', 'Panda', 'Tiger', 'Falcon', 'Shark', 'Comet', 'Storm', 'Legend', 'Pro', 'dron'];
+    'Golem', 'Ghost', 'Fox', 'Panda', 'Tiger', 'Falcon', 'Shark', 'Comet', 'Storm', 'Legend', 'Pro', 'dron', 'Devs', 'Boy'];
 const VRIEND_LETTERS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // zonder 0/O en 1/I (die lijken op elkaar)
 const MAX_VRIENDEN = 30, PING_MS = 45000, ONLINE_MS = 100000, UITNODIGING_MS = 5 * 60 * 1000;
 
@@ -151,7 +151,7 @@ function tekenVrienden() {
     if (!vr.profiel) {   // eerst een profiel maken (alleen woordblokjes: zo kan niemand een echte naam typen)
         p.innerHTML = `<h3>👥 FRIENDS</h3><div style="color:#94a3b8;font-size:14px">Make your robot profile. Your name is made from word blocks (no real names, no chat).</div>
             <div><select id="nk1">${BIJNAAM_1.map((w, i) => `<option value="${i}">${w}</option>`).join('')}</select>
-            <select id="nk2">${BIJNAAM_2.map((w, i) => `<option value="${i}" ${w === 'Robot' ? 'selected' : ''}>${w}</option>`).join('')}</select>
+            <select id="nk2">${BIJNAAM_2.map((w, i) => w === 'Devs' ? '' : `<option value="${i}" ${w === 'Robot' ? 'selected' : ''}>${w}</option>`).join('')}</select>
             <select id="nk3"><option value="00">-</option>${Array.from({ length: 100 }, (_, i) => `<option value="${i}">${i}</option>`).join('')}</select></div>
             <div class="icoonKeuze">${RA_ICONEN.map((ic, i) => `<span data-icoon="${i + ICOON_START}" class="${i + ICOON_START === kiesIcoon ? 'aan' : ''}">${ic}</span>`).join('')}</div>
             <button class="knop" id="profielKlaar">✅ MAKE PROFILE</button>`;
