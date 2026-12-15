@@ -159,6 +159,7 @@ function tekenVrienden() {
         p.querySelectorAll('select').forEach(s => s.addEventListener('click', e => e.stopPropagation()));
         document.getElementById('profielKlaar').addEventListener('click', e => {
             e.stopPropagation();
+            if (document.getElementById('nk1').value === '30' && document.getElementById('nk2').value === '33') { document.getElementById('nk2').value = '19'; alert('🚫 That word combination is not allowed. Pick another word!'); }
             vr.profiel = { n: `${document.getElementById('nk1').value}.${document.getElementById('nk2').value}.${document.getElementById('nk3').value}`, i: kiesIcoon };
             bewaarVrienden(); tekenVrienden(); startVrienden();
         });
