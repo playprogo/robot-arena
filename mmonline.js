@@ -6,7 +6,7 @@
 //   na het opstarten of er fouten waren.
 (() => {
     const me = document.currentScript, GAME = (me && me.dataset.game) || '';
-    if (!/^(ra|kd|sn|ag|bl|mc|mw)$/.test(GAME)) return;
+    if (!/^(ra|kd|sn|ag|bl|mc|mw|cr)$/.test(GAME)) return;
     const fouten = [];
     addEventListener('error', e => { if (fouten.length < 5 && e.message && !/Script error/i.test(e.message)) fouten.push(`${String(e.message).slice(0, 120)} @ ${String(e.filename || '').split('/').pop().split('?')[0]}:${e.lineno || 0}`); });
 
@@ -40,6 +40,50 @@
     // 🎮 "ik word gespeeld" (1x per bezoek, voor de Game of the Week op de website: alleen de naam van de game, niks over jou)
     setTimeout(() => { try { if (sessionStorage.getItem('mm_gespeeld_' + GAME)) return; sessionStorage.setItem('mm_gespeeld_' + GAME, '1'); } catch (e) { return; }
         fetch('https://kingdom-devense.vercel.app/api/cloud-save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'played', game: GAME }) }).catch(() => {}); }, 20000);
+
+    // 👥 M&M FRIENDS: uitnodigingen en reacties van je M&M Friends, ook als je in een game zit.
+    //    Alleen als je ☁️ Cloud Save aan hebt met je M&M Account-code (en je profiel op m-m-account.vercel.app hebt opgeslagen).
+    //    Geen namen of chat: de server stuurt alleen getallen, wij maken er de woordblokjes-naam van.
+    (() => {
+        const SLEUTELS = { ra: 'robotarena_cloudcode', kd: 'kingdom_defense_cloud_code', sn: 'sn_cloud', ag: 'ag_cloud', bl: 'blokkenland_cloud', mc: 'mc_cloud', mw: 'mmworld_code', cr: 'mmcards_cloud' };
+        const N1 = ['Turbo', 'Brave', 'Mega', 'Super', 'Sneaky', 'Golden', 'Frosty', 'Fire', 'Shadow', 'Lucky', 'Royal', 'Cosmic', 'Pixel', 'Thunder', 'Silent', 'Crazy', 'Epic', 'Tiny', 'Giant', 'Ninja', 'Rocket', 'Iron', 'Crystal', 'Laser', 'Magic', 'Speedy', 'Mighty', 'Happy', 'Wild', 'Atomic', 'Play', 'Fly'];
+        const N2 = ['Blob', 'Knight', 'Tower', 'Dragon', 'Wizard', 'Archer', 'Cannon', 'Ranger', 'Bob', 'King', 'Queen', 'Builder', 'Slayer', 'Popper', 'Hero', 'Guard', 'Titan', 'Sniper', 'Tesla', 'Robot', 'Golem', 'Ghost', 'Fox', 'Panda', 'Tiger', 'Falcon', 'Shark', 'Comet', 'Storm', 'Legend', 'Pro', 'dron'];
+        const IC = ['🤖', '🐉', '🦄', '🐱', '🐶', '🦊', '🐼', '🐸', '🦁', '🐧', '👑', '🛡️', '❄️', '🔥', '⚡', '🌈', '🚀', '🌟', '🎮', '👻', '🎃'];
+        const GAMES = { ra: ['🤖', 'Robot Arena', 'https://robotarena-phi.vercel.app'], kd: ['🏰', 'Kingdom Defense', 'https://kingdom-devense.vercel.app'], sn: ['👻', '6 Spooky Nights', 'https://6-spooky-nights.vercel.app'], ag: ['🕹️', 'Arcade Guessing Game', 'https://arcade-guessing-game-ten.vercel.app'], bl: ['🧱', 'Blokkenland', 'https://blokkenland.vercel.app'], mc: ['🏙️', 'M&M City', 'https://m-m-city.vercel.app'], mw: ['🌐', 'M&M World', 'https://m-m-server-world.vercel.app'], cr: ['🎴', 'M&M Cards', 'https://m-m-cards.vercel.app'] };
+        const REACTIES = ['👍 GG!', '🔥 Nice!', '😂 Haha!', '🎴 Cool card!', '🏆 Congrats!', '🤝 Team up?', '👋 Hi!', '😮 Wow!', '💪 Rematch!', '🌙 Good night!'];
+        const naam = n => { const [a, b, c] = String(n || '').split('.'); return N1[a] && N2[b] ? N1[a] + N2[b] + (c === '00' ? '' : Number(c)) : 'A friend'; };
+        const code = () => { try { const c = String(localStorage.getItem(SLEUTELS[GAME]) || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return c.length === 12 ? c : ''; } catch (e) { return ''; } };
+        const gezien = new Set(JSON.parse(sessionStorage.getItem('mm_vr_gezien') || '[]'));
+        let wachtTot = 0;
+        const vraag = body => fetch('https://kingdom-devense.vercel.app/api/cloud-save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.ok ? r.json() : null).catch(() => null);
+        function toon(id, tekst, game, van) {
+            let doos = document.getElementById('mmVriendMeldingen');
+            if (!doos) { doos = document.createElement('div'); doos.id = 'mmVriendMeldingen'; doos.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:2147483000;display:flex;flex-direction:column;gap:8px;max-width:min(380px,92vw);font:600 15px system-ui,sans-serif'; document.body.appendChild(doos); }
+            const m = document.createElement('div');
+            m.style.cssText = 'background:linear-gradient(90deg,#3b0764,#0c4a6e);color:#fff;border:2px solid #a855f7;border-radius:14px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.5);display:flex;gap:8px;align-items:center;flex-wrap:wrap';
+            const t = document.createElement('span'); t.style.flex = '1'; t.textContent = tekst; m.appendChild(t);
+            const knop = (label, kleur, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.cssText = `border:0;border-radius:999px;padding:6px 12px;font:700 13px system-ui,sans-serif;cursor:pointer;color:#fff;background:${kleur}`; b.addEventListener('click', fn); m.appendChild(b); };
+            const weg = () => { m.remove(); vraag({ action: 'mfclear', code: code(), from: van }); };
+            if (game) knop(game === GAME ? '👍 OK' : '▶ JOIN', '#a855f7', () => { if (game !== GAME) window.open(GAMES[game][2], '_blank', 'noopener'); weg(); });
+            knop('✕', '#334155', weg);
+            doos.appendChild(m);
+            setTimeout(() => m.remove(), 60000);
+        }
+        async function kijk() {
+            const c = code();
+            if (!c || document.hidden || Date.now() < wachtTot) return;
+            const r = await vraag({ action: 'mfme', code: c, game: GAME });
+            if (!r || !r.card) { wachtTot = Date.now() + 5 * 60000; return; }   // (geen M&M Friends-kaartje: pas over 5 minuten weer kijken)
+            const vriend = van => (r.friends || []).find(f => f.c === van) || {};
+            (r.invites || []).forEach(u => { const id = 'i' + u.from + u.t; if (gezien.has(id) || !GAMES[u.g]) return; gezien.add(id);
+                const v = vriend(u.from); toon(id, `${IC[v.i] || '🎮'} ${naam(v.n)} wants to play ${GAMES[u.g][0]} ${GAMES[u.g][1]} together!${u.g === GAME ? ' (you are already here!)' : ''}`, u.g, u.from); });
+            (r.reactions || []).forEach(x => { const id = 'r' + x.from + x.t; if (gezien.has(id) || !REACTIES[x.e]) return; gezien.add(id);
+                const v = vriend(x.from); toon(id, `${IC[v.i] || '🎮'} ${naam(v.n)}: ${REACTIES[x.e]}`, null, x.from); });
+            try { sessionStorage.setItem('mm_vr_gezien', JSON.stringify([...gezien].slice(-50))); } catch (e) { /* */ }
+        }
+        window.mmVriendenKijk = kijk;   // (voor Bob de testbot)
+        setTimeout(() => { kijk(); setInterval(kijk, 30000); }, 15000);
+    })();
     if (GAME === 'kd') return;   // (KD meldt zich al zelf)
 
     // 🟢 aanmelden (na 8 seconden, zodat het laden van de game nooit trager wordt)
