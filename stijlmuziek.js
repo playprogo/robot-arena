@@ -123,3 +123,33 @@ LOCKER_TABS.splice(LOCKER_TABS.length - 1, 0, ['muziek', '🎵 MUSIC']);
         }
     };
 }
+
+// ---------------------------------------------------------------------
+// 🎧 M&M MUSIC: kies elk liedje uit M&M Music (130+) als muziek in Robot Arena
+//    Gekozen? Dan zwijgen de eigen muziek én de baasmuziek, en speelt jouw liedje (als 🎵 muziek aan staat).
+// ---------------------------------------------------------------------
+{
+    const oud = welkNummer;
+    welkNummer = function () {
+        const id = oud(), mm = window.MMMusicIngame;
+        if (mm && mm.keuze) { mm.update(soundtrackAan && !!audio && !(typeof arcadeBezig !== 'undefined' && arcadeBezig)); return ''; }
+        if (mm) mm.update(false);
+        return id;
+    };
+    const oudBaas = updateMuziek;
+    updateMuziek = function () { if (window.MMMusicIngame && MMMusicIngame.keuze) { volgendeNoot = 0; return; } return oudBaas(); };
+    const oudLocker = tekenLocker;
+    tekenLocker = function () {
+        oudLocker();
+        if (lockerTab !== 'muziek') return;
+        const lijst = document.querySelector('#tab-locker .tabInhoud .kaartjes'); if (!lijst) return;
+        const mm = window.MMMusicIngame, aan = !!(mm && mm.keuze);
+        const k = document.createElement('div'); k.className = 'skinKaart' + (aan ? ' gekozen' : '');
+        k.innerHTML = `<div class="dagIcoon">🎧</div><b>M&M MUSIC</b><small style="display:block;opacity:.8">${aan && mm.naam ? '♪ ' + mm.naam.replace(/</g, '&lt;') : 'Any of 130+ songs!'}</small><button class="skinKnop kies">${aan ? '🔄 CHANGE' : '🎧 PICK A SONG'}</button>`;
+        k.querySelector('button').addEventListener('click', e => { e.stopPropagation(); if (window.MMMusicIngame) MMMusicIngame.kiezer(() => tekenLocker()); else toonPopup('🎧 M&M Music is loading...', '#a78bfa'); });
+        lijst.prepend(k);
+        // een gewoon Robot Arena-nummer kiezen = M&M Music uit
+        lijst.querySelectorAll('[data-muziek]').forEach(b => b.addEventListener('click', () => { if (window.MMMusicIngame) MMMusicIngame.wis(); }));
+        if (aan) lijst.querySelectorAll('.skinKaart.gekozen').forEach(x => { if (x !== k) { x.classList.remove('gekozen'); const b = x.querySelector('button[disabled]'); if (b) b.textContent = '⏸ PAUSED'; } });
+    };
+}
