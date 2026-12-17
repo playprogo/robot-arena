@@ -102,9 +102,19 @@
             return d;
         }
         const knop = (ouder, label, kleur, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.cssText = `border:0;border-radius:999px;padding:6px 12px;font:700 13px system-ui,sans-serif;cursor:pointer;color:#fff;background:${kleur}`; b.addEventListener('click', fn); ouder.appendChild(b); return b; };
-        function toon(id, tekst, game, van, r) {
+        // 🙂 AVATAR i.p.v. emoji: staat iemands avatar AAN (op m-m-account), dan tekenen we die. Anders gewoon de emoji.
+        let avLaden = null;
+        const laadAvatar = () => avLaden || (avLaden = new Promise(ok => { if (window.mmAvatarSvg) return ok(); const sc = document.createElement('script'); sc.src = 'https://m-m-account.vercel.app/js/mmavatar.js'; sc.onload = ok; sc.onerror = ok; document.head.appendChild(sc); }));
+        const heeftAvatar = p => !!(p && Array.isArray(p.a) && p.a[7]);
+        function gezicht(p, maat = 24) {   // een <span> met de avatar (als die aan staat en geladen is) of de emoji
+            const sp = document.createElement('span'); sp.style.cssText = `display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-right:6px;min-width:${maat}px`;
+            if (heeftAvatar(p) && window.mmAvatarSvg) { try { sp.innerHTML = window.mmAvatarSvg(p.a.map(x => Number(x) || 0), maat); return sp; } catch (e) { /* */ } }   // (alleen getallen → veilig)
+            sp.textContent = IC[p && p.i] || '🎮'; return sp;
+        }
+        function toon(id, tekst, game, van, r, wie) {
             const m = document.createElement('div');
             m.style.cssText = 'background:linear-gradient(90deg,#3b0764,#0c4a6e);color:#fff;border:2px solid #a855f7;border-radius:14px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.5);display:flex;gap:8px;align-items:center;flex-wrap:wrap';
+            if (wie) m.appendChild(gezicht(wie, 30));
             const t = document.createElement('span'); t.style.flex = '1'; t.textContent = tekst; m.appendChild(t);
             const weg = () => { m.remove(); if (van) vraag({ action: 'mfclear', code: code(), from: van }); };
             if (game) knop(m, '▶ JOIN', '#a855f7', () => {
@@ -123,15 +133,16 @@
             const r = await vraag({ action: 'mfme', code: c, game: GAME });
             if (!r || !r.card) { wachtTot = Date.now() + 5 * 60000; return; }   // (geen M&M Friends-kaartje: pas over 5 minuten weer kijken)
             laatste = r;
+            if ([r.card, ...(r.friends || [])].some(heeftAvatar)) await laadAvatar();   // (de avatar-tekenaar pas laden als iemand een avatar heeft)
             // ⭐ je M&M Level voor de game (beloningen!)
             window.mmAccount = { level: Number(r.card.l) || 1, dev: !!r.card.dv, og: (r.card.sz || []).length ? Math.min(...r.card.sz) : null };
             try { dispatchEvent(new CustomEvent('mmaccount', { detail: window.mmAccount })); } catch (e) { /* */ }
             tekenKnop(); if (paneel && paneel.style.display !== 'none') tekenPaneel();
             const vriend = van => (r.friends || []).find(f => f.c === van) || {};
             (r.invites || []).forEach(u => { const id = 'i' + u.from + u.t; if (gezien.has(id) || !GAMES[u.g]) return; gezien.add(id);
-                const v = vriend(u.from); toon(id, `${IC[v.i] || '🎮'} ${naam(v.n)} wants to play ${GAMES[u.g][0]} ${GAMES[u.g][1]} together!${u.r ? ` (room ${u.r})` : ''}`, u.g, u.from, u.r); });
+                const v = vriend(u.from); toon(id, `${naam(v.n)} wants to play ${GAMES[u.g][0]} ${GAMES[u.g][1]} together!${u.r ? ` (room ${u.r})` : ''}`, u.g, u.from, u.r, v); });
             (r.reactions || []).forEach(x => { const id = 'r' + x.from + x.t; if (gezien.has(id) || !REACTIES[x.e]) return; gezien.add(id);
-                const v = vriend(x.from); toon(id, `${IC[v.i] || '🎮'} ${naam(v.n)}: ${REACTIES[x.e]}`, null, x.from); });
+                const v = vriend(x.from); toon(id, `${naam(v.n)}: ${REACTIES[x.e]}`, null, x.from, undefined, v); });
             try { sessionStorage.setItem('mm_vr_gezien', JSON.stringify([...gezien].slice(-50))); } catch (e) { /* */ }
         }
         // 👥 HET PANEEL: je M&M Friends bekijken en uitnodigen, zonder de game te verlaten
@@ -143,7 +154,7 @@
             knopEl.textContent = '👥';
             knopEl.addEventListener('click', () => { if (!paneel) maakPaneel(); paneel.style.display = paneel.style.display === 'none' ? 'block' : 'none'; if (paneel.style.display === 'block') tekenPaneel(); });
             document.body.appendChild(knopEl);
-            const teller = () => { const on = (laatste.friends || []).filter(f => f.on).length; knopEl.textContent = on ? `👥${on}` : '👥'; knopEl.style.width = on ? '56px' : '42px'; knopEl.style.borderRadius = '999px'; knopEl.style.fontSize = on ? '15px' : '20px'; };
+            const teller = () => { const on = (laatste.friends || []).filter(f => f.on).length; knopEl.textContent = on ? `👥${on}` : '👥'; if (heeftAvatar(laatste.card) && window.mmAvatarSvg) { knopEl.textContent = ''; knopEl.append(gezicht(laatste.card, 30)); if (on) knopEl.append(String(on)); knopEl.style.display = 'flex'; knopEl.style.alignItems = 'center'; knopEl.style.justifyContent = 'center'; knopEl.style.padding = '0'; } knopEl.style.width = on ? '56px' : '42px'; knopEl.style.borderRadius = '999px'; knopEl.style.fontSize = on ? '15px' : '20px'; };
             teller(); setInterval(() => laatste && teller(), 5000);
         }
         function maakPaneel() {
@@ -162,7 +173,7 @@
             vr.forEach(f => {
                 const rij = document.createElement('div'); rij.style.cssText = 'background:#0b0820;border:1px solid #2e2552;border-radius:12px;padding:8px 10px;margin-bottom:6px';
                 const t = document.createElement('div');
-                t.textContent = `${IC[f.i] || '🎮'} ${naam(f.n)} • ⭐ ${Number(f.l) || 1}${f.dv ? ' • 💻 DEV' : ''}`; t.style.fontWeight = '800'; rij.appendChild(t);
+                t.append(gezicht(f, 30), `${naam(f.n)} • ⭐ ${Number(f.l) || 1}${f.dv ? ' • 💻 DEV' : ''}`); t.style.cssText = 'font-weight:800;display:flex;align-items:center'; rij.appendChild(t);
                 const s = document.createElement('div'); s.style.cssText = 'font-size:12px;color:#a0a0c0;margin:2px 0 6px';
                 s.textContent = [f.on ? `🟢 ${f.g && GAMES[f.g] ? (f.g === 'site' ? 'online' : 'playing ' + GAMES[f.g][1]) : 'online'}${f.r2 ? ' (room ' + f.r2 + ')' : ''}` : '⚫ offline', STATUSSEN[f.st] || '', f.fg && GAMES[f.fg] ? '⭐ loves ' + GAMES[f.fg][1] : '', (f.sz || []).length ? '🏅 OG since ' + seizoen(Math.min(...f.sz)) : ''].filter(Boolean).join(' • ');
                 rij.appendChild(s);
@@ -183,7 +194,7 @@
             paneel.appendChild(a);
         }
         window.mmVriendenKijk = kijk;   // (voor Bob de testbot)
-        window.mmVrienden = { data: () => laatste, naam, icoon: i => IC[i] || '🎮', vraag, code };   // (🎴 M&M Cards gebruikt dit voor ruilen en vriendengevechten)
+        window.mmVrienden = { data: () => laatste, naam, icoon: i => IC[i] || '🎮', gezicht, vraag, code };   // (🎴 M&M Cards gebruikt dit voor ruilen en vriendengevechten)
         setTimeout(() => { kijk(); setInterval(kijk, 30000); }, 15000);
     })();
     if (GAME === 'kd') return;   // (KD meldt zich al zelf)
