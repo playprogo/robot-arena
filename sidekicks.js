@@ -160,11 +160,14 @@ LOCKER_TABS.splice(LOCKER_TABS.length - 1, 0, ['sidekick', '🐾 SIDEKICKS']);
             const knop = !heb ? `<button class="skinKnop kies" disabled>${s.crossover ? '🔗 CROSSOVER CHALLENGE' : s.pas ? `🎟️ ${(typeof LIVE_SEASONS !== 'undefined' && LIVE_SEASONS[s.pas]) ? `C${LIVE_SEASONS[s.pas].chapter} S${LIVE_SEASONS[s.pas].season}` : ''} PASS (LVL 15)` : '🔄 IN THE DAILY SHOP'}</button>`
                 : aan ? '<button class="skinKnop kies" disabled>✅ WITH YOU</button>' : `<button class="skinKnop kies" data-sidekick="${id}">🐾 TAKE ALONG</button>`;
             if (s.geheim && !heb) return `<div class="skinKaart opslot" style="opacity:0.55"><div class="dagIcoon">❓</div><b>???</b><button class="skinKnop kies" disabled>🤫 SECRET</button></div>`;
-            return `<div class="skinKaart ${aan ? 'gekozen' : ''} ${heb ? '' : 'opslot'}" style="${heb ? '' : 'opacity:0.55'}"><div class="dagIcoon">${s.icoon}</div><b>${s.naam}</b>${knop}</div>`;
+            const eigen = heb ? sidekickNaam(id) : s.naam, anders = eigen !== s.naam;   // 🏷️ jouw eigen naam (alleen op deze computer)
+            return `<div class="skinKaart ${aan ? 'gekozen' : ''} ${heb ? '' : 'opslot'}" style="${heb ? '' : 'opacity:0.55'}"><div class="dagIcoon">${s.icoon}</div><b>${veiligTekst(eigen)}</b>${anders ? `<small style="opacity:.65;font-size:11px">${s.naam}</small>` : ''}${knop}${heb && window.MMEigen ? `<button class="skinKnop" data-noem="${id}" style="margin-top:4px">✏️ NAME</button>` : ''}</div>`;
         };
         lijst.innerHTML = `<div class="skinKaart ${!opslag.gekozen.sidekick ? 'gekozen' : ''}"><div class="dagIcoon">🚫</div><b>NO SIDEKICK</b>${opslag.gekozen.sidekick ? '<button class="skinKnop kies" data-sidekick="">CHOOSE</button>' : '<button class="skinKnop kies" disabled>✅</button>'}</div>`
             + Object.entries(SIDEKICKS).map(([id, s]) => kaart(id, s)).join('');
         lijst.querySelectorAll('[data-sidekick]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); opslag.gekozen.sidekick = b.dataset.sidekick; bewaar(); geluid('powerup'); tekenLocker(); }));
+        registreerSidekicks();
+        lijst.querySelectorAll('[data-noem]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const id = b.dataset.noem; MMEigen.vraag('sidekick_' + id, 'Give ' + SIDEKICKS[id].naam + ' your own name', SIDEKICKS[id].naam, () => tekenLocker()); }));
     };
 }
 
@@ -189,3 +192,14 @@ function eendenRegen() {   // 🦆 het regent eendjes!
         toonBanner('🦆 QUACK! YOU FOUND THE SECRET!', nieuw ? 'SECRET SIDEKICK UNLOCKED: RUBBER DUCK 🐾' : 'THE DUCKS SAY HI AGAIN');
     });
 }
+
+// =====================================================================
+// 🏷️ EIGEN NAAM voor je sidekicks (via mmeigen.js): blijft ALLEEN op deze computer, gaat nooit online
+// =====================================================================
+function veiligTekst(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function sidekickNaam(id) { const s = SIDEKICKS[id]; return window.MMEigen ? MMEigen.naam('sidekick_' + id, s.naam) : s.naam; }
+function registreerSidekicks() {
+    if (!window.MMEigen) return;
+    opslag.sidekicks.forEach(id => { const s = SIDEKICKS[id]; if (s) MMEigen.registreer('sidekick_' + id, { label: '🐾 ' + s.icoon + ' ' + s.naam, standaard: s.naam, klaar: () => { if (lockerTab === 'sidekick') tekenLocker(); } }); });
+}
+setTimeout(registreerSidekicks, 1500);
