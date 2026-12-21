@@ -6,7 +6,7 @@
 //   na het opstarten of er fouten waren.
 (() => {
     const me = document.currentScript, GAME = (me && me.dataset.game) || '';
-    if (!/^(ra|kd|sn|ag|bl|mc|mw|cr)$/.test(GAME)) return;
+    if (!/^(ra|kd|sn|ag|bl|mc|mw|cr|bb)$/.test(GAME)) return;
     const fouten = [];
     addEventListener('error', e => { if (fouten.length < 5 && e.message && !/Script error/i.test(e.message)) fouten.push(`${String(e.message).slice(0, 120)} @ ${String(e.filename || '').split('/').pop().split('?')[0]}:${e.lineno || 0}`); });
 
@@ -70,11 +70,11 @@
     //    Alleen als je ☁️ Cloud Save aan hebt met je M&M Account-code (en je profiel op m-m-account.vercel.app hebt opgeslagen).
     //    Geen namen of chat: de server stuurt alleen getallen, wij maken er de woordblokjes-naam van.
     (() => {
-        const SLEUTELS = { ra: 'robotarena_cloudcode', kd: 'kingdom_defense_cloud_code', sn: 'sn_cloud', ag: 'ag_cloud', bl: 'blokkenland_cloud', mc: 'mc_cloud', mw: 'mmworld_code', cr: 'mmcards_cloud' };
+        const SLEUTELS = { ra: 'robotarena_cloudcode', kd: 'kingdom_defense_cloud_code', sn: 'sn_cloud', ag: 'ag_cloud', bl: 'blokkenland_cloud', mc: 'mc_cloud', mw: 'mmworld_code', cr: 'mmcards_cloud', bb: 'bobsbrawl_cloud' };
         const N1 = ['Turbo', 'Brave', 'Mega', 'Super', 'Sneaky', 'Golden', 'Frosty', 'Fire', 'Shadow', 'Lucky', 'Royal', 'Cosmic', 'Pixel', 'Thunder', 'Silent', 'Crazy', 'Epic', 'Tiny', 'Giant', 'Ninja', 'Rocket', 'Iron', 'Crystal', 'Laser', 'Magic', 'Speedy', 'Mighty', 'Happy', 'Wild', 'Atomic', 'Play', 'Fly'];
         const N2 = ['Blob', 'Knight', 'Tower', 'Dragon', 'Wizard', 'Archer', 'Cannon', 'Ranger', 'Bob', 'King', 'Queen', 'Builder', 'Slayer', 'Popper', 'Hero', 'Guard', 'Titan', 'Sniper', 'Tesla', 'Robot', 'Golem', 'Ghost', 'Fox', 'Panda', 'Tiger', 'Falcon', 'Shark', 'Comet', 'Storm', 'Legend', 'Pro', 'dron', 'Devs', 'Boy'];
         const IC = ['🤖', '🐉', '🦄', '🐱', '🐶', '🦊', '🐼', '🐸', '🦁', '🐧', '👑', '🛡️', '❄️', '🔥', '⚡', '🌈', '🚀', '🌟', '🎮', '👻', '🎃'];
-        const GAMES = { ra: ['🤖', 'Robot Arena', 'https://robotarena-phi.vercel.app'], kd: ['🏰', 'Kingdom Defense', 'https://kingdom-devense.vercel.app'], sn: ['👻', '6 Spooky Nights', 'https://6-spooky-nights.vercel.app'], ag: ['🕹️', 'Arcade Guessing Game', 'https://arcade-guessing-game-ten.vercel.app'], bl: ['🧱', 'Blokkenland', 'https://blokkenland.vercel.app'], mc: ['🏙️', 'M&M City', 'https://m-m-city.vercel.app'], mw: ['🌐', 'M&M World', 'https://m-m-server-world.vercel.app'], cr: ['🎴', 'M&M Cards', 'https://m-m-cards.vercel.app'], mu: ['🎵', 'M&M Music', 'https://m-m-music.vercel.app'], site: ['🪪', 'M&M Account', 'https://m-m-account.vercel.app'] };
+        const GAMES = { ra: ['🤖', 'Robot Arena', 'https://robotarena-phi.vercel.app'], kd: ['🏰', 'Kingdom Defense', 'https://kingdom-devense.vercel.app'], sn: ['👻', '6 Spooky Nights', 'https://6-spooky-nights.vercel.app'], ag: ['🕹️', 'Arcade Guessing Game', 'https://arcade-guessing-game-ten.vercel.app'], bl: ['🧱', 'Blokkenland', 'https://blokkenland.vercel.app'], mc: ['🏙️', 'M&M City', 'https://m-m-city.vercel.app'], mw: ['🌐', 'M&M World', 'https://m-m-server-world.vercel.app'], cr: ['🎴', 'M&M Cards', 'https://m-m-cards.vercel.app'], mu: ['🎵', 'M&M Music', 'https://m-m-music.vercel.app'], site: ['🪪', 'M&M Account', 'https://m-m-account.vercel.app'] , bb: ['🥊', "Bob's Brawl", 'https://bobs-brawl.vercel.app'] };
         // 🎵 "nu speelt" in M&M Music: de server geeft alleen een liedjes-nummer, de titel halen we 1x op
         let muTitels = null, muBezig = false;
         const muTitel = id => { if (!muTitels && !muBezig) { muBezig = true; fetch('https://m-m-music.vercel.app/titels.json').then(r => r.json()).then(j => { muTitels = j; try { tekenPaneel(); } catch (e) { /* */ } }).catch(() => {}); } return muTitels && muTitels[id] ? muTitels[id][0] + ' ' + muTitels[id][1] : ''; };
@@ -86,13 +86,16 @@
         const gezien = new Set(JSON.parse(sessionStorage.getItem('mm_vr_gezien') || '[]'));
         let wachtTot = 0, laatste = null, laatsteKamer = '';
         const vraag = body => fetch('https://kingdom-devense.vercel.app/api/cloud-save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json().then(j => ({ ok: r.ok, ...j }))).catch(() => null);
-        // 🏠 KAMERS: alleen Robot Arena en Kingdom Defense hebben kamers waar vrienden in kunnen
-        /* global kamerCode, isHost, maakKamer, doeMee, game */
+        // 🏠 KAMERS: Robot Arena, Kingdom Defense en Bob's Brawl hebben kamers waar vrienden in kunnen
+        /* global kamerCode, isHost, maakKamer, doeMee, game, NET, hostKamer, joinKamer, G */
         const KAMER = {
             ra: { mijn: () => (typeof kamerCode !== 'undefined' && kamerCode && typeof isHost !== 'undefined' && isHost) ? kamerCode : '', maak: async () => { if (typeof maakKamer === 'function') await maakKamer(); return KAMER.ra.mijn(); },
                 join: c => { const i = document.getElementById('codeInvoer'); if (!i || typeof doeMee !== 'function') return false; i.value = c; doeMee(); return true; } },
             kd: { mijn: () => (typeof game !== 'undefined' && game.net && game.net.isOnline && game.net.role === 'host') ? game.net.code : '', maak: async () => { if (typeof game === 'undefined' || !game.net) return ''; if (!game.net.isOnline) await game.net.createRoom('coop'); return KAMER.kd.mijn(); },
-                join: c => { if (typeof game === 'undefined' || !game.net) return false; game.net.joinRoom(c); return true; } }
+                join: c => { if (typeof game === 'undefined' || !game.net) return false; game.net.joinRoom(c); return true; } },
+            // 🥊 Bob's Brawl: online-kamer (Duo of 1v1 Duel)
+            bb: { mijn: () => (typeof NET !== 'undefined' && NET.rol === 'host' && NET.code) ? NET.code : '', maak: async () => { if (typeof hostKamer !== 'function') return ''; if (!(typeof NET !== 'undefined' && NET.rol === 'host')) await hostKamer(); return KAMER.bb.mijn(); },
+                join: c => { if (typeof joinKamer !== 'function') return false; joinKamer(c); return true; } }
         };
         const kamer = KAMER[GAME];
         // 🔗 kwam je via een "JOIN"-knop? (?mmjoin=ABCD) dan doen we na het opstarten mee in die kamer
@@ -222,6 +225,7 @@
             if (GAME === 'bl') return slot ? 'd' + Math.min(999, dag) : 'm';
             if (GAME === 'mc') return ik.binnen ? 'in' : wijkVan(Math.floor((ik.x - WEG) / BLOK), Math.floor((ik.z - WEG) / BLOK)).slice(0, 4);
             if (GAME === 'mw') return spelBezig ? String(levelNr) : 'm';
+            if (GAME === 'bb') return typeof G !== 'undefined' && G && G.mode ? 'M' + String(G.mega ? 'meg' : G.mode).slice(0, 3) : 'L';
         } catch (e) { /* */ }
         return '';
     }
