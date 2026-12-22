@@ -34,8 +34,9 @@
     const css = document.createElement('style'); css.textContent = '.mmIc { margin: 0 .28em; font-size: .92em; } .mmIc:first-child { margin-left: 0; } .tab.aan .mmIc, button .mmIc[style] { color: inherit !important; }'; document.head.appendChild(css);
     const magHier = el => el && !el.closest(OVERSLAAN) && (WAAR === 'body' || el.closest(GEDEELD));
     function vervang(wortel) {
-        if (!wortel) return;
-        const lijst = [], loper = document.createTreeWalker(wortel.nodeType === 3 ? wortel.parentNode : wortel, NodeFilter.SHOW_TEXT);
+        const w = wortel && (wortel.nodeType === 3 ? wortel.parentNode : wortel);
+        if (!w) return;   // (dit stukje scherm is alweg: niks te vervangen)
+        const lijst = [], loper = document.createTreeWalker(w, NodeFilter.SHOW_TEXT);
         for (let n = loper.nextNode(); n; n = loper.nextNode()) { EMOJI.lastIndex = 0; if (EMOJI.test(n.nodeValue) && magHier(n.parentElement)) lijst.push(n); }
         lijst.forEach(n => {
             const tekst = n.nodeValue; let vanaf = 0, iets = false; const stukjes = document.createDocumentFragment();

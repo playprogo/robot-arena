@@ -217,6 +217,24 @@ async function haalKdProfiel(code) {
     });
 })();
 
+// 🚪 UITLOGGEN OP DIT APPARAAT: je code wordt hier vergeten (handig op een computer van iemand anders).
+//   Je spullen in de cloud blijven gewoon bewaard: met je code log je later weer in.
+(() => {
+    const knop = document.createElement('button'); knop.className = 'menuKnop'; knop.id = 'cloudUitlog';
+    knop.textContent = '🚪 LOG OUT ON THIS DEVICE';
+    document.getElementById('cloudAan').after(knop);
+    knop.addEventListener('click', async e => {
+        e.stopPropagation();
+        if (!cloudCode) return;
+        if (!confirm(`Log out on this device?\n\nWrite your code down first: ${mooiCode(cloudCode)}\nYour stuff stays safe in the cloud, log in again with your code.`)) return;
+        try { await cloudOpslaan(); } catch (er) { /* */ }   // (eerst je nieuwste spullen nog even opslaan)
+        cloudCode = ''; try { localStorage.removeItem('robotarena_cloudcode'); } catch (er) { /* */ }
+        tekenCloud(); cloudMelding('🚪 Logged out on this device');
+    });
+    const oudTeken = tekenCloud;
+    tekenCloud = function () { oudTeken(); knop.style.display = cloudCode ? '' : 'none'; };
+})();
+
 tekenCloud();
 if (cloudCode) setTimeout(cloudLaden, 2500);                 // bij het opstarten: je nieuwste spullen ophalen
 setInterval(() => { if (cloudCode && gestart) cloudOpslaan(); }, CLOUD_ELKE);
