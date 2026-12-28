@@ -41,7 +41,7 @@ function raToonLaadscherm(opties = {}) {
 
     const scherm = document.createElement('div'); scherm.id = 'laadScherm';
     scherm.innerHTML = `<canvas id="laadDoek"></canvas>
-        <div class="laadTitel"><div class="laadLogo">ROBOT <span>ARENA</span></div><div class="laadSeizoen">CHAPTER ${chapter} • SEASON ${season}</div><div class="laadNaam">${naam}</div></div>
+        <div class="laadTitel"><div class="laadLogo">ROBOT <span>ARENA</span></div><div class="mmStudio" style="font:700 12px/1.5 Inter,Arial,sans-serif;letter-spacing:3px;text-transform:none;color:#e2e8f0;-webkit-text-fill-color:#e2e8f0;text-shadow:0 1px 3px #000;opacity:.85;margin:4px 0 8px;text-align:center">BY M&amp;M STUDIOS · © 2026</div><div class="laadSeizoen">CHAPTER ${chapter} • SEASON ${season}</div><div class="laadNaam">${naam}</div></div>
         <div class="laadOnder"><div class="laadTip" id="laadTip"></div><div class="laadBalk"><i id="laadVul"></i></div><div class="laadStap" id="laadStap">${opties.tekst ? opties.tekst + "..." : "Starting..."}</div>
         <button id="laadPlay" class="verborgen">▶ PLAY</button></div>`;
     const css = document.createElement('style');

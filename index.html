@@ -22,6 +22,7 @@ window.__vroegeFouten = []; window.__hoofdKlaar = false;   // (🐞 ook de ALLER
 window.addEventListener('error', e => { toonFout(e.message, (e.filename || '').split('/').pop() + ':' + e.lineno); if (window.__vroegeFouten.length < 5 && e.message) window.__vroegeFouten.push({ m: String(e.message).slice(0, 160), f: String(e.filename || '').split('/').pop().split('?')[0], l: e.lineno || 0 }); });
 </script>
 <meta charset="UTF-8">
+<meta name="author" content="M&amp;M Studios">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Robot Arena</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -593,6 +594,7 @@ window.addEventListener('error', e => { toonFout(e.message, (e.filename || '').s
 
 <div id="scherm">
     <h1>ROBOT ARENA</h1>
+    <div class="mmStudio" style="font:700 12px/1.5 Inter,Arial,sans-serif;letter-spacing:3px;text-transform:none;color:#e2e8f0;-webkit-text-fill-color:#e2e8f0;text-shadow:0 1px 3px #000;opacity:.85;margin:2px 0 6px;text-align:center">BY M&amp;M STUDIOS · © 2026</div>
     <div class="sub">Survive 10 waves • defeat the bosses</div>
     <div id="besteScore"></div>
     <div id="levelBalk"></div>
